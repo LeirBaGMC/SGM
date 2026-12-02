@@ -1,5 +1,7 @@
 # Mapa de Pantallas
 
+> **Aviso (02/12/2026).** Este mapa viene del diseño anterior (monolito). Se usa para la estructura visual, rutas y responsive. Las columnas "RF" y "Endpoints" son solo referencia: los endpoints vigentes están en `contracts/openapi/` y las convenciones en `MASTER_PLAN.md §5`. Las pantallas fuera del alcance del `MASTER_PLAN.md §1` (por ejemplo, el manual del bot) no se construyen. Si hay contradicción, manda el `MASTER_PLAN.md`.
+
 Fuente de verdad para el agente frontend. Cada pantalla lista su rol, ruta, requerimientos (RF), endpoints de `docs/openapi.yaml`, referencia de Figma y comportamiento responsive. Colores y reglas visuales: `docs/diseno/tokens.md`.
 
 Fecha: 15/11/2026. Revisado contra Figma: **sí**, las 6 pantallas de referencia se leyeron con las herramientas de Figma el 15/11/2026 (solo esos nodos, no el archivo completo).
@@ -69,7 +71,7 @@ Toda pantalla tiene los 4 estados: cargando (esqueleto), vacío (mensaje y acci�
 
 | Pantalla | Ruta | RF | Endpoints | Figma | Responsive |
 | --- | --- | --- | --- | --- | --- |
-| Login | `/login` | RF-09 | Cognito (Hosted UI o SDK); en desarrollo, selector de usuario de prueba con `Bearer dev:<cognito_sub>` (D-13) | REF-LOGIN | Celular y tablet: solo la columna del formulario, sin imagen. Laptop pequeña: 2 columnas 50/50. Laptop grande: formulario de ancho máximo ~440 px centrado en su mitad. |
+| Login | `/login` | RF-09 | Cognito managed login con Microsoft, Google y cuentas demo, también en desarrollo local. No existe login de desarrollo sin Cognito (MASTER_PLAN §7) | REF-LOGIN | Celular y tablet: solo la columna del formulario, sin imagen. Laptop pequeña: 2 columnas 50/50. Laptop grande: formulario de ancho máximo ~440 px centrado en su mitad. |
 | FAQ pública | `/faq` | RF-39 (lectura), D-09 | `GET /faq` (sin token) | Sin referencia directa (D-27): usa la tarjeta de filtros de REF-REP (categoría, programa y búsqueda) y debajo preguntas en acordeón | Filtros apilados en celular; en una fila desde laptop pequeña. |
 
 ## 4. Pantallas por rol
@@ -128,7 +130,7 @@ Toda pantalla tiene los 4 estados: cargando (esqueleto), vacío (mensaje y acci�
 | Componente | Dónde | Reglas |
 | --- | --- | --- |
 | `Semaforo` | Listas, ficha, dashboard, reportes | Color + ícono + texto ("Riesgo alto"). Nunca solo color. |
-| `TablaPaginada` | Todas las listas | Paginación del servidor (`pagina`, `tamanio`), ordenamiento, se convierte en tarjetas en celular. |
+| `TablaPaginada` | Todas las listas | Paginación del servidor (`page`, `size`; respuesta `{ items, page, size, total }`, MASTER_PLAN §5), ordenamiento, se convierte en tarjetas en celular. |
 | `SubirArchivo` | Evidencias, documentos, adjuntos | URL prefirmada, PDF o ZIP, tamaño máximo desde parámetros, progreso, errores claros. |
 | `Timeline` | Historial de la ficha | Orden cronológico, ícono por tipo de evento. |
 | `ChatBot` | Postulante | Texto del bot limpiado contra XSS antes de mostrarse. |
