@@ -19,7 +19,7 @@ avance% = Σ ponderación(actividades con evidencia APROBADA) / Σ ponderación(
 
 ## 2. Semáforo de riesgo (dueño: followup-service)
 
-Definiciones tomadas de la especificación aprobada por la autora (14/11/2026). **Se evalúa en este orden. Gana la primera condición que se cumple.** Cada resultado guarda **todos** los motivos que se cumplen.
+Definiciones tomadas de la especificación aprobada por la autora (14/11/2026). **Se evalúan todas las condiciones.** Se guardan todos los motivos que se cumplen y el nivel final es el **más grave** (ALTO > MEDIO > BAJO). Las filas 0 son excepciones que se revisan primero.
 
 | Orden | Condición | Resultado |
 |---|---|---|
@@ -73,8 +73,10 @@ Estados: `PENDIENTE → EN_REVISION → APROBADA | RECHAZADA`.
 Correos al postulante: registro, inscripción, carga de documentación, evidencia aprobada, evidencia rechazada (con observación), recordatorios de vencimiento. Correo al tutor: postulante pasa a riesgo alto.
 
 **Alertas por vencimiento.** Revisión diaria 08:00 `America/Guayaquil`. Para cada actividad pendiente cuya fecha límite efectiva esté a 15, 10, 5, 3 o 1 día, se envía un recordatorio.
-- Clave única: `postulanteId + actividadId + umbral`.
-- **Recuperación:** si la revisión no corrió algún día, al ejecutarse envía solo el **umbral más reciente** no enviado (si hoy faltan 12 días y no se mandó el de 15, no se manda tarde).
+- Clave única: `inscripcionId + actividadId + umbral + fechaLimiteEfectiva`. Una prórroga cambia la fecha y habilita recordatorios nuevos.
+- Se envía el recordatorio del umbral `U` en la primera revisión en que `díasRestantes ≤ U`, si todavía no se envió y `díasRestantes` es mayor que el siguiente umbral más bajo. Así, si el sistema estuvo apagado el día 15 y hoy faltan 12, se envía **un** recordatorio. Nunca se envían dos el mismo día.
+- El texto del correo siempre muestra los días **reales** que faltan ("Te quedan 12 días"), no el número del umbral.
+- Con 0 días o vencido no hay recordatorio: se recalcula el riesgo.
 - Al iniciar el servicio, si la última revisión es anterior a hoy, se ejecuta.
 
 Estados de envío: `PENDING → SENDING → SENT | FAILED`. Se guarda el ID de mensaje del proveedor. Máximo 3 reintentos. Objetivo: minimizar duplicados, no garantizar "exactamente una vez".
@@ -98,9 +100,32 @@ Estados de envío: `PENDING → SENDING → SENT | FAILED`. Se guarda el ID de m
 
 Se registra: `eventId`, tipo, actor, rol, operación, recurso y su ID, postulante relacionado, resultado, fecha, `correlationId`. **No** se registran tokens, contenidos de documentos ni datos personales innecesarios. Solo anexado. Anonimización por solicitud LOPDP mediante procedimiento documentado.
 
-## 8. Casos de prueba obligatorios (TDD, followup-service)
+## 8. Dashboard e informes (dueño: reports-service)
 
-Claude escribe estas pruebas primero. Codex implementa hasta que pasen.
+Tomados del enunciado de la universidad. Todos se filtran por rol (sección 6) y, opcionalmente, por programa, convocatoria y curso.
+
+**Indicadores del dashboard ejecutivo** (se actualizan cada 30 s):
+
+| # | Indicador | Cálculo |
+|---|---|---|
+| 1 | Total de postulantes | Postulantes con al menos una inscripción activa en el filtro |
+| 2 | Cursos activos | Cursos cuya fecha de inicio ya pasó y cuya fecha límite no ha vencido |
+| 3 | Postulantes aprobados | Inscripciones que cumplen la regla de aprobación (sección 1) |
+| 4 | Postulantes en riesgo | Inscripciones con semáforo ALTO o MEDIO (se muestran separados) |
+| 5 | Porcentaje de cumplimiento | Promedio del avance % de las inscripciones activas |
+| 6 | Actividades pendientes | Actividades sin evidencia aprobada en inscripciones activas |
+| 7 | Seguimientos realizados | Total de seguimientos registrados en el periodo |
+| 8 | Seguimientos sin respuesta | Seguimientos que cumplen la definición de "sin respuesta" (sección 2) |
+
+**Reporte 1. Individual del postulante** (PDF). Datos personales, programa, cursos asignados, actividades realizadas, evidencias entregadas, seguimientos realizados, observaciones, estado actual, nivel de cumplimiento (avance % y semáforo).
+
+**Reporte 2. Matriz consolidada de seguimiento** (Excel y PDF). Una fila por inscripción: nombre del postulante, programa, fecha de inscripción, avance %, días pendientes, tutor asignado, número de seguimientos, estado, riesgo.
+
+**Reporte 3. Informe de trazabilidad** (Excel y PDF). Una fila por seguimiento: número de seguimiento, fecha, responsable, tipo de contacto, acción realizada, resultado, respuesta del postulante, próxima acción, estado final.
+
+## 9. Casos de prueba obligatorios (TDD, followup-service)
+
+Claude escribe estas pruebas primero y las sube a `feature/followup`. **Solo después** Codex implementa en esa rama hasta que pasen.
 
 | ID | Caso | Esperado |
 |---|---|---|

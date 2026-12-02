@@ -2,7 +2,7 @@
 
 > Fuente única de verdad. Solo la directora técnica (Claude) modifica este archivo, con aprobación de Katty.
 > Codex y ChatGPT lo leen y lo respetan. Si algo no está aquí, se pregunta antes de inventarlo.
-> Versión 1.1 — 2026-12-02. Repo: `LeirBaGMC/SGM`. Exposición: **jueves 10-dic-2026**.
+> Versión 1.2 — 2026-12-02. Repo: `LeirBaGMC/SGM`. Exposición: **jueves 10-dic-2026**.
 
 ---
 
@@ -55,6 +55,11 @@ Regla: ninguna IA cambia arquitectura, stack ni contratos por su cuenta.
 | Infra | Docker Compose, Terraform, GitHub Actions (OIDC) |
 | Pruebas | Jest, Supertest, Pytest, Vitest, Playwright, ajv/jsonschema |
 | Seguridad | Trivy, ESLint, Prettier, Ruff |
+
+**SDK y drivers aprobados** (no requieren más aprobación):
+- TS: `@prisma/client`, `prisma`, `amqplib` + `amqp-connection-manager`, `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`, `@aws-sdk/client-sesv2`, `@aws-sdk/client-sqs`, `@aws-sdk/client-cognito-identity-provider`, `nodemailer` (SMTP a Mailpit), `jose` (solo pruebas), `file-type`, `uuid`.
+- Python: `psycopg[binary]`, `pgvector`, `aio-pika`, `boto3`, `PyJWT[crypto]`, `httpx`, `python-multipart`.
+- MinIO se usa con el SDK de S3 (`forcePathStyle`), sin librería propia.
 
 **No usamos:** Kubernetes, Istio, Kafka, MongoDB, Redis, Elasticsearch, LangChain, Event Sourcing, Keycloak, Pact.
 
@@ -118,7 +123,7 @@ Usuario ──HTTPS──► CloudFront (xxxx.cloudfront.net)
 - Errores en formato `application/problem+json` (RFC 7807).
 - Todas las rutas requieren JWT de Cognito, salvo `/health`.
 - Nombres de dominio en español (Postulante, Convocatoria, `evidencia.aprobada.v1`). Código técnico en inglés (controller, repository, service).
-- Contratos en `contracts/openapi/<servicio>.yaml`. Se congelan al final del día 1. Cambios solo vía Claude, con aumento de versión.
+- Contratos en `contracts/openapi/<servicio>.yaml`. Se congelan el **jueves 3 de diciembre** a las 23:59. Cambios solo vía Claude, con aumento de versión.
 
 ---
 
@@ -134,6 +139,9 @@ Usuario ──HTTPS──► CloudFront (xxxx.cloudfront.net)
   "producer": "evidence-service",
   "correlationId": "uuid",
   "actorId": "cognito-sub o 'system'",
+  "actorRoles": ["tutor"],
+  "aggregateId": "uuid de la entidad que cambió",
+  "aggregateVersion": 3,
   "schemaVersion": 1,
   "data": {}
 }
@@ -145,7 +153,8 @@ Usuario ──HTTPS──► CloudFront (xxxx.cloudfront.net)
 - Productor: **Transactional Outbox** (tabla `outbox` en la misma transacción; un relay publica cada 1 s).
 - Consumidor: **Inbox** (tabla `processed_events(event_id PK)`). Si el evento ya existe, se ignora.
 - Reintentos: 3, con backoff exponencial con jitter (1 s, 4 s, 16 s). Luego a la DLQ.
-- Eventos fuera de orden: cada proyección guarda `occurredAt` del último evento aplicado por entidad y descarta los más antiguos.
+- Eventos fuera de orden: cada entidad lleva una versión que sube en 1 con cada cambio (`aggregateVersion`). Cada proyección guarda la última versión aplicada **por entidad** y descarta un evento solo si su versión es menor o igual. Nunca se comparan versiones de entidades distintas.
+- RabbitMQ (resuelto en `packages/events`, no en cada servicio): publisher confirms, exchange y colas duraderas, mensajes persistentes, ACK manual **después** de confirmar la transacción, registro en `processed_events` **en la misma transacción** que el cambio de datos, relay de outbox con `SELECT ... FOR UPDATE SKIP LOCKED` para que varias réplicas no publiquen lo mismo, volumen persistente para RabbitMQ.
 - Entrega real = **al menos una vez + deduplicación**. No prometemos "exactamente una vez".
 
 **Catálogo v1.**
@@ -166,6 +175,8 @@ Usuario ──HTTPS──► CloudFront (xxxx.cloudfront.net)
 
 - Login: Cognito managed login, Authorization Code + PKCE, **también en desarrollo local** (no hay login de desarrollo sin Cognito). Proveedores: Google, Microsoft (OIDC), y 4 cuentas nativas solo para la demo (`admin@demo`, `coordinador@demo`, `tutor@demo`, `postulante@demo`).
 - Roles = grupos de Cognito: `admin`, `coordinador`, `tutor`, `postulante`. Usuario sin grupo se trata como `postulante`.
+- Las APIs reciben el **Access Token** de Cognito, nunca el ID Token. La librería compartida valida: firma con JWKS, `iss` del User Pool, `exp`, `token_use = access`, `client_id` autorizado, roles en `cognito:groups` y usuario en `sub`.
+- Llamadas internas sin usuario (procesos automáticos o servicio a servicio en `/internal/v1/...`): cabecera `X-Internal-Token` con un secreto de Secrets Manager, solo dentro de la red de Docker. Cuando la llamada nace de un usuario, se reenvía además su Access Token.
 - Cada servicio valida el JWT con JWKS de Cognito (librería compartida). Solo dentro de las pruebas automatizadas se usan tokens firmados con una llave de prueba; esa llave nunca se acepta en la aplicación en ejecución.
 - Autorización por rol **y** por dueño del recurso. Un tutor solo ve postulantes asignados (proyección local alimentada por `tutor.*` e `inscripcion.*`).
 - Operaciones sensibles (aprobar evidencia, descargar documento personal): confirmar asignación vigente con `academic` vía `/internal/v1/inscripciones/{id}/tutor`, timeout 2 s, circuit breaker. **Si no se puede verificar, se niega (fail closed).**
@@ -200,6 +211,8 @@ Usuario ──HTTPS──► CloudFront (xxxx.cloudfront.net)
 - `bootstrap/` → bucket de estado (una vez).
 - `permanent/` → Cognito user pool, dominio Cognito, proveedores Google y Microsoft, grupos, identidades SES, repos ECR, Budgets. **No se destruye.**
 - `demo/` → VPC (EC2 en subred pública, RDS en privadas, **sin NAT**), EC2 + rol IAM, RDS, S3 frontend y evidencias (`force_destroy`), CloudFront, cliente de Cognito (callback = dominio CloudFront), SQS, EventBridge Scheduler, Secrets Manager, CloudWatch. **Se crea antes de exponer y se destruye después.**
+
+**CloudFront, ruta `/api/*`:** cache policy `CachingDisabled`, origin request policy `AllViewerExceptHostHeader` (reenvía `Authorization`), métodos GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE, viewer protocol solo HTTPS, origin protocol HTTP (solo demo), cabecera de origen `X-Origin-Verify`. La EC2 usa un **security group dedicado** solo para la regla de la prefix list de CloudFront (pesa 55 de las 60 reglas por defecto).
 
 Despliegue: GitHub Actions (manual) construye imágenes → Trivy → ECR → SSM Run Command en la EC2 ejecuta `docker compose pull && up -d`. Sin SSH.
 

@@ -13,7 +13,7 @@ Proyecto: Sistema de Gestión de Cursos Preparatorios para Programas de Maestrí
 - Usa las plantillas `templates/nestjs-service` o `templates/fastapi-service`. No configures un servicio desde cero.
 - Usa los paquetes compartidos `packages/auth` y `packages/events` (TS) o `packages/py-common` (Python). No reimplementes validación de JWT, outbox ni inbox.
 - Respeta exactamente los contratos de `contracts/openapi/` y `contracts/events/`.
-- No agregues dependencias fuera de `MASTER_PLAN.md §2` sin aprobación.
+- No agregues dependencias fuera de `MASTER_PLAN.md §2` (stack y lista de SDK aprobados) sin aprobación.
 - Cada servicio usa solo su base de datos. Nada de consultas a la base de otro servicio.
 - Toda dependencia externa (archivos, correo, LLM, scheduler) va por su adaptador (`MASTER_PLAN.md §8`).
 - Nada de secretos en el código. Nuevas variables → `.env.example` con valor de ejemplo.
@@ -25,10 +25,10 @@ Proyecto: Sistema de Gestión de Cursos Preparatorios para Programas de Maestrí
 - [ ] Autorización por rol y por dueño del recurso.
 - [ ] Eventos publicados vía outbox y consumidos con inbox.
 - [ ] Migraciones y datos semilla del módulo.
-- [ ] Pantallas del módulo funcionando con los componentes de `frontend/src/shared/`.
+- [ ] Si el módulo tiene interfaz de usuario: pantallas funcionando con los componentes de `frontend/src/shared/`.
 - [ ] Pruebas unitarias y de integración **ejecutadas y en verde**. Nunca digas que pasan si no las corriste.
 - [ ] `docker compose up` levanta el módulo sin errores.
-- [ ] `PROJECT_STATUS.md` actualizado: qué hiciste, cómo probarlo, limitaciones reales.
+- [ ] `PROJECT_STATUS.md` actualizado **solo en la fila de tu tarea** (y errores o solicitudes nuevas): qué hiciste, cómo probarlo, limitaciones reales.
 - [ ] PR hacia `main` con descripción breve y CI en verde.
 
 ## Commits
