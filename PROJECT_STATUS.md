@@ -1,0 +1,33 @@
+# PROJECT_STATUS
+
+> Lo actualiza quien termina una tarea. Corto y real: qué funciona, qué falta, qué está roto.
+> Última actualización: 2026-12-02 — Claude
+
+## Estado por módulo
+
+| Módulo | Responsable | Rama | Estado | Notas |
+|---|---|---|---|---|
+| Cuentas AWS, Cognito, SES, Bedrock | Katty | — | ⏳ Pendiente | Probar Microsoft hoy (riesgo del `issuer`) |
+| Plantillas, libs, contratos, Compose, NGINX | Claude | `feature/foundation` | ⏳ Pendiente | Contratos se congelan al final del jue 3 |
+| Shell frontend + componentes CRUD | Claude | `feature/foundation` | ⏳ Pendiente | |
+| Terraform permanent + demo mínimo | Codex | `feature/aws-terraform` | ⏳ Pendiente | |
+| academic-service | Codex | `feature/academic` | ⏳ Pendiente | |
+| evidence-service | Codex | `feature/evidence` | ⏳ Pendiente | |
+| followup-service (pruebas TDD) | Claude | `feature/followup` | ⏳ Pendiente | |
+| followup-service (implementación) | Codex | `feature/followup` | ⏳ Pendiente | |
+| notifications-service | Codex | `feature/notifications` | ⏳ Pendiente | |
+| audit-service | Claude | `feature/audit` | ⏳ Pendiente | |
+| reports-service | Codex | `feature/reports` | ⏳ Pendiente | |
+| chatbot-service | Codex | `feature/chatbot` | ⏳ Pendiente | Solo si el núcleo está listo |
+| Matriz de skills | ChatGPT | `docs/skills-matrix.md` | ⏳ Pendiente | Llenar con evidencia real, día a día |
+
+Leyenda: ⏳ Pendiente · 🔨 En curso · ✅ Terminado · ❌ Bloqueado
+
+## Errores conocidos
+- (ninguno)
+
+## Solicitudes a la directora
+- (ninguna)
+
+## Decisiones recientes
+- 2026-12-02: Opción A (EC2 + Compose + servicios administrados). 7 microservicios. Tutor aprueba evidencias. Cognito con Microsoft + Google. Sin rama `develop`.
