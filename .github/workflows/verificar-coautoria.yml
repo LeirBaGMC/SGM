@@ -5,6 +5,7 @@ on:
     types: [opened, edited, synchronize, reopened]
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -29,6 +30,10 @@ jobs:
         env:
           CUERPO: ${{ github.event.pull_request.body }}
         run: printf '%s\n' "$CUERPO" | bash scripts/verificar-sin-coautor-ia.sh stdin
+
+      - name: Revisar el último commit (ejecución manual)
+        if: github.event_name == 'workflow_dispatch'
+        run: git log --format=%B -1 HEAD | bash scripts/verificar-sin-coautor-ia.sh stdin
 
       - name: Revisar commits enviados a main
         if: github.event_name == 'push'
