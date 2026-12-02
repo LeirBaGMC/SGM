@@ -2,7 +2,7 @@
 
 > Fuente única de verdad. Solo la directora técnica (Claude) modifica este archivo, con aprobación de Katty.
 > Codex y ChatGPT lo leen y lo respetan. Si algo no está aquí, se pregunta antes de inventarlo.
-> Versión 1.0 — 2026-12-02. Exposición: **jueves 10-dic-2026**.
+> Versión 1.1 — 2026-12-02. Repo: `LeirBaGMC/SGM`. Exposición: **jueves 10-dic-2026**.
 
 ---
 
@@ -23,7 +23,8 @@ Regla: ninguna IA cambia arquitectura, stack ni contratos por su cuenta.
 
 **Dentro:** todo el enunciado de la universidad + chatbot.
 - Programas, convocatorias (fechas, cupos, requisitos de aprobación), cursos preparatorios, proyectos/actividades con ponderación y fecha límite, parámetros (plazos máximos).
-- Postulante: registro (primer login + perfil), consentimiento LOPDP, documentos personales, inscripción, carga de evidencias, consulta de avance.
+- Postulante: registro (primer login + perfil), consentimiento LOPDP con versión y revocación, documentos personales, postulación a programa, inscripción en el curso asignado, carga de evidencias, consulta de avance.
+- Coordinador: asigna curso y tutor a cada postulante de sus programas. Administrador: crea programas y asigna coordinadores.
 - Tutor: aprueba/rechaza evidencias, registra seguimientos, casos y compromisos.
 - Correos automáticos y alertas a 15/10/5/3/1 días.
 - Semáforo de riesgo Alto/Medio/Bajo con motivos.
@@ -163,9 +164,9 @@ Usuario ──HTTPS──► CloudFront (xxxx.cloudfront.net)
 
 ## 7. Seguridad
 
-- Login: Cognito managed login, Authorization Code + PKCE. Proveedores: Google, Microsoft (OIDC), y 4 cuentas nativas solo para la demo (`admin@demo`, `coordinador@demo`, `tutor@demo`, `postulante@demo`).
+- Login: Cognito managed login, Authorization Code + PKCE, **también en desarrollo local** (no hay login de desarrollo sin Cognito). Proveedores: Google, Microsoft (OIDC), y 4 cuentas nativas solo para la demo (`admin@demo`, `coordinador@demo`, `tutor@demo`, `postulante@demo`).
 - Roles = grupos de Cognito: `admin`, `coordinador`, `tutor`, `postulante`. Usuario sin grupo se trata como `postulante`.
-- Cada servicio valida el JWT con JWKS de Cognito (librería compartida). En pruebas, tokens firmados con llave local.
+- Cada servicio valida el JWT con JWKS de Cognito (librería compartida). Solo dentro de las pruebas automatizadas se usan tokens firmados con una llave de prueba; esa llave nunca se acepta en la aplicación en ejecución.
 - Autorización por rol **y** por dueño del recurso. Un tutor solo ve postulantes asignados (proyección local alimentada por `tutor.*` e `inscripcion.*`).
 - Operaciones sensibles (aprobar evidencia, descargar documento personal): confirmar asignación vigente con `academic` vía `/internal/v1/inscripciones/{id}/tutor`, timeout 2 s, circuit breaker. **Si no se puede verificar, se niega (fail closed).**
 - Archivos: buckets privados, validación de tipo real (magic bytes), PDF ≤ 10 MB, proyectos PDF/ZIP ≤ 25 MB. Descarga con URL prefirmada de 5 minutos.
@@ -249,7 +250,22 @@ No digas que las pruebas pasan si no las ejecutaste. Actualiza PROJECT_STATUS.md
 
 ---
 
-## 12. Riesgos vigilados
+## 12. Material reutilizado del repo anterior
+
+`Kattysirel/cursos-preparatorios` era la misma app diseñada como monolito FastAPI en Lambda. Se copió a `docs/referencia/` como fuente de requisitos, modelo de datos (V001, V002) y endpoints. `docs/diseno/` (paleta 60/30/10 Coconut Milk, Faded Denim, Lacquer Red y mapa de pantallas) se usa tal cual. `scripts/verificar-sin-coautor-ia.sh` corre en CI.
+
+**Se adoptan** de ese diseño: definiciones de riesgo y aprobación (70 % + obligatorias), flujo postulación → asignación → inscripción, validación de cédula, consentimiento con versión y revocación, seguimiento sin fecha futura.
+
+**No se adoptan:** monolito en Lambda, login de desarrollo sin Cognito, Gemma en EC2 con GPU, respuesta del coordinador por correo con dominio propio, manual versionado del bot, antivirus, rama `develop`. Las evidencias las aprueba solo el tutor (decisión del 02/12/2026).
+
+## 13. Reglas permanentes
+
+1. **Nunca se agrega a ninguna IA como coautora** en commits, PR ni en GitHub. Sin `Co-Authored-By` ni "Generated with". El CI lo verifica con `scripts/verificar-sin-coautor-ia.sh`.
+2. Nunca secretos en el repo. El ID de usuario sale siempre del token, nunca del cuerpo de la petición ni del modelo de IA.
+3. Responsive de 320 a 2560 px, sin scroll horizontal.
+4. Umbrales de riesgo en la tabla `parametro`, nunca fijos en el código.
+
+## 14. Riesgos vigilados
 
 | Riesgo | Acción |
 |---|---|

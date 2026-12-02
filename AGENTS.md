@@ -31,6 +31,9 @@ Proyecto: Sistema de Gestión de Cursos Preparatorios para Programas de Maestrí
 - [ ] `PROJECT_STATUS.md` actualizado: qué hiciste, cómo probarlo, limitaciones reales.
 - [ ] PR hacia `main` con descripción breve y CI en verde.
 
+## Commits
+- **Nunca** agregues a una IA como coautora: sin `Co-Authored-By` ni "Generated with" en commits ni en PR.
+
 ## Estilo
 - TypeScript estricto, ESLint + Prettier. Python con Ruff y tipado.
 - Commits convencionales (`feat:`, `fix:`, `test:`, `docs:`, `chore:`).
