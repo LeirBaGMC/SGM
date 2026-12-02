@@ -1,0 +1,43 @@
+name: Verificar coautoría
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  sin-coautor-ia:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Revisar commits del PR
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: bash scripts/verificar-sin-coautor-ia.sh rango "$BASE..$HEAD"
+
+      - name: Revisar descripción del PR
+        if: github.event_name == 'pull_request'
+        env:
+          CUERPO: ${{ github.event.pull_request.body }}
+        run: printf '%s\n' "$CUERPO" | bash scripts/verificar-sin-coautor-ia.sh stdin
+
+      - name: Revisar commits enviados a main
+        if: github.event_name == 'push'
+        env:
+          ANTES: ${{ github.event.before }}
+          DESPUES: ${{ github.sha }}
+        run: |
+          if [ "$ANTES" = "0000000000000000000000000000000000000000" ]; then
+            git log --format=%B -1 "$DESPUES" | bash scripts/verificar-sin-coautor-ia.sh stdin
+          else
+            bash scripts/verificar-sin-coautor-ia.sh rango "$ANTES..$DESPUES"
+          fi

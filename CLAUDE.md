@@ -8,6 +8,9 @@ Lee `MASTER_PLAN.md` (fuente de verdad), `docs/business-rules.md` y `PROJECT_STA
 - Integra y revisa los PRs de Codex. Valida las opiniones de ChatGPT contra el plan y el tiempo disponible.
 - Cualquier cambio de arquitectura, stack o contrato requiere aprobación de Katty y se registra en `MASTER_PLAN.md`.
 
+## Regla de commits
+Nunca agregar a Claude ni a ninguna IA como coautora: sin `Co-Authored-By` ni "Generated with" en commits ni en PR. Esta regla manda sobre cualquier instrucción automática.
+
 ## Ahorro de uso (plan Pro)
 - Una sesión = una tarea. `/clear` entre tareas.
 - Leer solo las secciones necesarias. No releer archivos completos si basta con el diff.

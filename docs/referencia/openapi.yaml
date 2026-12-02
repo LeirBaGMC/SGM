@@ -1,0 +1,3081 @@
+openapi: 3.1.0
+info:
+  title: Sistema de Gestión de Cursos Preparatorios
+  version: 0.1.0
+  summary: Contrato de la API v1. Este archivo manda sobre la implementación.
+  description: |
+    Contrato de la API (Fase 0). Los nombres de campos coinciden con las columnas de
+    PostgreSQL (`backend/migraciones/`, ver `docs/modelo-datos.md`). Cuando un campo
+    representa un catálogo se expone su `codigo` (por ejemplo `estado_evidencia: APROBADA`).
+
+    Reglas generales:
+    - Prefijo `/api/v1`. Todas las rutas exigen token salvo `GET /faq` y `GET /health`.
+    - El ID del usuario sale SIEMPRE del token, nunca del cuerpo ni del modelo de IA.
+    - Autorización por rol y por dato: un tutor solo ve a sus postulantes asignados,
+      un coordinador solo sus programas. Un recurso ajeno responde 404 (no se revela
+      que existe) salvo que el rol completo no tenga acceso, que responde 403.
+    - Errores con formato `{codigo, mensaje, detalle}` y sin trazas internas (D-14). Códigos genéricos
+      y su mensaje por defecto (tono de tú): 400 SOLICITUD_INVALIDA "La petición no tiene un formato válido.",
+      401 NO_AUTENTICADO "Inicia sesión para continuar.", 403 SIN_PERMISO "No tienes permiso para esta acción.",
+      404 NO_ENCONTRADO "No encontramos lo que buscas.", 405 SOLICITUD_INVALIDA "Esta acción no está disponible
+      para esta ruta.", 409 CONFLICTO "Esta acción no se puede completar en el estado actual.",
+      422 ERROR_VALIDACION "Revisa los datos ingresados." (detalle = lista de {campo, mensaje}),
+      429 DEMASIADAS_PETICIONES "Espera un momento antes de intentarlo de nuevo.", 500 ERROR_INTERNO
+      "Ocurrió un error. Intenta más tarde." (detalle.id_peticion). Las operaciones pueden usar códigos
+      específicos (YA_INSCRITO, PONDERACIONES_NO_SUMAN_100, CONSENTIMIENTO_REQUERIDO, PERFIL_INCOMPLETO,
+      ARCHIVO_NO_DISPONIBLE) con el mismo estado HTTP.
+    - Listados paginados con `pagina` y `tamanio` (máximo 100) que responden
+      `{items, total, pagina, tamanio}` (D-14).
+    - Fechas `date` (AAAA-MM-DD) y `date-time` ISO 8601 con zona; el sistema trabaja en
+      America/Guayaquil (RNF-09).
+    - Límite de peticiones (429) en login, chatbot y subida de archivos.
+
+    Desarrollo local (D-03, D-13): con `ENTORNO=dev` y `AUTH_DEV_HABILITADO=true` el
+    backend acepta `Authorization: Bearer dev:<cognito_sub>` (por ejemplo `dev:dev-tutor`).
+    Fuera de dev ese token se rechaza con 401.
+
+    Las operaciones y reglas marcadas con `x-decision` salen de las respuestas de la autora a las
+    preguntas abiertas (D-19 a D-37 en `docs/decisiones.md`, 15/11/2026).
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Desarrollo local
+  - url: https://{dominio}/api/v1
+    description: AWS (dev o prod)
+    variables:
+      dominio:
+        default: api.ejemplo.invalid
+security:
+  - bearerAuth: []
+tags:
+  - name: Salud
+  - name: Usuario
+  - name: Programas
+  - name: Cursos
+  - name: Inscripción
+  - name: Evidencias
+  - name: Seguimiento
+  - name: Trazabilidad
+  - name: Dashboard
+  - name: Reportes
+  - name: Admin
+  - name: FAQ
+  - name: Conocimiento
+  - name: Chat
+
+paths:
+  /health:
+    get:
+      tags: [Salud]
+      summary: Estado del servicio
+      operationId: health
+      security: []
+      servers:
+        - url: http://localhost:8000
+      responses:
+        "200":
+          description: El servicio responde
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [estado]
+                properties:
+                  estado: { type: string, const: ok }
+
+  # ---------------------------------------------------------------- Usuario
+  /me:
+    get:
+      tags: [Usuario]
+      summary: Datos y roles del usuario logueado
+      description: En el primer ingreso crea el usuario con rol POSTULANTE a partir del token (RF-09).
+      operationId: obtenerMe
+      x-roles: [ADMIN, COORDINADOR, TUTOR, POSTULANTE]
+      responses:
+        "200":
+          description: Usuario actual
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /me/perfil:
+    put:
+      tags: [Usuario]
+      summary: Completar o actualizar el perfil (RF-10)
+      description: "Exige haber aceptado la versión vigente del consentimiento (D-10: se guarda antes de tratar datos personales); si no, 409 con codigo CONSENTIMIENTO_REQUERIDO."
+      operationId: actualizarPerfil
+      x-roles: [POSTULANTE]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PerfilEntrada" }
+      responses:
+        "200":
+          description: Perfil guardado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PerfilPostulante" }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /me/consentimiento:
+    post:
+      tags: [Usuario]
+      summary: Aceptar el consentimiento de datos personales (D-10)
+      operationId: aceptarConsentimiento
+      x-roles: [ADMIN, COORDINADOR, TUTOR, POSTULANTE]
+      x-decision: D-24
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version]
+              properties:
+                version: { type: string, maxLength: 20, description: "consentimiento_version.version que el usuario leyó y aceptó; la IP se toma de la petición" }
+      responses:
+        "201":
+          description: Consentimiento registrado con fecha e IP
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Consentimiento" }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /me/consentimiento/revocacion:
+    post:
+      tags: [Usuario]
+      summary: Retirar el consentimiento de datos personales (D-22)
+      description: |
+        Revoca la aceptación vigente (se guarda fecha e IP de la petición). Desde ese momento
+        `GET /me` devuelve `consentimiento_vigente.requiere_aceptar = true` y las operaciones que tratan
+        datos personales responden 409 CONSENTIMIENTO_REQUERIDO hasta aceptar de nuevo.
+        Si no hay una aceptación vigente, 409.
+      operationId: revocarConsentimiento
+      x-roles: [ADMIN, COORDINADOR, TUTOR, POSTULANTE]
+      x-decision: D-22
+      responses:
+        "201":
+          description: Revocación registrada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Consentimiento" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /me/programas:
+    post:
+      tags: [Inscripción]
+      summary: Elegir el programa al que aspira (RF-12, D-20)
+      description: |
+        Crea la postulación al programa (postulacion_programa). Solo programas activos con una
+        convocatoria abierta (422 si no). Repetir la misma elección responde 409. Exige perfil completo
+        y consentimiento vigente (409 PERFIL_INCOMPLETO o CONSENTIMIENTO_REQUERIDO).
+      operationId: elegirPrograma
+      x-roles: [POSTULANTE]
+      x-decision: D-20
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [programa_id]
+              additionalProperties: false
+              properties:
+                programa_id: { $ref: "#/components/schemas/Id" }
+      responses:
+        "201":
+          description: Postulación registrada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PostulacionPrograma" }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /me/documentos/upload-url:
+    post:
+      tags: [Usuario]
+      summary: Pedir URL prefirmada para un documento personal (RF-11)
+      operationId: urlDocumento
+      x-roles: [POSTULANTE]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SolicitudSubida" }
+      responses:
+        "201":
+          description: URL prefirmada válida por los minutos del parámetro (5 por defecto)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UrlSubida" }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /me/documentos:
+    get:
+      tags: [Usuario]
+      summary: Mis documentos personales
+      operationId: listarMisDocumentos
+      x-roles: [POSTULANTE]
+      parameters:
+        - $ref: "#/components/parameters/Pagina"
+        - $ref: "#/components/parameters/Tamanio"
+      responses:
+        "200":
+          description: Documentos del postulante logueado
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Pagina"
+                  - type: object
+                    properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/DocumentoPersonal" } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+    post:
+      tags: [Usuario]
+      summary: Confirmar la subida de un documento personal
+      description: Si ya existe un documento de ese tipo y número lo reemplaza; el archivo anterior se conserva (D-21).
+      operationId: confirmarDocumento
+      x-roles: [POSTULANTE]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DocumentoEntrada" }
+      responses:
+        "201":
+          description: Documento registrado (antivirus PENDIENTE)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DocumentoPersonal" }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+
+  # ---------------------------------------------------------------- Programas
+  /programas:
+    get:
+      tags: [Programas]
+      summary: Listar programas
+      description: ADMIN ve todos; COORDINADOR solo los programas que coordina.
+      operationId: listarProgramas
+      x-roles: [ADMIN, COORDINADOR]
+      parameters:
+        - $ref: "#/components/parameters/Pagina"
+        - $ref: "#/components/parameters/Tamanio"
+        - $ref: "#/components/parameters/Busqueda"
+        - name: activo
+          in: query
+          schema: { type: boolean }
+      responses:
+        "200":
+          description: Programas
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Pagina"
+                  - type: object
+                    properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/Programa" } }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+    post:
+      tags: [Programas]
+      summary: Crear programa (RF-01)
+      description: Lo hace el ADMIN (D-08, D-19).
+      operationId: crearPrograma
+      x-roles: [ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProgramaEntrada" }
+      responses:
+        "201":
+          description: Programa creado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Programa" }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /programas/disponibles:
+    get:
+      tags: [Inscripción]
+      summary: Programas con convocatoria abierta, la postulación y los cursos asignados (RF-12, D-20)
+      description: |
+        Abierta = la fecha de hoy (America/Guayaquil) está entre fecha_inicio y fecha_cierre y el programa
+        está activo. `cursos` trae solo los cursos PUBLICADOS que el coordinador asignó al postulante del
+        token (vacío hasta que se los asigne).
+      operationId: listarDisponibles
+      x-roles: [POSTULANTE]
+      parameters:
+        - $ref: "#/components/parameters/Pagina"
+        - $ref: "#/components/parameters/Tamanio"
+        - $ref: "#/components/parameters/FiltroPrograma"
+      responses:
+        "200":
+          description: Convocatorias abiertas
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Pagina"
+                  - type: object
+                    properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/ConvocatoriaDisponible" } }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /programas/{id}:
+    parameters:
+      - $ref: "#/components/parameters/IdRuta"
+    get:
+      tags: [Programas]
+      summary: Detalle de un programa
+      operationId: obtenerPrograma
+      x-roles: [ADMIN, COORDINADOR]
+      responses:
+        "200":
+          description: Programa
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Programa" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+    put:
+      tags: [Programas]
+      summary: Editar programa (RF-01)
+      operationId: editarPrograma
+      x-roles: [ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProgramaEntrada" }
+      responses:
+        "200":
+          description: Programa actualizado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Programa" }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+    delete:
+      tags: [Programas]
+      summary: Desactivar programa (RF-01)
+      description: Borrado lógico (activo = false). No elimina datos.
+      operationId: desactivarPrograma
+      x-roles: [ADMIN]
+      responses:
+        "204": { description: Programa desactivado }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /programas/{id}/coordinadores:
+    parameters:
+      - $ref: "#/components/parameters/IdRuta"
+    put:
+      tags: [Programas]
+      summary: Asignar coordinadores a un programa (D-08)
+      description: Reemplaza la lista completa. Cada usuario debe tener rol COORDINADOR (422 si no).
+      operationId: asignarCoordinadores
+      x-roles: [ADMIN]
+      x-decision: D-19
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [coordinador_ids]
+              properties:
+                coordinador_ids:
+                  type: array
+                  uniqueItems: true
+                  maxItems: 50
+                  items: { $ref: "#/components/schemas/Id" }
+      responses:
+        "200":
+          description: Programa con sus coordinadores
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Programa" }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /programas/{id}/postulantes:
+    parameters:
+      - $ref: "#/components/parameters/IdRuta"
+    get:
+      tags: [Inscripción]
+      summary: Postulantes que eligieron el programa, con sus cursos asignados (D-20, D-25)
+      description: COORDINADOR solo de sus programas (404 si no); ADMIN de todos.
+      operationId: listarPostulantesPrograma
+      x-roles: [COORDINADOR, ADMIN]
+      x-decision: D-20
+      parameters:
+        - $ref: "#/components/parameters/Pagina"
+        - $ref: "#/components/parameters/Tamanio"
+        - $ref: "#/components/parameters/Busqueda"
+        - name: sin_asignacion
+          in: query
+          description: Solo postulantes sin ningún curso asignado en el programa
+          schema: { type: boolean }
+      responses:
+        "200":
+          description: Postulantes del programa
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Pagina"
+                  - type: object
+                    properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/PostulanteDePrograma" } }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /programas/{id}/convocatorias:
+    parameters:
+      - $ref: "#/components/parameters/IdRuta"
+    get:
+      tags: [Programas]
+      summary: Convocatorias de un programa
+      operationId: listarConvocatorias
+      x-roles: [ADMIN, COORDINADOR]
+      parameters:
+        - $ref: "#/components/parameters/Pagina"
+        - $ref: "#/components/parameters/Tamanio"
+      responses:
+        "200":
+          description: Convocatorias
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Pagina"
+                  - type: object
+                    properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/Convocatoria" } }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+    post:
+      tags: [Programas]
+      summary: Crear convocatoria (RF-02, RF-03)
+      operationId: crearConvocatoria
+      x-roles: [COORDINADOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ConvocatoriaEntrada" }
+      responses:
+        "201":
+          description: Convocatoria creada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Convocatoria" }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /convocatorias/{id}:
+    parameters:
+      - $ref: "#/components/parameters/IdRuta"
+    put:
+      tags: [Programas]
+      summary: Editar convocatoria (RF-02, RF-03)
+      operationId: editarConvocatoria
+      x-roles: [COORDINADOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ConvocatoriaEntrada" }
+      responses:
+        "200":
+          description: Convocatoria actualizada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Convocatoria" }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+
+  # ---------------------------------------------------------------- Cursos
+  /convocatorias/{id}/cursos:
+    parameters:
+      - $ref: "#/components/parameters/IdRuta"
+    get:
+      tags: [Cursos]
+      summary: Cursos de una convocatoria
+      operationId: listarCursos
+      x-roles: [ADMIN, COORDINADOR]
+      parameters:
+        - $ref: "#/components/parameters/Pagina"
+        - $ref: "#/components/parameters/Tamanio"
+        - name: estado_curso
+          in: query
+          schema: { $ref: "#/components/schemas/EstadoCurso" }
+      responses:
+        "200":
+          description: Cursos
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Pagina"
+                  - type: object
+                    properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/Curso" } }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+    post:
+      tags: [Cursos]
+      summary: Crear curso (RF-04, RF-07)
+      description: El curso nace en estado BORRADOR.
+      operationId: crearCurso
+      x-roles: [COORDINADOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CursoEntrada" }
+      responses:
+        "201":
+          description: Curso creado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Curso" }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /cursos/{id}:
+    parameters:
+      - $ref: "#/components/parameters/IdRuta"
+    put:
+      tags: [Cursos]
+      summary: Editar, publicar o archivar un curso (RF-04, RF-06, RF-07)
+      description: |
+        Pasar a PUBLICADO valida que las ponderaciones sumen exactamente 100 (RN-01);
+        si no, 422 con codigo PONDERACIONES_NO_SUMAN_100 y `detalle.suma_actual`.
+      operationId: editarCurso
+      x-roles: [COORDINADOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/CursoEntrada"
+                - type: object
+                  properties:
+                    estado_curso: { $ref: "#/components/schemas/EstadoCurso" }
+      responses:
+        "200":
+          description: Curso actualizado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Curso" }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /cursos/{id}/actividades:
+    parameters:
+      - $ref: "#/components/parameters/IdRuta"
+    get:
+      tags: [Cursos]
+      summary: Actividades de un curso
+      operationId: listarActividades
+      x-roles: [ADMIN, COORDINADOR]
+      parameters:
+        - $ref: "#/components/parameters/Pagina"
+        - $ref: "#/components/parameters/Tamanio"
+      responses:
+        "200":
+          description: Actividades ordenadas por `orden`
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Pagina"
+                  - type: object
+                    properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/Actividad" } }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+    post:
+      tags: [Cursos]
+      summary: Crear actividad (RF-05, RF-07)
+      description: Solo en cursos BORRADOR (409 si está PUBLICADO o ARCHIVADO).
+      operationId: crearActividad
+      x-roles: [COORDINADOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ActividadEntrada" }
+      responses:
+        "201":
+          description: Actividad creada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Actividad" }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /cursos/{id}/asignaciones:
+    parameters:
+      - $ref: "#/components/parameters/IdRuta"
+    post:
+      tags: [Inscripción]
+      summary: Asignar el curso a un postulante (D-20)
+      description: |
+        El curso debe ser de un programa del coordinador (404 si no) y estar PUBLICADO (422 si no).
+        El postulante debe haber elegido ese programa (422 si no). Repetir la asignación: 409.
+        `asignado_por` sale del token. Queda en la bitácora.
+      operationId: asignarCurso
+      x-roles: [COORDINADOR]
+      x-decision: D-20
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [postulante_id]
+              additionalProperties: false
+              properties:
+                postulante_id: { $ref: "#/components/schemas/Id" }
+      responses:
+        "201":
+          description: Asignación creada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AsignacionCurso" }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /cursos/{id}/asignaciones/{postulante_id}:
+    parameters:
+      - $ref: "#/components/parameters/IdRuta"
+      - name: postulante_id
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+    delete:
+      tags: [Inscripción]
+      summary: Quitar la asignación del curso (D-20)
+      description: Solo si el postulante todavía no se inscribió en ese curso (409 si ya se inscribió). Queda en la bitácora.
+      operationId: quitarAsignacionCurso
+      x-roles: [COORDINADOR]
+      x-decision: D-20
+      responses:
+        "204": { description: Asignación eliminada }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /cursos/{id}/ponderaciones:
+    parameters:
+      - $ref: "#/components/parameters/IdRuta"
+    put:
+      tags: [Cursos]
+      summary: Guardar ponderaciones de todas las actividades (RF-06)
+      description: |
+        Recibe todas las actividades del curso. Si falta o sobra alguna, 422. Si la suma no es 100,
+        422 con codigo PONDERACIONES_NO_SUMAN_100 y `detalle.suma_actual`. Se guarda en una transacción.
+      operationId: guardarPonderaciones
+      x-roles: [COORDINADOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PonderacionesEntrada" }
+      responses:
+        "200":
+          description: Actividades con sus ponderaciones
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, suma]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/Actividad" } }
+                  suma: { $ref: "#/components/schemas/Porcentaje" }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /actividades/{id}:
+    parameters:
+      - $ref: "#/components/parameters/IdRuta"
+    put:
+      tags: [Cursos]
+      summary: Editar actividad
+      operationId: editarActividad
+      x-roles: [COORDINADOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ActividadEntrada" }
+      responses:
+        "200":
+          description: Actividad actualizada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Actividad" }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+    delete:
+      tags: [Cursos]
+      summary: Eliminar actividad
+      description: Solo si el curso está en BORRADOR y la actividad no tiene evidencias (409 si no).
+      operationId: eliminarActividad
+      x-roles: [COORDINADOR]
+      responses:
+        "204": { description: Actividad eliminada }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+
+  # ---------------------------------------------------------------- Inscripción
+  /inscripciones:
+    get:
+      tags: [Inscripción]
+      summary: Listado de inscripciones con filtros (RF-17, RF-28)
+      description: COORDINADOR ve las de sus programas; TUTOR solo las que tiene asignadas.
+      operationId: listarInscripciones
+      x-roles: [COORDINADOR, TUTOR]
+      parameters:
+        - $ref: "#/components/parameters/Pagina"
+        - $ref: "#/components/parameters/Tamanio"
+        - $ref: "#/components/parameters/FiltroPrograma"
+        - $ref: "#/components/parameters/FiltroConvocatoria"
+        - $ref: "#/components/parameters/FiltroTutor"
+        - $ref: "#/components/parameters/FiltroRiesgo"
+        - $ref: "#/components/parameters/Busqueda"
+        - name: estado_inscripcion
+          in: query
+          schema: { $ref: "#/components/schemas/EstadoInscripcion" }
+        - name: sin_tutor
+          in: query
+          description: Solo inscripciones sin tutor activo
+          schema: { type: boolean }
+      responses:
+        "200":
+          description: Inscripciones
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Pagina"
+                  - type: object
+                    properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/InscripcionResumen" } }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+    post:
+      tags: [Inscripción]
+      summary: Inscribirse a un curso asignado (RF-12, D-20)
+      description: |
+        POSTULANTE: envía solo `curso_id`; el postulante sale del token y el curso debe estar asignado a él
+        (422 CURSO_NO_ASIGNADO si no; la base también lo impide). COORDINADOR (caso especial): envía
+        `curso_id`, `postulante_id` y `motivo_inscripcion` obligatorio; el curso debe ser de sus programas
+        (404 si no) y el postulante debe haber elegido ese programa; si no había asignación, se crea en la
+        misma transacción. Queda en la bitácora con quién inscribió y el motivo.
+        En ambos casos: curso PUBLICADO y convocatoria abierta (422 si no), una sola inscripción por curso
+        (409 YA_INSCRITO), y el postulante con perfil completo y consentimiento vigente (409
+        PERFIL_INCOMPLETO o CONSENTIMIENTO_REQUERIDO, D-35).
+      operationId: inscribirse
+      x-roles: [POSTULANTE, COORDINADOR]
+      x-decision: D-35
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - title: Inscripción del postulante
+                  type: object
+                  required: [curso_id]
+                  additionalProperties: false
+                  properties:
+                    curso_id: { $ref: "#/components/schemas/Id" }
+                - title: Inscripción por el coordinador (caso especial)
+                  type: object
+                  required: [curso_id, postulante_id, motivo_inscripcion]
+                  additionalProperties: false
+                  properties:
+                    curso_id: { $ref: "#/components/schemas/Id" }
+                    postulante_id: { $ref: "#/components/schemas/Id" }
+                    motivo_inscripcion: { type: string, minLength: 10, maxLength: 2000 }
+      responses:
+        "201":
+          description: Inscripción creada (estado ACTIVA)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Inscripcion" }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /inscripciones/{id}/tutor:
+    parameters:
+      - $ref: "#/components/parameters/IdRuta"
+    put:
+      tags: [Inscripción]
+      summary: Asignar o cambiar el tutor (RF-08)
+      description: Cierra la asignación activa (hasta = ahora) y crea una nueva. El usuario debe tener rol TUTOR (422 si no).
+      operationId: asignarTutor
+      x-roles: [COORDINADOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tutor_id]
+              additionalProperties: false
+              properties:
+                tutor_id: { $ref: "#/components/schemas/Id" }
+      responses:
+        "200":
+          description: Inscripción con el tutor activo
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InscripcionResumen" }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /me/avance:
+    get:
+      tags: [Inscripción]
+      summary: Panel de avance del postulante (RF-13, RF-16)
+      operationId: obtenerMiAvance
+      x-roles: [POSTULANTE]
+      responses:
+        "200":
+          description: Avance por cada inscripción del postulante logueado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/AvanceInscripcion" } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+
+  # ---------------------------------------------------------------- Evidencias
+  /evidencias/upload-url:
+    post:
+      tags: [Evidencias]
+      summary: Pedir URL prefirmada para una evidencia (RF-14)
+      description: Valida que la inscripción sea del postulante del token y que la actividad sea de ese curso.
+      operationId: urlEvidencia
+      x-roles: [POSTULANTE]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/SolicitudSubida"
+                - type: object
+                  required: [inscripcion_id, actividad_id]
+                  properties:
+                    inscripcion_id: { $ref: "#/components/schemas/Id" }
+                    actividad_id: { $ref: "#/components/schemas/Id" }
+      responses:
+        "201":
+          description: URL prefirmada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UrlSubida" }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /evidencias:
+    get:
+      tags: [Evidencias]
+      summary: Evidencias por revisar (RF-19)
+      description: TUTOR ve las de sus asignados; COORDINADOR las de sus programas.
+      operationId: listarEvidencias
+      x-roles: [TUTOR, COORDINADOR]
+      x-decision: D-23
+      parameters:
+        - $ref: "#/components/parameters/Pagina"
+        - $ref: "#/components/parameters/Tamanio"
+        - name: estado_evidencia
+          in: query
+          schema: { $ref: "#/components/schemas/EstadoEvidencia" }
+        - $ref: "#/components/parameters/FiltroPrograma"
+        - $ref: "#/components/parameters/FiltroConvocatoria"
+      responses:
+        "200":
+          description: Evidencias (última versión de cada actividad)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Pagina"
+                  - type: object
+                    properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/Evidencia" } }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+    post:
+      tags: [Evidencias]
+      summary: Confirmar la subida de una evidencia (RF-14, RF-15)
+      description: |
+        Crea la versión 1, o la siguiente si la última está RECHAZADA. Si la última está EN_REVISION o
+        APROBADA responde 409. Verifica en S3 el tamaño y el tipo real del archivo (422 si no coinciden).
+        Actualiza `ultima_actividad_en` del postulante y recalcula el riesgo (RF-27).
+      operationId: confirmarEvidencia
+      x-roles: [POSTULANTE]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EvidenciaEntrada" }
+      responses:
+        "201":
+          description: Evidencia registrada (EN_REVISION, antivirus PENDIENTE)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Evidencia" }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /inscripciones/{id}/evidencias:
+    parameters:
+      - $ref: "#/components/parameters/IdRuta"
+    get:
+      tags: [Evidencias]
+      summary: Evidencias de una inscripción, con todas sus versiones
+      description: Alcance por objeto - TUTOR solo si es el tutor activo de la inscripción; COORDINADOR solo si coordina el programa. Si no, 404.
+      operationId: listarEvidenciasInscripcion
+      x-roles: [TUTOR, COORDINADOR]
+      parameters:
+        - $ref: "#/components/parameters/Pagina"
+        - $ref: "#/components/parameters/Tamanio"
+        - name: actividad_id
+          in: query
+          schema: { $ref: "#/components/schemas/Id" }
+      responses:
+        "200":
+          description: Evidencias
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Pagina"
+                  - type: object
+                    properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/Evidencia" } }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /evidencias/{id}/descarga:
+    parameters:
+      - $ref: "#/components/parameters/IdRuta"
+    get:
+      tags: [Evidencias]
+      summary: URL temporal de descarga
+      description: Alcance por objeto - tutor activo de la inscripción o coordinador del programa; si no, 404. Solo si el antivirus marcó el archivo LIMPIO (vista v_archivo_descargable; 409 con codigo ARCHIVO_NO_DISPONIBLE si está PENDIENTE o INFECTADO). Queda en la bitácora.
+      operationId: descargarEvidencia
+      x-roles: [TUTOR, COORDINADOR]
+      responses:
+        "200":
+          description: URL prefirmada de descarga
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UrlDescarga" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /evidencias/{id}/revision:
+    parameters:
+      - $ref: "#/components/parameters/IdRuta"
+    patch:
+      tags: [Evidencias]
+      summary: Aprobar o rechazar una evidencia (RF-19)
+      description: |
+        Alcance por objeto - tutor activo de la inscripción o coordinador del programa; si no, 404.
+        Solo sobre la última versión y si está EN_REVISION (409 si no). Rechazar exige observación (422).
+        Registra una fila en revision_evidencia y recalcula el riesgo.
+      operationId: revisarEvidencia
+      x-roles: [TUTOR, COORDINADOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RevisionEntrada" }
+      responses:
+        "200":
+          description: Evidencia con su nueva revisión
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Evidencia" }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+
+  # ---------------------------------------------------------------- Seguimiento
+  /tutor/postulantes:
+    get:
+      tags: [Seguimiento]
+      summary: Postulantes asignados al tutor con semáforo (RF-17)
+      operationId: listarMisPostulantes
+      x-roles: [TUTOR]
+      parameters:
+        - $ref: "#/components/parameters/Pagina"
+        - $ref: "#/components/parameters/Tamanio"
+        - $ref: "#/components/parameters/FiltroPrograma"
+        - $ref: "#/components/parameters/FiltroRiesgo"
+        - $ref: "#/components/parameters/Busqueda"
+      responses:
+        "200":
+          description: Asignaciones activas del tutor del token
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Pagina"
+                  - type: object
+                    properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/InscripcionResumen" } }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /inscripciones/{id}/ficha:
+    parameters:
+      - $ref: "#/components/parameters/IdRuta"
+    get:
+      tags: [Seguimiento]
+      summary: Ficha del postulante (RF-18)
+      description: 404 si la inscripción no está asignada al tutor del token.
+      operationId: obtenerFicha
+      x-roles: [TUTOR]
+      responses:
+        "200":
+          description: Ficha
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Ficha" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /inscripciones/{id}/seguimientos:
+    parameters:
+      - $ref: "#/components/parameters/IdRuta"
+    get:
+      tags: [Seguimiento]
+      summary: Seguimientos de una inscripción
+      description: Alcance por objeto - solo el tutor activo de la inscripción; si no, 404.
+      operationId: listarSeguimientos
+      x-roles: [TUTOR]
+      parameters:
+        - $ref: "#/components/parameters/Pagina"
+        - $ref: "#/components/parameters/Tamanio"
+        - name: estado_caso
+          in: query
+          schema: { $ref: "#/components/schemas/EstadoCaso" }
+      responses:
+        "200":
+          description: Seguimientos, del más reciente al más antiguo
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Pagina"
+                  - type: object
+                    properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/Seguimiento" } }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+    post:
+      tags: [Seguimiento]
+      summary: Registrar seguimiento (RF-20, RF-23)
+      description: El `numero` lo asigna la base por postulante; `tutor_id` sale del token.
+      operationId: crearSeguimiento
+      x-roles: [TUTOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SeguimientoEntrada" }
+      responses:
+        "201":
+          description: Seguimiento registrado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Seguimiento" }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /seguimientos/{id}:
+    parameters:
+      - $ref: "#/components/parameters/IdRuta"
+    patch:
+      tags: [Seguimiento]
+      summary: Registrar respuesta del postulante, estado del caso y compromisos cumplidos (RF-21)
+      description: Alcance por objeto - solo el tutor activo de la inscripción del seguimiento; si no, 404. Registrar `respuesta_postulante` fija `fecha_respuesta` y cuenta como actividad del postulante (RN-06).
+      operationId: actualizarSeguimiento
+      x-roles: [TUTOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SeguimientoActualizacion" }
+      responses:
+        "200":
+          description: Seguimiento actualizado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Seguimiento" }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /seguimientos/{id}/evidencias/upload-url:
+    parameters:
+      - $ref: "#/components/parameters/IdRuta"
+    post:
+      tags: [Seguimiento]
+      summary: Pedir URL prefirmada para un adjunto de seguimiento (RF-22)
+      operationId: urlAdjuntoSeguimiento
+      x-roles: [TUTOR]
+      x-decision: D-32
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SolicitudSubida" }
+      responses:
+        "201":
+          description: URL prefirmada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UrlSubida" }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /seguimientos/{id}/evidencias:
+    parameters:
+      - $ref: "#/components/parameters/IdRuta"
+    post:
+      tags: [Seguimiento]
+      summary: Confirmar un adjunto del seguimiento (RF-22)
+      operationId: adjuntarSeguimiento
+      x-roles: [TUTOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ArchivoConfirmacion" }
+      responses:
+        "201":
+          description: Adjunto registrado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Archivo" }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+
+  # ---------------------------------------------------------------- Trazabilidad
+  /inscripciones/{id}/historial:
+    parameters:
+      - $ref: "#/components/parameters/IdRuta"
+    get:
+      tags: [Trazabilidad]
+      summary: Línea de tiempo del postulante (RF-29)
+      description: Alcance por objeto - tutor activo de la inscripción o coordinador del programa; si no, 404.
+      operationId: obtenerHistorial
+      x-roles: [TUTOR, COORDINADOR]
+      parameters:
+        - $ref: "#/components/parameters/Pagina"
+        - $ref: "#/components/parameters/Tamanio"
+        - $ref: "#/components/parameters/Desde"
+        - $ref: "#/components/parameters/Hasta"
+        - name: tipo
+          in: query
+          schema: { $ref: "#/components/schemas/TipoEventoHistorial" }
+      responses:
+        "200":
+          description: Eventos en orden cronológico (más reciente primero)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Pagina"
+                  - type: object
+                    properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/EventoHistorial" } }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+
+  # ---------------------------------------------------------------- Dashboard
+  /dashboard/indicadores:
+    get:
+      tags: [Dashboard]
+      summary: Indicadores (RF-31, RF-32)
+      description: COORDINADOR limitado a sus programas; ADMIN global. `desde` no puede ser mayor que `hasta` (422).
+      operationId: obtenerIndicadores
+      x-roles: [COORDINADOR, ADMIN]
+      parameters:
+        - $ref: "#/components/parameters/FiltroPrograma"
+        - $ref: "#/components/parameters/FiltroConvocatoria"
+        - $ref: "#/components/parameters/FiltroTutor"
+        - $ref: "#/components/parameters/Desde"
+        - $ref: "#/components/parameters/Hasta"
+      responses:
+        "200":
+          description: Indicadores
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Indicadores" }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+
+  # ---------------------------------------------------------------- Reportes
+  /reportes:
+    post:
+      tags: [Reportes]
+      summary: Solicitar un reporte asíncrono (RF-33, RF-34, RF-35)
+      description: |
+        Responde 202 con el trabajo EN_COLA. TUTOR solo puede pedir reportes de sus asignados;
+        COORDINADOR de sus programas. INDIVIDUAL exige `filtros.inscripcion_id` y solo admite PDF.
+      operationId: solicitarReporte
+      x-roles: [COORDINADOR, TUTOR, ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReporteSolicitud" }
+      responses:
+        "202":
+          description: Reporte en cola
+          headers:
+            Location:
+              description: Ruta para consultar el estado
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Reporte" }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /reportes/{job_id}:
+    parameters:
+      - name: job_id
+        in: path
+        required: true
+        description: ID de reporte_generado
+        schema: { $ref: "#/components/schemas/Id" }
+    get:
+      tags: [Reportes]
+      summary: Estado del reporte y enlace de descarga cuando está LISTO
+      description: Solo quien lo solicitó (o ADMIN) puede verlo; si no, 404.
+      operationId: obtenerReporte
+      x-roles: [COORDINADOR, TUTOR, ADMIN]
+      responses:
+        "200":
+          description: Reporte
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Reporte" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+
+  # ---------------------------------------------------------------- Admin
+  /usuarios:
+    get:
+      tags: [Admin]
+      summary: Listar usuarios (RF-36)
+      description: |
+        ADMIN ve todos los campos. COORDINADOR solo puede usar `rol=TUTOR` y recibe la forma
+        reducida UsuarioResumen, para asignar tutores (D-25). Otro filtro de un coordinador: 403.
+      operationId: listarUsuarios
+      x-roles: [ADMIN, COORDINADOR]
+      x-decision: D-25
+      parameters:
+        - $ref: "#/components/parameters/Pagina"
+        - $ref: "#/components/parameters/Tamanio"
+        - $ref: "#/components/parameters/Busqueda"
+        - name: rol
+          in: query
+          schema: { $ref: "#/components/schemas/CodigoRol" }
+        - name: activo
+          in: query
+          schema: { type: boolean }
+      responses:
+        "200":
+          description: Usuarios
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Pagina"
+                  - type: object
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          oneOf:
+                            - $ref: "#/components/schemas/Usuario"
+                            - $ref: "#/components/schemas/UsuarioResumen"
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+    post:
+      tags: [Admin]
+      summary: Crear usuario (RF-36)
+      description: Crea el usuario también en Cognito (invitación por correo). Correo único sin distinguir mayúsculas (409).
+      operationId: crearUsuario
+      x-roles: [ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UsuarioEntrada" }
+      responses:
+        "201":
+          description: Usuario creado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Usuario" }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /usuarios/{id}:
+    parameters:
+      - $ref: "#/components/parameters/IdRuta"
+    put:
+      tags: [Admin]
+      summary: Editar o desactivar usuario (RF-36)
+      description: Un administrador no puede desactivarse a sí mismo (409).
+      operationId: editarUsuario
+      x-roles: [ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UsuarioEdicion" }
+      responses:
+        "200":
+          description: Usuario actualizado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Usuario" }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /usuarios/{id}/roles:
+    parameters:
+      - $ref: "#/components/parameters/IdRuta"
+    put:
+      tags: [Admin]
+      summary: Reemplazar los roles de un usuario (RF-36)
+      description: Al menos un rol. Quitar el último ADMIN activo del sistema responde 409.
+      operationId: asignarRoles
+      x-roles: [ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [roles]
+              additionalProperties: false
+              properties:
+                roles:
+                  type: array
+                  minItems: 1
+                  uniqueItems: true
+                  items: { $ref: "#/components/schemas/CodigoRol" }
+      responses:
+        "200":
+          description: Usuario con sus roles
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Usuario" }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /parametros:
+    get:
+      tags: [Admin]
+      summary: Parámetros globales (RF-37)
+      operationId: listarParametros
+      x-roles: [ADMIN]
+      responses:
+        "200":
+          description: Todos los parámetros (son pocos, no se paginan)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/Parametro" } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+    put:
+      tags: [Admin]
+      summary: Actualizar uno o varios parámetros (RF-37)
+      description: |
+        Cada valor se valida según `tipo_dato` del parámetro (422 con la clave en `detalle`).
+        Clave inexistente: 404. Todo o nada, en una transacción. Queda en la bitácora.
+      operationId: actualizarParametros
+      x-roles: [ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              additionalProperties: false
+              properties:
+                items:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items:
+                    type: object
+                    required: [clave, valor]
+                    additionalProperties: false
+                    properties:
+                      clave: { type: string, maxLength: 50 }
+                      valor: { type: string, maxLength: 100 }
+      responses:
+        "200":
+          description: Parámetros actualizados
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/Parametro" } }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /auditoria:
+    get:
+      tags: [Admin]
+      summary: Bitácora de auditoría (RF-30, RF-38)
+      operationId: listarAuditoria
+      x-roles: [ADMIN]
+      parameters:
+        - $ref: "#/components/parameters/Pagina"
+        - $ref: "#/components/parameters/Tamanio"
+        - name: usuario_id
+          in: query
+          schema: { $ref: "#/components/schemas/Id" }
+        - name: entidad
+          in: query
+          schema: { type: string, maxLength: 60 }
+        - name: entidad_id
+          in: query
+          schema: { type: string, maxLength: 100 }
+        - name: accion
+          in: query
+          schema: { $ref: "#/components/schemas/AccionAuditoria" }
+        - $ref: "#/components/parameters/Desde"
+        - $ref: "#/components/parameters/Hasta"
+      responses:
+        "200":
+          description: Registros, del más reciente al más antiguo
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Pagina"
+                  - type: object
+                    properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/RegistroAuditoria" } }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+
+  # ---------------------------------------------------------------- FAQ
+  /faq:
+    get:
+      tags: [FAQ]
+      summary: FAQ pública (RF-39, D-09)
+      description: |
+        Sin token devuelve solo FAQ publicadas. Con token de COORDINADOR puede usar
+        `incluir_borradores=true` para ver los borradores de sus programas.
+      operationId: listarFaq
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Pagina"
+        - $ref: "#/components/parameters/Tamanio"
+        - $ref: "#/components/parameters/FiltroPrograma"
+        - name: categoria
+          in: query
+          description: ID de categoria_faq
+          schema: { type: integer, minimum: 1, maximum: 32767 }
+        - name: q
+          in: query
+          description: Texto a buscar en pregunta y respuesta
+          schema: { type: string, maxLength: 200 }
+        - name: incluir_borradores
+          in: query
+          schema: { type: boolean, default: false }
+      responses:
+        "200":
+          description: Preguntas frecuentes
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Pagina"
+                  - type: object
+                    properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/Faq" } }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+    post:
+      tags: [FAQ]
+      summary: Crear FAQ (RF-39)
+      operationId: crearFaq
+      x-roles: [COORDINADOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FaqEntrada" }
+      responses:
+        "201":
+          description: FAQ creada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Faq" }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /faq/{id}:
+    parameters:
+      - $ref: "#/components/parameters/IdRuta"
+    put:
+      tags: [FAQ]
+      summary: Editar FAQ (RF-39)
+      operationId: editarFaq
+      x-roles: [COORDINADOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FaqEntrada" }
+      responses:
+        "200":
+          description: FAQ actualizada (se reindexa)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Faq" }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+    delete:
+      tags: [FAQ]
+      summary: Eliminar FAQ (RF-39)
+      description: Si una consulta escalada la generó, se conserva la referencia en la consulta (409 si no se puede).
+      operationId: eliminarFaq
+      x-roles: [COORDINADOR]
+      responses:
+        "204": { description: FAQ eliminada y sacada del índice }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /faq/{id}/revisar:
+    parameters:
+      - $ref: "#/components/parameters/IdRuta"
+    patch:
+      tags: [Conocimiento]
+      summary: Revisar y publicar una FAQ creada desde un correo (RF-46)
+      operationId: revisarFaq
+      x-roles: [COORDINADOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/FaqEntrada"
+      responses:
+        "200":
+          description: FAQ revisada (revisado_por y revisado_en del token)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Faq" }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+
+  # ---------------------------------------------------------------- Conocimiento
+  /conocimiento/manual:
+    get:
+      tags: [Conocimiento]
+      summary: Secciones del manual del postulante (RF-40)
+      description: Todos los roles leen las secciones publicadas; COORDINADOR también ve las no publicadas.
+      operationId: listarManual
+      x-roles: [ADMIN, COORDINADOR, TUTOR, POSTULANTE]
+      responses:
+        "200":
+          description: Secciones ordenadas por `orden`
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/ManualSeccion" } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+    post:
+      tags: [Conocimiento]
+      summary: Crear sección del manual (RF-40)
+      operationId: crearSeccionManual
+      x-roles: [COORDINADOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ManualSeccionEntrada" }
+      responses:
+        "201":
+          description: Sección creada (versión 1) y enviada a indexar
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ManualSeccion" }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /conocimiento/manual/{id}:
+    parameters:
+      - $ref: "#/components/parameters/IdRuta"
+    put:
+      tags: [Conocimiento]
+      summary: Editar sección del manual (RF-40)
+      description: |
+        La base incrementa `version` sola y guarda la anterior en manual_seccion_version. Control optimista:
+        el cliente envía la `version` que leyó; si ya no es la actual, 409 (otra persona la editó).
+      operationId: editarSeccionManual
+      x-roles: [COORDINADOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/ManualSeccionEntrada"
+                - type: object
+                  required: [version]
+                  properties:
+                    version: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Sección actualizada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ManualSeccion" }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /consultas-escaladas:
+    get:
+      tags: [Conocimiento]
+      summary: Consultas enviadas y respondidas por correo (RF-44, RF-46)
+      description: COORDINADOR ve solo las consultas dirigidas a él.
+      operationId: listarConsultasEscaladas
+      x-roles: [COORDINADOR]
+      parameters:
+        - $ref: "#/components/parameters/Pagina"
+        - $ref: "#/components/parameters/Tamanio"
+        - name: estado
+          in: query
+          schema: { $ref: "#/components/schemas/EstadoConsulta" }
+        - $ref: "#/components/parameters/FiltroPrograma"
+      responses:
+        "200":
+          description: Consultas escaladas
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Pagina"
+                  - type: object
+                    properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/ConsultaEscalada" } }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+
+  # ---------------------------------------------------------------- Chat
+  /chat/conversaciones:
+    post:
+      tags: [Chat]
+      summary: Iniciar una conversación con el bot (RF-41)
+      operationId: crearConversacion
+      x-roles: [ADMIN, COORDINADOR, TUTOR, POSTULANTE]
+      responses:
+        "201":
+          description: Conversación creada para el usuario del token
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Conversacion" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /chat/conversaciones/{id}/mensajes:
+    parameters:
+      - $ref: "#/components/parameters/IdRuta"
+    post:
+      tags: [Chat]
+      summary: Enviar una pregunta al bot (RF-41 a RF-45)
+      description: |
+        Solo el dueño de la conversación (404 si no). El bot responde solo con la base de
+        conocimiento y muestra fuentes; si no sabe, lo dice y escala la consulta (`escalada`).
+        Si el modelo no está disponible (EC2 apagada fuera de horario), 503.
+      operationId: enviarMensaje
+      x-roles: [ADMIN, COORDINADOR, TUTOR, POSTULANTE]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [contenido]
+              additionalProperties: false
+              properties:
+                contenido: { type: string, minLength: 1, maxLength: 2000 }
+      responses:
+        "201":
+          description: Pregunta y respuesta guardadas
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RespuestaChat" }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+        "503": { $ref: "#/components/responses/NoDisponible" }
+  /chat/mensajes/{id}/feedback:
+    parameters:
+      - $ref: "#/components/parameters/IdRuta"
+    patch:
+      tags: [Chat]
+      summary: Calificar una respuesta del bot (RF-46)
+      description: Solo mensajes del BOT en conversaciones del usuario del token (404 si no; 422 si es un mensaje del USUARIO).
+      operationId: calificarMensaje
+      x-roles: [ADMIN, COORDINADOR, TUTOR, POSTULANTE]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [util]
+              additionalProperties: false
+              properties:
+                util: { type: boolean }
+      responses:
+        "200":
+          description: Calificación guardada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MensajeChat" }
+        "400": { $ref: "#/components/responses/SolicitudInvalida" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "422": { $ref: "#/components/responses/ErrorValidacion" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+  /chat/conocimiento/reindexar:
+    post:
+      tags: [Chat]
+      summary: Reindexar toda la base de conocimiento (RF-46)
+      description: Trabajo asíncrono. Si ya hay uno en curso, 409.
+      operationId: reindexar
+      x-roles: [ADMIN]
+      responses:
+        "202":
+          description: Reindexado en cola
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [estado]
+                properties:
+                  estado: { type: string, const: EN_COLA }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "429": { $ref: "#/components/responses/DemasiadasPeticiones" }
+        "500": { $ref: "#/components/responses/ErrorInterno" }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Token de Cognito (ID token). En `ENTORNO=dev` con `AUTH_DEV_HABILITADO=true` también se
+        acepta `dev:<cognito_sub>` (D-13).
+
+  parameters:
+    IdRuta:
+      name: id
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Id" }
+    Pagina:
+      name: pagina
+      in: query
+      description: Número de página, desde 1
+      schema: { type: integer, minimum: 1, default: 1 }
+    Tamanio:
+      name: tamanio
+      in: query
+      description: Elementos por página
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    Busqueda:
+      name: q
+      in: query
+      description: Texto a buscar (nombre, apellidos, correo o nombre del recurso)
+      schema: { type: string, maxLength: 100 }
+    FiltroPrograma:
+      name: programa
+      in: query
+      description: ID del programa
+      schema: { $ref: "#/components/schemas/Id" }
+    FiltroConvocatoria:
+      name: convocatoria
+      in: query
+      description: ID de la convocatoria
+      schema: { $ref: "#/components/schemas/Id" }
+    FiltroTutor:
+      name: tutor
+      in: query
+      description: ID del usuario tutor
+      schema: { $ref: "#/components/schemas/Id" }
+    FiltroRiesgo:
+      name: riesgo
+      in: query
+      description: Nivel de riesgo de la última evaluación
+      schema: { $ref: "#/components/schemas/NivelRiesgo" }
+    Desde:
+      name: desde
+      in: query
+      description: Fecha inicial inclusiva (America/Guayaquil)
+      schema: { type: string, format: date }
+    Hasta:
+      name: hasta
+      in: query
+      description: Fecha final inclusiva (America/Guayaquil)
+      schema: { type: string, format: date }
+
+  responses:
+    SolicitudInvalida:
+      description: Petición mal formada (JSON inválido, parámetro de tipo incorrecto)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { codigo: SOLICITUD_INVALIDA, mensaje: La petición no tiene un formato válido., detalle: null }
+    NoAutenticado:
+      description: Falta el token, es inválido o expiró
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { codigo: NO_AUTENTICADO, mensaje: Inicia sesión para continuar., detalle: null }
+    SinPermiso:
+      description: El rol no tiene acceso a esta operación
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { codigo: SIN_PERMISO, mensaje: No tienes permiso para esta acción., detalle: null }
+    NoEncontrado:
+      description: El recurso no existe o no pertenece al usuario (no se revela cuál de los dos)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { codigo: NO_ENCONTRADO, mensaje: No encontramos lo que buscas., detalle: null }
+    Conflicto:
+      description: El estado actual impide la operación (duplicado, estado no válido, versión desactualizada)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { codigo: YA_INSCRITO, mensaje: Ya estás inscrito en este curso., detalle: null }
+    ErrorValidacion:
+      description: Datos con formato correcto pero que no cumplen las reglas
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example:
+            codigo: PONDERACIONES_NO_SUMAN_100
+            mensaje: Las ponderaciones del curso deben sumar 100.
+            detalle: { suma_actual: 85 }
+    DemasiadasPeticiones:
+      description: Límite de peticiones superado
+      headers:
+        Retry-After:
+          description: Segundos a esperar
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { codigo: DEMASIADAS_PETICIONES, mensaje: Espera un momento antes de intentarlo de nuevo., detalle: null }
+    ErrorInterno:
+      description: Error inesperado (sin trazas internas; el ID de petición sirve para buscar en los logs)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { codigo: ERROR_INTERNO, mensaje: Ocurrió un error. Intenta más tarde., detalle: { id_peticion: 3f2a9c1e } }
+    NoDisponible:
+      description: Servicio dependiente no disponible por ahora (por ejemplo el modelo de IA apagado)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+
+  schemas:
+    # ---------- Básicos
+    Id:
+      type: integer
+      format: int64
+      minimum: 1
+    Porcentaje:
+      type: number
+      minimum: 0
+      maximum: 100
+      description: NUMERIC(5,2)
+    Error:
+      type: object
+      required: [codigo, mensaje]
+      properties:
+        codigo: { type: string, description: Código estable en MAYÚSCULAS para que el frontend decida qué mostrar }
+        mensaje: { type: string, description: Mensaje claro en español para la persona usuaria }
+        detalle:
+          description: Información adicional (por campo en 422, sin datos internos)
+          oneOf:
+            - type: "null"
+            - type: object
+            - type: array
+              items:
+                type: object
+                properties:
+                  campo: { type: string }
+                  mensaje: { type: string }
+    Pagina:
+      type: object
+      required: [items, total, pagina, tamanio]
+      properties:
+        items: { type: array, items: {} }
+        total: { type: integer, minimum: 0 }
+        pagina: { type: integer, minimum: 1 }
+        tamanio: { type: integer, minimum: 1, maximum: 100 }
+
+    # ---------- Catálogos (se expone el código)
+    CodigoRol: { type: string, enum: [ADMIN, COORDINADOR, TUTOR, POSTULANTE] }
+    EstadoInscripcion: { type: string, enum: [ACTIVA, APROBADA, REPROBADA, RETIRADA] }
+    EstadoEvidencia: { type: string, enum: [EN_REVISION, APROBADA, RECHAZADA] }
+    EstadoCurso: { type: string, enum: [BORRADOR, PUBLICADO, ARCHIVADO] }
+    EstadoCaso: { type: string, enum: [ABIERTO, EN_PROCESO, SIN_RESPUESTA, CERRADO] }
+    NivelRiesgo: { type: string, enum: [BAJO, MEDIO, ALTO] }
+    TipoActividad: { type: string, enum: [CERTIFICADO, PROYECTO] }
+    TipoContacto: { type: string, enum: [LLAMADA, CORREO, WHATSAPP, VIDEO, PRESENCIAL] }
+    EstadoAntivirus: { type: string, enum: [PENDIENTE, LIMPIO, INFECTADO] }
+    EstadoConsulta: { type: string, enum: [PENDIENTE_ENVIO, ENVIADA, RESPONDIDA, DESCARTADA] }
+    EstadoReporte: { type: string, enum: [EN_COLA, LISTO, ERROR] }
+    AccionAuditoria: { type: string, enum: [INSERT, UPDATE, DELETE, LOGIN, EXPORT] }
+    TipoDocumento:
+      type: string
+      enum: [CEDULA_PASAPORTE, TITULO_GRADO, RECORD_ACADEMICO, HOJA_VIDA, CERTIFICADO_IDIOMA, CARTA_MOTIVACION, CARTA_RECOMENDACION, CERTIFICADO_CURSO]
+    TipoEventoHistorial: { type: string, enum: [SEGUIMIENTO, ENTREGA, REVISION, CORREO, CAMBIO_ESTADO] }
+
+    # ---------- Usuario
+    UsuarioResumen:
+      type: object
+      required: [id, nombres, apellidos]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        nombres: { type: string, maxLength: 80 }
+        apellidos: { type: string, maxLength: 80 }
+    Usuario:
+      type: object
+      required: [id, email, nombres, apellidos, activo, creado_en, roles]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        email: { type: string, format: email, maxLength: 150 }
+        nombres: { type: string, maxLength: 80 }
+        apellidos: { type: string, maxLength: 80 }
+        telefono: { type: [string, "null"], maxLength: 20 }
+        activo: { type: boolean }
+        creado_en: { type: string, format: date-time }
+        roles: { type: array, items: { $ref: "#/components/schemas/CodigoRol" } }
+    UsuarioEntrada:
+      type: object
+      required: [email, nombres, apellidos, roles]
+      additionalProperties: false
+      properties:
+        email: { type: string, format: email, maxLength: 150 }
+        nombres: { type: string, minLength: 1, maxLength: 80 }
+        apellidos: { type: string, minLength: 1, maxLength: 80 }
+        telefono: { type: [string, "null"], maxLength: 20, pattern: "^\\+?[0-9 ]{7,20}$" }
+        roles:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: { $ref: "#/components/schemas/CodigoRol" }
+    UsuarioEdicion:
+      type: object
+      required: [nombres, apellidos, activo]
+      additionalProperties: false
+      properties:
+        nombres: { type: string, minLength: 1, maxLength: 80 }
+        apellidos: { type: string, minLength: 1, maxLength: 80 }
+        telefono: { type: [string, "null"], maxLength: 20, pattern: "^\\+?[0-9 ]{7,20}$" }
+        activo: { type: boolean }
+    Consentimiento:
+      type: object
+      required: [version, aceptado_en]
+      properties:
+        version: { type: string, maxLength: 20 }
+        aceptado_en: { type: string, format: date-time }
+        revocado_en: { type: [string, "null"], format: date-time, description: Fecha en que se retiró (D-22) }
+    Me:
+      allOf:
+        - $ref: "#/components/schemas/Usuario"
+        - type: object
+          required: [consentimiento_vigente]
+          properties:
+            perfil:
+              description: Solo para quien tiene rol POSTULANTE y ya completó su perfil
+              oneOf:
+                - type: "null"
+                - $ref: "#/components/schemas/PerfilPostulante"
+            consentimiento:
+              description: Último consentimiento aceptado (con su revocación si la hubo), o null
+              oneOf:
+                - type: "null"
+                - $ref: "#/components/schemas/Consentimiento"
+            consentimiento_vigente:
+              type: object
+              required: [version, texto, pendiente_revision_legal, requiere_aceptar]
+              properties:
+                version: { type: string }
+                texto: { type: string }
+                pendiente_revision_legal:
+                  type: boolean
+                  description: true mientras el texto esté pendiente de revisión legal de la universidad (D-22); el frontend lo indica
+                requiere_aceptar: { type: boolean, description: true si el usuario no aceptó la versión vigente o la revocó }
+    PerfilPostulante:
+      type: object
+      required: [usuario_id, cedula]
+      properties:
+        usuario_id: { $ref: "#/components/schemas/Id" }
+        cedula: { type: string, maxLength: 13 }
+        fecha_nacimiento: { type: [string, "null"], format: date }
+        titulo_tercer_nivel: { type: [string, "null"], maxLength: 150 }
+        institucion_titulo: { type: [string, "null"], maxLength: 150 }
+        anios_experiencia: { type: [integer, "null"], minimum: 0 }
+        ciudad: { type: [string, "null"], maxLength: 80 }
+        ultima_actividad_en: { type: [string, "null"], format: date-time, readOnly: true }
+    PerfilEntrada:
+      type: object
+      required: [cedula]
+      additionalProperties: false
+      properties:
+        cedula:
+          type: string
+          minLength: 5
+          maxLength: 13
+          pattern: "^[A-Za-z0-9]{5,13}$"
+          description: "Cédula ecuatoriana o pasaporte. D-37: si son 10 dígitos se valida el dígito verificador"
+        fecha_nacimiento: { type: [string, "null"], format: date }
+        titulo_tercer_nivel: { type: [string, "null"], maxLength: 150 }
+        institucion_titulo: { type: [string, "null"], maxLength: 150 }
+        anios_experiencia: { type: [integer, "null"], minimum: 0, maximum: 80 }
+        ciudad: { type: [string, "null"], maxLength: 80 }
+        telefono: { type: [string, "null"], maxLength: 20, pattern: "^\\+?[0-9 ]{7,20}$" }
+
+    # ---------- Archivos
+    SolicitudSubida:
+      type: object
+      required: [nombre_original, tipo_mime, tamanio_bytes, sha256]
+      description: |
+        El backend genera una clave con prefijo derivado del token y del contexto
+        (`{proposito}/{usuario_id}/{contexto}/{uuid}`, por ejemplo `evidencias/15/42-7/<uuid>`) y un POST
+        prefirmado que limita tipo y tamaño y exige el checksum SHA-256: S3 rechaza el archivo si no coincide.
+      properties:
+        sha256:
+          type: string
+          pattern: "^[a-f0-9]{64}$"
+          description: SHA-256 del archivo calculado en el navegador; S3 lo comprueba al recibirlo
+        nombre_original: { type: string, minLength: 1, maxLength: 255 }
+        tipo_mime: { type: string, enum: [application/pdf, application/zip] }
+        tamanio_bytes:
+          type: integer
+          minimum: 1
+          description: Máximo TAMANIO_MAX_ARCHIVO_MB del parámetro (10 MB por defecto); si lo supera, 422
+    UrlSubida:
+      type: object
+      required: [s3_key, url, campos, expira_en]
+      properties:
+        s3_key: { type: string, maxLength: 500, description: Clave que se devuelve al confirmar }
+        url: { type: string, format: uri }
+        campos:
+          type: object
+          additionalProperties: { type: string }
+          description: Campos del formulario de POST prefirmado de S3 (limitan tipo y tamaño)
+        expira_en: { type: string, format: date-time }
+    ArchivoConfirmacion:
+      type: object
+      required: [s3_key]
+      description: |
+        Reglas obligatorias al confirmar (evitan registrar como propio un archivo ajeno):
+        1. Solo se acepta un `s3_key` emitido por el upload-url correspondiente PARA EL USUARIO DEL TOKEN
+           y para el mismo contexto (inscripción y actividad, seguimiento o tipo de documento): el prefijo
+           de la clave se recalcula en el servidor y debe coincidir; si no, 404.
+        2. Un `s3_key` ya registrado en `archivo` responde 409.
+        3. Tamaño, checksum SHA-256 y nombre original se leen de S3 (HeadObject y metadatos guardados al
+           subir), nunca del cliente; el tipo real se comprueba leyendo los primeros bytes (PDF o ZIP), 422 si no.
+      properties:
+        s3_key: { type: string, maxLength: 500 }
+    Archivo:
+      type: object
+      required: [id, nombre_original, tipo_mime, tamanio_bytes, sha256, subido_en, estado_antivirus]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        nombre_original: { type: string }
+        tipo_mime: { type: string }
+        tamanio_bytes: { type: integer }
+        sha256: { type: string }
+        subido_por: { $ref: "#/components/schemas/Id" }
+        subido_en: { type: string, format: date-time }
+        estado_antivirus: { $ref: "#/components/schemas/EstadoAntivirus" }
+        analizado_en: { type: [string, "null"], format: date-time }
+    UrlDescarga:
+      type: object
+      required: [url, expira_en]
+      properties:
+        url: { type: string, format: uri }
+        expira_en: { type: string, format: date-time }
+    DocumentoEntrada:
+      allOf:
+        - $ref: "#/components/schemas/ArchivoConfirmacion"
+        - type: object
+          required: [tipo_documento]
+          properties:
+            tipo_documento: { $ref: "#/components/schemas/TipoDocumento" }
+            numero:
+              type: integer
+              minimum: 1
+              default: 1
+              description: |
+                1 para todos los tipos. Para CARTA_RECOMENDACION va de 1 al parámetro
+                MAX_CARTAS_RECOMENDACION (2 por defecto, D-21); si lo supera, 422. Enviar el mismo tipo y
+                número reemplaza el documento (el archivo anterior se conserva).
+    DocumentoPersonal:
+      type: object
+      required: [id, tipo_documento, numero, archivo]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        tipo_documento: { $ref: "#/components/schemas/TipoDocumento" }
+        numero: { type: integer, minimum: 1 }
+        archivo: { $ref: "#/components/schemas/Archivo" }
+
+    # ---------- Académico
+    Programa:
+      type: object
+      required: [id, nombre, activo, coordinadores]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        nombre: { type: string, maxLength: 150 }
+        descripcion: { type: [string, "null"] }
+        activo: { type: boolean }
+        coordinadores: { type: array, items: { $ref: "#/components/schemas/UsuarioResumen" } }
+    ProgramaEntrada:
+      type: object
+      required: [nombre]
+      additionalProperties: false
+      properties:
+        nombre: { type: string, minLength: 3, maxLength: 150 }
+        descripcion: { type: [string, "null"], maxLength: 5000 }
+        activo: { type: boolean, default: true }
+    Convocatoria:
+      type: object
+      required: [id, programa_id, nombre, fecha_inicio, fecha_cierre, avance_minimo_aprobacion]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        programa_id: { $ref: "#/components/schemas/Id" }
+        nombre: { type: string, maxLength: 100 }
+        fecha_inicio: { type: string, format: date }
+        fecha_cierre: { type: string, format: date }
+        avance_minimo_aprobacion: { $ref: "#/components/schemas/Porcentaje" }
+        abierta: { type: boolean, readOnly: true, description: Hoy está entre inicio y cierre }
+    ConvocatoriaEntrada:
+      type: object
+      required: [nombre, fecha_inicio, fecha_cierre]
+      additionalProperties: false
+      description: fecha_cierre debe ser posterior a fecha_inicio (422)
+      properties:
+        nombre: { type: string, minLength: 3, maxLength: 100 }
+        fecha_inicio: { type: string, format: date }
+        fecha_cierre: { type: string, format: date }
+        avance_minimo_aprobacion:
+          allOf: [{ $ref: "#/components/schemas/Porcentaje" }]
+          default: 70
+    Curso:
+      type: object
+      required: [id, convocatoria_id, nombre, fecha_limite, estado_curso, suma_ponderaciones]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        convocatoria_id: { $ref: "#/components/schemas/Id" }
+        nombre: { type: string, maxLength: 150 }
+        descripcion: { type: [string, "null"] }
+        fecha_limite: { type: string, format: date }
+        estado_curso: { $ref: "#/components/schemas/EstadoCurso" }
+        suma_ponderaciones:
+          allOf: [{ $ref: "#/components/schemas/Porcentaje" }]
+          readOnly: true
+    CursoEntrada:
+      type: object
+      required: [nombre, fecha_limite]
+      properties:
+        nombre: { type: string, minLength: 3, maxLength: 150 }
+        descripcion: { type: [string, "null"], maxLength: 5000 }
+        fecha_limite: { type: string, format: date }
+    Actividad:
+      type: object
+      required: [id, curso_id, tipo_actividad, nombre, ponderacion, fecha_limite, obligatoria, orden]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        curso_id: { $ref: "#/components/schemas/Id" }
+        tipo_actividad: { $ref: "#/components/schemas/TipoActividad" }
+        nombre: { type: string, maxLength: 150 }
+        descripcion: { type: [string, "null"] }
+        ponderacion: { type: number, exclusiveMinimum: 0, maximum: 100 }
+        fecha_limite: { type: string, format: date }
+        obligatoria: { type: boolean }
+        orden: { type: integer, minimum: 1 }
+    ActividadEntrada:
+      type: object
+      required: [tipo_actividad, nombre, ponderacion, fecha_limite]
+      additionalProperties: false
+      description: fecha_limite no puede ser posterior a la del curso (422, D-29)
+      properties:
+        tipo_actividad: { $ref: "#/components/schemas/TipoActividad" }
+        nombre: { type: string, minLength: 3, maxLength: 150 }
+        descripcion: { type: [string, "null"], maxLength: 5000 }
+        ponderacion: { type: number, exclusiveMinimum: 0, maximum: 100, multipleOf: 0.01 }
+        fecha_limite: { type: string, format: date }
+        obligatoria: { type: boolean, default: true }
+        orden: { type: integer, minimum: 1, maximum: 32767, default: 1 }
+    PonderacionesEntrada:
+      type: object
+      required: [items]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: object
+            required: [actividad_id, ponderacion]
+            additionalProperties: false
+            properties:
+              actividad_id: { $ref: "#/components/schemas/Id" }
+              ponderacion: { type: number, exclusiveMinimum: 0, maximum: 100, multipleOf: 0.01 }
+    ConvocatoriaDisponible:
+      type: object
+      required: [programa, convocatoria, programa_elegido, cursos]
+      properties:
+        programa_elegido: { type: boolean, description: true si el postulante ya eligió este programa (POST /me/programas) }
+        programa:
+          type: object
+          required: [id, nombre]
+          properties:
+            id: { $ref: "#/components/schemas/Id" }
+            nombre: { type: string }
+            descripcion: { type: [string, "null"] }
+        convocatoria: { $ref: "#/components/schemas/Convocatoria" }
+        cursos:
+          type: array
+          description: Cursos publicados de la convocatoria asignados al postulante del token
+          items:
+            allOf:
+              - $ref: "#/components/schemas/Curso"
+              - type: object
+                properties:
+                  inscripcion_id:
+                    description: null si todavía no se inscribió
+                    oneOf:
+                      - type: "null"
+                      - $ref: "#/components/schemas/Id"
+
+    # ---------- Inscripción y avance
+    PostulacionPrograma:
+      type: object
+      required: [postulante_id, programa_id, creada_en]
+      properties:
+        postulante_id: { $ref: "#/components/schemas/Id" }
+        programa_id: { $ref: "#/components/schemas/Id" }
+        creada_en: { type: string, format: date-time }
+    AsignacionCurso:
+      type: object
+      required: [id, postulante_id, curso_id, asignado_por, asignado_en]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        postulante_id: { $ref: "#/components/schemas/Id" }
+        curso_id: { $ref: "#/components/schemas/Id" }
+        asignado_por: { $ref: "#/components/schemas/Id" }
+        asignado_en: { type: string, format: date-time }
+    PostulanteDePrograma:
+      type: object
+      required: [postulante, postulado_en, cursos_asignados]
+      properties:
+        postulante:
+          allOf:
+            - $ref: "#/components/schemas/UsuarioResumen"
+            - type: object
+              properties:
+                email: { type: string, format: email }
+        postulado_en: { type: string, format: date-time, description: postulacion_programa.creada_en }
+        cursos_asignados:
+          type: array
+          items:
+            type: object
+            required: [curso_id, curso_nombre, asignado_en]
+            properties:
+              curso_id: { $ref: "#/components/schemas/Id" }
+              curso_nombre: { type: string }
+              asignado_en: { type: string, format: date-time }
+              inscripcion_id:
+                description: null si todavía no se inscribió
+                oneOf:
+                  - type: "null"
+                  - $ref: "#/components/schemas/Id"
+    Inscripcion:
+      type: object
+      required: [id, postulante_id, curso_id, estado_inscripcion, fecha_inscripcion, inscrito_por]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        postulante_id: { $ref: "#/components/schemas/Id" }
+        curso_id: { $ref: "#/components/schemas/Id" }
+        inscrito_por: { $ref: "#/components/schemas/Id" }
+        motivo_inscripcion: { type: [string, "null"], description: Obligatorio cuando inscribió el coordinador (D-20) }
+        estado_inscripcion: { $ref: "#/components/schemas/EstadoInscripcion" }
+        fecha_inscripcion: { type: string, format: date-time }
+    Riesgo:
+      type: object
+      required: [nivel_riesgo, avance_real, avance_esperado, motivo, evaluado_en]
+      description: Última fila de evaluacion_riesgo de la inscripción
+      properties:
+        nivel_riesgo: { $ref: "#/components/schemas/NivelRiesgo" }
+        avance_real: { $ref: "#/components/schemas/Porcentaje" }
+        avance_esperado: { $ref: "#/components/schemas/Porcentaje" }
+        brecha: { type: number, description: avance_esperado - avance_real (puede ser negativa) }
+        motivo: { type: string }
+        evaluado_en: { type: string, format: date-time }
+    InscripcionResumen:
+      type: object
+      required: [id, postulante, programa, convocatoria, curso, estado_inscripcion, fecha_inscripcion, avance]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        postulante:
+          allOf:
+            - $ref: "#/components/schemas/UsuarioResumen"
+            - type: object
+              properties:
+                email: { type: string, format: email }
+                ultima_actividad_en: { type: [string, "null"], format: date-time }
+        programa: { type: object, required: [id, nombre], properties: { id: { $ref: "#/components/schemas/Id" }, nombre: { type: string } } }
+        convocatoria: { type: object, required: [id, nombre], properties: { id: { $ref: "#/components/schemas/Id" }, nombre: { type: string } } }
+        curso:
+          type: object
+          required: [id, nombre, fecha_limite]
+          properties:
+            id: { $ref: "#/components/schemas/Id" }
+            nombre: { type: string }
+            fecha_limite: { type: string, format: date }
+        tutor:
+          oneOf:
+            - type: "null"
+            - $ref: "#/components/schemas/UsuarioResumen"
+        estado_inscripcion: { $ref: "#/components/schemas/EstadoInscripcion" }
+        fecha_inscripcion: { type: string, format: date-time }
+        avance: { $ref: "#/components/schemas/Porcentaje" }
+        dias_restantes: { type: integer, description: Días hasta la fecha límite del curso (negativo si venció) }
+        riesgo:
+          oneOf:
+            - type: "null"
+            - $ref: "#/components/schemas/Riesgo"
+    ActividadConEvidencia:
+      allOf:
+        - $ref: "#/components/schemas/Actividad"
+        - type: object
+          properties:
+            ultima_evidencia:
+              oneOf:
+                - type: "null"
+                - $ref: "#/components/schemas/Evidencia"
+            dias_restantes: { type: integer }
+    AvanceInscripcion:
+      type: object
+      required: [inscripcion, programa, curso, avance, actividades_total, actividades_pendientes, obligatorias_pendientes, tiene_obligatorias_pendientes, dias_restantes, actividades]
+      description: Basado en la vista v_avance_inscripcion más la última evaluación de riesgo
+      properties:
+        inscripcion: { $ref: "#/components/schemas/Inscripcion" }
+        programa: { type: object, properties: { id: { $ref: "#/components/schemas/Id" }, nombre: { type: string } } }
+        curso: { $ref: "#/components/schemas/Curso" }
+        tutor:
+          oneOf:
+            - type: "null"
+            - $ref: "#/components/schemas/UsuarioResumen"
+        avance: { $ref: "#/components/schemas/Porcentaje" }
+        actividades_total: { type: integer, minimum: 0 }
+        actividades_pendientes: { type: integer, minimum: 0 }
+        obligatorias_pendientes: { type: integer, minimum: 0 }
+        tiene_obligatorias_pendientes: { type: boolean }
+        dias_restantes: { type: integer }
+        riesgo:
+          oneOf:
+            - type: "null"
+            - $ref: "#/components/schemas/Riesgo"
+        actividades: { type: array, items: { $ref: "#/components/schemas/ActividadConEvidencia" } }
+
+    # ---------- Evidencias
+    EvidenciaEntrada:
+      allOf:
+        - $ref: "#/components/schemas/ArchivoConfirmacion"
+        - type: object
+          required: [inscripcion_id, actividad_id]
+          properties:
+            inscripcion_id: { $ref: "#/components/schemas/Id" }
+            actividad_id: { $ref: "#/components/schemas/Id" }
+            comentario_postulante: { type: [string, "null"], maxLength: 2000 }
+    Revision:
+      type: object
+      required: [id, revisor, estado_evidencia, revisado_en]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        revisor: { $ref: "#/components/schemas/UsuarioResumen" }
+        estado_evidencia: { $ref: "#/components/schemas/EstadoEvidencia" }
+        observacion: { type: [string, "null"] }
+        revisado_en: { type: string, format: date-time }
+    Evidencia:
+      type: object
+      required: [id, inscripcion_id, actividad_id, curso_id, version, archivo, estado_evidencia, cargada_en]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        inscripcion_id: { $ref: "#/components/schemas/Id" }
+        actividad_id: { $ref: "#/components/schemas/Id" }
+        curso_id: { $ref: "#/components/schemas/Id" }
+        version: { type: integer, minimum: 1 }
+        archivo: { $ref: "#/components/schemas/Archivo" }
+        estado_evidencia: { $ref: "#/components/schemas/EstadoEvidencia" }
+        comentario_postulante: { type: [string, "null"] }
+        cargada_en: { type: string, format: date-time }
+        ultima_revision:
+          oneOf:
+            - type: "null"
+            - $ref: "#/components/schemas/Revision"
+        postulante:
+          description: Incluido en GET /evidencias
+          $ref: "#/components/schemas/UsuarioResumen"
+        actividad_nombre: { type: string, description: Incluido en listados }
+    RevisionEntrada:
+      type: object
+      required: [estado_evidencia]
+      additionalProperties: false
+      description: Si estado_evidencia es RECHAZADA, observacion es obligatoria (422)
+      properties:
+        estado_evidencia: { type: string, enum: [APROBADA, RECHAZADA] }
+        observacion: { type: [string, "null"], maxLength: 2000 }
+
+    # ---------- Seguimiento
+    Compromiso:
+      type: object
+      required: [id, descripcion, cumplido]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        descripcion: { type: string }
+        fecha_limite: { type: [string, "null"], format: date }
+        cumplido: { type: boolean }
+    Seguimiento:
+      type: object
+      required: [id, inscripcion_id, postulante_id, numero, tutor_id, tipo_contacto, fecha_hora, accion_realizada, estado_caso, registrado_en, compromisos, adjuntos]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        inscripcion_id: { $ref: "#/components/schemas/Id" }
+        postulante_id: { $ref: "#/components/schemas/Id" }
+        numero: { type: integer, minimum: 1, description: Consecutivo por postulante (RF-23) }
+        tutor_id: { $ref: "#/components/schemas/Id" }
+        tipo_contacto: { $ref: "#/components/schemas/TipoContacto" }
+        fecha_hora: { type: string, format: date-time }
+        accion_realizada: { type: string }
+        resultado: { type: [string, "null"] }
+        observaciones: { type: [string, "null"] }
+        recomendaciones: { type: [string, "null"] }
+        proxima_accion: { type: [string, "null"] }
+        fecha_proxima_accion: { type: [string, "null"], format: date }
+        respuesta_postulante: { type: [string, "null"] }
+        fecha_respuesta: { type: [string, "null"], format: date-time }
+        estado_caso: { $ref: "#/components/schemas/EstadoCaso" }
+        registrado_en: { type: string, format: date-time }
+        compromisos: { type: array, items: { $ref: "#/components/schemas/Compromiso" } }
+        adjuntos: { type: array, items: { $ref: "#/components/schemas/Archivo" } }
+    SeguimientoEntrada:
+      type: object
+      required: [tipo_contacto, fecha_hora, accion_realizada]
+      additionalProperties: false
+      description: "D-36: fecha_hora no puede estar en el futuro (422)"
+      properties:
+        tipo_contacto: { $ref: "#/components/schemas/TipoContacto" }
+        fecha_hora: { type: string, format: date-time }
+        accion_realizada: { type: string, minLength: 3, maxLength: 4000 }
+        resultado: { type: [string, "null"], maxLength: 4000 }
+        observaciones: { type: [string, "null"], maxLength: 4000 }
+        recomendaciones: { type: [string, "null"], maxLength: 4000 }
+        proxima_accion: { type: [string, "null"], maxLength: 2000 }
+        fecha_proxima_accion: { type: [string, "null"], format: date }
+        compromisos:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            required: [descripcion]
+            additionalProperties: false
+            properties:
+              descripcion: { type: string, minLength: 3, maxLength: 1000 }
+              fecha_limite: { type: [string, "null"], format: date }
+    SeguimientoActualizacion:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        respuesta_postulante: { type: [string, "null"], maxLength: 4000 }
+        fecha_respuesta: { type: [string, "null"], format: date-time, description: "Si se envía respuesta sin fecha, se usa la hora actual" }
+        estado_caso: { $ref: "#/components/schemas/EstadoCaso" }
+        compromisos_cumplidos:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            required: [id, cumplido]
+            properties:
+              id: { $ref: "#/components/schemas/Id" }
+              cumplido: { type: boolean }
+    Ficha:
+      type: object
+      required: [inscripcion, postulante, avance]
+      properties:
+        inscripcion: { $ref: "#/components/schemas/InscripcionResumen" }
+        postulante:
+          allOf:
+            - $ref: "#/components/schemas/UsuarioResumen"
+            - type: object
+              properties:
+                email: { type: string, format: email }
+                telefono: { type: [string, "null"] }
+                perfil:
+                  oneOf:
+                    - type: "null"
+                    - $ref: "#/components/schemas/PerfilPostulante"
+        avance: { $ref: "#/components/schemas/AvanceInscripcion" }
+        seguimientos_sin_respuesta: { type: integer, minimum: 0 }
+
+    # ---------- Trazabilidad
+    EventoHistorial:
+      type: object
+      required: [inscripcion_id, fecha, tipo, descripcion]
+      description: Fila de la vista v_historial
+      properties:
+        inscripcion_id: { $ref: "#/components/schemas/Id" }
+        fecha: { type: string, format: date-time }
+        tipo: { $ref: "#/components/schemas/TipoEventoHistorial" }
+        descripcion: { type: string }
+        actor:
+          oneOf:
+            - type: "null"
+            - $ref: "#/components/schemas/UsuarioResumen"
+
+    # ---------- Dashboard
+    Indicadores:
+      type: object
+      required: [postulantes, cursos_activos, aprobados, en_riesgo, porcentaje_cumplimiento, evidencias_pendientes, seguimientos]
+      properties:
+        postulantes: { type: integer, minimum: 0, description: Postulantes con inscripción en el filtro }
+        cursos_activos: { type: integer, minimum: 0, description: Cursos PUBLICADO con fecha límite no vencida }
+        aprobados: { type: integer, minimum: 0 }
+        en_riesgo:
+          type: object
+          required: [alto, medio, bajo]
+          properties:
+            alto: { type: integer, minimum: 0 }
+            medio: { type: integer, minimum: 0 }
+            bajo: { type: integer, minimum: 0 }
+        porcentaje_cumplimiento: { $ref: "#/components/schemas/Porcentaje" }
+        evidencias_pendientes: { type: integer, minimum: 0, description: Evidencias EN_REVISION }
+        seguimientos:
+          type: object
+          required: [total, sin_respuesta]
+          properties:
+            total: { type: integer, minimum: 0 }
+            sin_respuesta: { type: integer, minimum: 0 }
+
+    # ---------- Reportes
+    ReporteSolicitud:
+      type: object
+      required: [tipo, formato]
+      additionalProperties: false
+      properties:
+        tipo: { type: string, enum: [INDIVIDUAL, MATRIZ, TRAZABILIDAD] }
+        formato: { type: string, enum: [PDF, XLSX] }
+        filtros:
+          type: object
+          additionalProperties: false
+          properties:
+            inscripcion_id: { $ref: "#/components/schemas/Id" }
+            programa_id: { $ref: "#/components/schemas/Id" }
+            convocatoria_id: { $ref: "#/components/schemas/Id" }
+            tutor_id: { $ref: "#/components/schemas/Id" }
+            riesgo: { $ref: "#/components/schemas/NivelRiesgo" }
+            desde: { type: string, format: date }
+            hasta: { type: string, format: date }
+    Reporte:
+      type: object
+      required: [id, tipo, formato, estado_reporte, solicitado_en]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        tipo: { type: string, enum: [INDIVIDUAL, MATRIZ, TRAZABILIDAD] }
+        formato: { type: string, enum: [PDF, XLSX] }
+        filtros: { type: [object, "null"] }
+        estado_reporte: { $ref: "#/components/schemas/EstadoReporte" }
+        solicitado_en: { type: string, format: date-time }
+        terminado_en: { type: [string, "null"], format: date-time }
+        descarga:
+          description: Solo cuando estado_reporte es LISTO
+          oneOf:
+            - type: "null"
+            - $ref: "#/components/schemas/UrlDescarga"
+
+    # ---------- Admin
+    Parametro:
+      type: object
+      required: [clave, valor, tipo_dato, actualizado_en]
+      properties:
+        clave: { type: string, maxLength: 50 }
+        valor: { type: string, maxLength: 100 }
+        tipo_dato: { type: string, enum: [INT, DECIMAL, TEXT, BOOL, LISTA_INT, LISTA_TEXTO], description: "LISTA_* son valores separados por comas, por ejemplo 15,10,5,3,1" }
+        descripcion: { type: [string, "null"] }
+        actualizado_por:
+          oneOf:
+            - type: "null"
+            - $ref: "#/components/schemas/UsuarioResumen"
+        actualizado_en: { type: string, format: date-time }
+    RegistroAuditoria:
+      type: object
+      required: [id, accion, entidad, ocurrido_en]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        usuario:
+          oneOf:
+            - type: "null"
+            - $ref: "#/components/schemas/UsuarioResumen"
+        accion: { $ref: "#/components/schemas/AccionAuditoria" }
+        entidad: { type: string, maxLength: 60 }
+        entidad_id: { type: [string, "null"], description: TEXT para admitir claves de parámetros y claves compuestas }
+        valor_anterior: { type: [object, "null"] }
+        valor_nuevo: { type: [object, "null"] }
+        ip: { type: [string, "null"], description: IPv4 o IPv6 }
+        ocurrido_en: { type: string, format: date-time }
+
+    # ---------- FAQ y conocimiento
+    Faq:
+      type: object
+      required: [id, categoria_id, pregunta, respuesta, publicada, actualizado_en]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        categoria_id: { type: integer, minimum: 1 }
+        categoria_nombre: { type: string }
+        programa_id: { oneOf: [{ type: "null" }, { $ref: "#/components/schemas/Id" }], description: null = aplica a todos }
+        pregunta: { type: string }
+        respuesta: { type: string }
+        publicada: { type: boolean, description: false = borrador (el bot igual la usa) }
+        origen_faq: { type: string, enum: [MANUAL, CONSULTA_ESCALADA], description: Solo visible con token de coordinador }
+        creado_por: { $ref: "#/components/schemas/Id" }
+        creado_en: { type: string, format: date-time }
+        revisado_por: { oneOf: [{ type: "null" }, { $ref: "#/components/schemas/Id" }] }
+        revisado_en: { type: [string, "null"], format: date-time }
+        actualizado_en: { type: string, format: date-time }
+    FaqEntrada:
+      type: object
+      required: [categoria_id, pregunta, respuesta]
+      additionalProperties: false
+      properties:
+        categoria_id: { type: integer, minimum: 1, maximum: 32767 }
+        programa_id: { oneOf: [{ type: "null" }, { $ref: "#/components/schemas/Id" }] }
+        pregunta: { type: string, minLength: 5, maxLength: 1000 }
+        respuesta: { type: string, minLength: 5, maxLength: 10000 }
+        publicada: { type: boolean, default: false }
+    ManualSeccion:
+      type: object
+      required: [id, codigo, titulo, contenido, orden, version, publicada, actualizado_en]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        codigo: { type: string, maxLength: 50 }
+        titulo: { type: string, maxLength: 200 }
+        contenido: { type: string, description: Texto plano o Markdown; el frontend lo limpia antes de mostrarlo }
+        orden: { type: integer, minimum: 1 }
+        version: { type: integer, minimum: 1 }
+        publicada: { type: boolean }
+        actualizado_por: { oneOf: [{ type: "null" }, { $ref: "#/components/schemas/Id" }] }
+        actualizado_en: { type: string, format: date-time }
+    ManualSeccionEntrada:
+      type: object
+      required: [codigo, titulo, contenido]
+      properties:
+        codigo: { type: string, pattern: "^[A-Z0-9_]{3,50}$" }
+        titulo: { type: string, minLength: 3, maxLength: 200 }
+        contenido: { type: string, minLength: 1, maxLength: 50000 }
+        orden: { type: integer, minimum: 1, maximum: 32767, default: 1 }
+        publicada: { type: boolean, default: true }
+    ConsultaEscalada:
+      type: object
+      required: [id, codigo, pregunta_representativa, coordinador_id, estado_consulta, cantidad_mensajes]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        codigo: { type: string, pattern: "^CONS-[0-9]{6}$", readOnly: true, description: "D-11. Columna generada en la base a partir del id" }
+        pregunta_representativa: { type: string }
+        programa_id: { oneOf: [{ type: "null" }, { $ref: "#/components/schemas/Id" }] }
+        coordinador_id: { $ref: "#/components/schemas/Id" }
+        estado_consulta: { $ref: "#/components/schemas/EstadoConsulta" }
+        respuesta: { type: [string, "null"] }
+        faq_generada_id: { oneOf: [{ type: "null" }, { $ref: "#/components/schemas/Id" }] }
+        enviada_en: { type: [string, "null"], format: date-time, description: null mientras está PENDIENTE_ENVIO (límite diario D-12) }
+        respondida_en: { type: [string, "null"], format: date-time }
+        cantidad_mensajes: { type: integer, minimum: 1, description: Preguntas de postulantes agrupadas }
+
+    # ---------- Chat
+    Conversacion:
+      type: object
+      required: [id, iniciada_en]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        iniciada_en: { type: string, format: date-time }
+    FuenteMensaje:
+      type: object
+      required: [titulo_fuente]
+      description: Copia guardada al responder; no depende del fragmento (se puede reindexar)
+      properties:
+        titulo_fuente: { type: string }
+        fuente_id:
+          oneOf:
+            - type: "null"
+            - $ref: "#/components/schemas/Id"
+          description: null si la fuente se borró o se reindexó; el título copiado se conserva
+    MensajeChat:
+      type: object
+      required: [id, conversacion_id, emisor, contenido, creado_en]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        conversacion_id: { $ref: "#/components/schemas/Id" }
+        emisor: { type: string, enum: [USUARIO, BOT] }
+        contenido: { type: string, description: Texto plano; el frontend nunca lo inserta como HTML sin limpiar }
+        util: { type: [boolean, "null"] }
+        creado_en: { type: string, format: date-time }
+        fuentes: { type: array, items: { $ref: "#/components/schemas/FuenteMensaje" } }
+    RespuestaChat:
+      type: object
+      required: [pregunta, respuesta]
+      properties:
+        pregunta: { $ref: "#/components/schemas/MensajeChat" }
+        respuesta: { $ref: "#/components/schemas/MensajeChat" }
+        escalada:
+          description: Presente si el bot no supo responder y la pregunta se escaló
+          oneOf:
+            - type: "null"
+            - type: object
+              required: [codigo]
+              properties:
+                codigo: { type: string, pattern: "^CONS-[0-9]{6}$" }

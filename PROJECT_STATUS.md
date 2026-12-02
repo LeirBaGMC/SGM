@@ -31,3 +31,6 @@ Leyenda: ⏳ Pendiente · 🔨 En curso · ✅ Terminado · ❌ Bloqueado
 
 ## Decisiones recientes
 - 2026-12-02: Opción A (EC2 + Compose + servicios administrados). 7 microservicios. Tutor aprueba evidencias. Cognito con Microsoft + Google. Sin rama `develop`.
+- 2026-12-02: Repo `LeirBaGMC/SGM`. Cognito también en local (sin login de desarrollo). Reglas de riesgo y aprobación de la especificación anterior (login no cuenta como actividad). Plan v1.2 con correcciones de revisión: versión por entidad en eventos, garantías de RabbitMQ, Access Token, CloudFront explícito, indicadores y reportes definidos.
+- 2026-12-02: Permisos: el admin crea programas y parámetros; el coordinador gestiona convocatorias, cursos y asignaciones solo de sus programas.
+- 2026-12-02: CI `verificar-coautoria.yml` revisa commits y descripción de cada PR.
