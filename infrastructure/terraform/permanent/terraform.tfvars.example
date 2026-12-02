@@ -1,0 +1,20 @@
+# Copia este archivo como terraform.tfvars (no se sube a git) y completa.
+budget_email          = "tu-correo@ejemplo.com"
+ses_emails            = ["tu-correo@ejemplo.com", "tutor-demo@ejemplo.com", "postulante-demo@ejemplo.com"]
+cognito_domain_prefix = "sgm-katty-2026"
+
+# Segunda ejecución, después de registrar las apps en Google y Microsoft:
+# google_client_id        = ""
+# google_client_secret    = ""
+# microsoft_client_id     = ""
+# microsoft_client_secret = ""
+# microsoft_tenant        = "common"
+
+# Cuentas nativas de la demo (correos reales que puedas abrir, uno por rol)
+# demo_users = {
+#   admin       = "admin-demo@ejemplo.com"
+#   coordinador = "coordinador-demo@ejemplo.com"
+#   tutor       = "tutor-demo@ejemplo.com"
+#   postulante  = "postulante-demo@ejemplo.com"
+# }
+# demo_password = "UnaClaveLarga#2026"
