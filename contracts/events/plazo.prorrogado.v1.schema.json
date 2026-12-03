@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "plazo.prorrogado.v1.schema.json",
+  "title": "plazo.prorrogado.v1",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "plazo.prorrogado.v1"
+    },
+    "producer": {
+      "const": "academic-service"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "inscripcionId",
+        "postulanteId",
+        "fechaLimiteAnterior",
+        "fechaLimite",
+        "motivo"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "inscripcionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "postulanteId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "fechaLimiteAnterior": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "fechaLimite": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "motivo": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

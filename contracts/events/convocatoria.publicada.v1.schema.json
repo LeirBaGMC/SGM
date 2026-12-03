@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "convocatoria.publicada.v1.schema.json",
+  "title": "convocatoria.publicada.v1",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "convocatoria.publicada.v1"
+    },
+    "producer": {
+      "const": "academic-service"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "convocatoriaId",
+        "programaId",
+        "programaNombre",
+        "nombre",
+        "fechaInicio",
+        "fechaCierre",
+        "cupos",
+        "avanceMinimo",
+        "requisitos"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "convocatoriaId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "programaId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "programaNombre": {
+          "type": "string"
+        },
+        "nombre": {
+          "type": "string"
+        },
+        "fechaInicio": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "fechaCierre": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "cupos": {
+          "type": "integer"
+        },
+        "avanceMinimo": {
+          "type": "number"
+        },
+        "requisitos": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

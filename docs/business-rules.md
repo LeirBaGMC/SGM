@@ -1,6 +1,6 @@
 # Reglas de negocio
 
-> Estas reglas no se interpretan ni se cambian sin la directora técnica. Los valores marcados como **(param)** se guardan en `parametro` (academic) y el coordinador puede editarlos.
+> Estas reglas no se interpretan ni se cambian sin la directora técnica. Los valores marcados como **(param)** se guardan en `parametro` (academic) y solo el administrador puede editarlos (sección 6).
 
 ## 1. Avance académico (dueño: followup-service)
 

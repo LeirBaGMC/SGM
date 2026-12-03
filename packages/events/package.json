@@ -1,0 +1,30 @@
+{
+  "name": "@sgm/events",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Eventos de SGM: sobre común, outbox, inbox, RabbitMQ con publisher confirms y ACK manual.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "jest"
+  },
+  "dependencies": {
+    "amqp-connection-manager": "4.1.15",
+    "amqplib": "0.10.9"
+  },
+  "devDependencies": {
+    "@types/amqplib": "0.10.8",
+    "@types/jest": "29.5.14",
+    "@types/node": "22.20.7",
+    "jest": "29.7.0",
+    "ts-jest": "29.4.15",
+    "typescript": "5.9.3"
+  },
+  "jest": {
+    "preset": "ts-jest",
+    "testEnvironment": "node",
+    "roots": ["<rootDir>/test"]
+  }
+}

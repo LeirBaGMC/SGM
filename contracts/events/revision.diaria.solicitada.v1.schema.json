@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "revision.diaria.solicitada.v1.schema.json",
+  "title": "revision.diaria.solicitada.v1",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "revision.diaria.solicitada.v1"
+    },
+    "producer": {
+      "const": "notifications-service"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "fecha",
+        "origen"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "fecha": {
+          "type": "string",
+          "format": "date"
+        },
+        "origen": {
+          "type": "string",
+          "enum": [
+            "cron",
+            "sqs",
+            "arranque",
+            "manual"
+          ]
+        }
+      }
+    }
+  }
+}

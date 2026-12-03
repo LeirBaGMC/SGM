@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tutor.asignado.v1.schema.json",
+  "title": "tutor.asignado.v1",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "tutor.asignado.v1"
+    },
+    "producer": {
+      "const": "academic-service"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "inscripcionId",
+        "postulanteId",
+        "tutorId"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "inscripcionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "postulanteId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "tutorId": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    }
+  }
+}

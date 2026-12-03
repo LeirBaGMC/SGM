@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "seguimiento.respondido.v1.schema.json",
+  "title": "seguimiento.respondido.v1",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "seguimiento.respondido.v1"
+    },
+    "producer": {
+      "const": "followup-service"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "seguimientoId",
+        "casoId",
+        "inscripcionId",
+        "postulanteId",
+        "respuesta",
+        "registradaPor",
+        "fechaRespuesta"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "seguimientoId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "casoId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "inscripcionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "postulanteId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "respuesta": {
+          "type": "string"
+        },
+        "registradaPor": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "fechaRespuesta": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,178 @@
+# Entorno local de SGM.
+#   Infraestructura:            docker compose up -d
+#   + los 7 servicios y NGINX:  docker compose --profile apps up -d --build
+#   + Ollama para el chatbot:   agregar --profile ai
+# Requiere .env (cp .env.example .env). Los servicios NO tienen container_name ni puertos publicados,
+# así se pueden escalar: docker compose --profile apps up -d --scale academic-service=3
+name: sgm
+
+x-servicio: &servicio
+  profiles: ["apps"]
+  restart: unless-stopped
+  depends_on:
+    postgres: { condition: service_healthy }
+    rabbitmq: { condition: service_healthy }
+
+x-entorno: &entorno
+  RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672
+  COGNITO_USER_POOL_ID: ${COGNITO_USER_POOL_ID}
+  COGNITO_CLIENT_IDS: ${COGNITO_CLIENT_IDS}
+  AWS_REGION: us-east-1
+  INTERNAL_TOKEN: ${INTERNAL_TOKEN}
+  NODE_ENV: development
+  ENVIRONMENT: development
+  TZ: UTC
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}
+      DB_SERVICES_PASSWORD: ${DB_SERVICES_PASSWORD:?Falta DB_SERVICES_PASSWORD en .env}
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?Falta RABBITMQ_USER en .env}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Falta RABBITMQ_PASSWORD en .env}
+    ports: ["127.0.0.1:5672:5672", "127.0.0.1:15672:15672"]
+    volumes: [rabbitmq-data:/var/lib/rabbitmq]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_USER:?Falta MINIO_USER en .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD:?Falta MINIO_PASSWORD en .env}
+    ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
+    volumes: [minio-data:/data]
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  minio-init:
+    image: minio/mc:latest
+    depends_on:
+      minio: { condition: service_healthy }
+    entrypoint: >
+      sh -c "mc alias set local http://minio:9000 $${MINIO_USER} $${MINIO_PASSWORD} &&
+             mc mb --ignore-existing local/sgm-evidencias &&
+             mc anonymous set none local/sgm-evidencias"
+    environment:
+      MINIO_USER: ${MINIO_USER}
+      MINIO_PASSWORD: ${MINIO_PASSWORD}
+    restart: "no"
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ["127.0.0.1:8025:8025", "127.0.0.1:1025:1025"]
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ai"]
+    ports: ["127.0.0.1:11434:11434"]
+    volumes: [ollama-data:/root/.ollama]
+
+  nginx:
+    image: nginx:1.27-alpine
+    profiles: ["apps"]
+    environment:
+      ORIGIN_VERIFY_SECRET: ${ORIGIN_VERIFY_SECRET:-}
+      NGINX_ENVSUBST_FILTER: ORIGIN_VERIFY_SECRET
+    ports: ["8080:80"]
+    volumes: [./infrastructure/nginx/templates:/etc/nginx/templates:ro]
+    depends_on: [academic-service]
+
+  academic-service:
+    <<: *servicio
+    build: { context: ., dockerfile: services/academic-service/Dockerfile }
+    environment:
+      <<: *entorno
+      SERVICE_NAME: academic-service
+      DATABASE_URL: postgresql://academic:${DB_SERVICES_PASSWORD}@postgres:5432/academic?schema=public
+
+  evidence-service:
+    <<: *servicio
+    build: { context: ., dockerfile: services/evidence-service/Dockerfile }
+    environment:
+      <<: *entorno
+      SERVICE_NAME: evidence-service
+      DATABASE_URL: postgresql://evidence:${DB_SERVICES_PASSWORD}@postgres:5432/evidence?schema=public
+      ACADEMIC_URL: http://academic-service:3000
+      STORAGE_PROVIDER: minio
+      S3_ENDPOINT: http://minio:9000
+      S3_BUCKET: sgm-evidencias
+      S3_ACCESS_KEY: ${MINIO_USER}
+      S3_SECRET_KEY: ${MINIO_PASSWORD}
+
+  followup-service:
+    <<: *servicio
+    build: { context: ., dockerfile: services/followup-service/Dockerfile }
+    environment:
+      <<: *entorno
+      SERVICE_NAME: followup-service
+      DATABASE_URL: postgresql://followup:${DB_SERVICES_PASSWORD}@postgres:5432/followup?schema=public
+      ACADEMIC_URL: http://academic-service:3000
+
+  notifications-service:
+    <<: *servicio
+    build: { context: ., dockerfile: services/notifications-service/Dockerfile }
+    environment:
+      <<: *entorno
+      SERVICE_NAME: notifications-service
+      DATABASE_URL: postgresql://notifications:${DB_SERVICES_PASSWORD}@postgres:5432/notifications?schema=public
+      MAIL_PROVIDER: smtp
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      MAIL_FROM: ${MAIL_FROM:-no-reply@sgm.local}
+      SCHEDULER_SOURCE: cron
+      REVISION_DIARIA_HORA: "08:00"
+
+  audit-service:
+    <<: *servicio
+    build: { context: ., dockerfile: services/audit-service/Dockerfile }
+    environment:
+      <<: *entorno
+      SERVICE_NAME: audit-service
+      DATABASE_URL: postgresql://audit:${DB_SERVICES_PASSWORD}@postgres:5432/audit?schema=public
+
+  reports-service:
+    <<: *servicio
+    build: { context: ., dockerfile: services/reports-service/Dockerfile }
+    environment:
+      <<: *entorno
+      SERVICE_NAME: reports-service
+      DATABASE_URL: postgresql+psycopg://reports:${DB_SERVICES_PASSWORD}@postgres:5432/reports
+
+  chatbot-service:
+    <<: *servicio
+    build: { context: ., dockerfile: services/chatbot-service/Dockerfile }
+    environment:
+      <<: *entorno
+      SERVICE_NAME: chatbot-service
+      DATABASE_URL: postgresql+psycopg://chatbot:${DB_SERVICES_PASSWORD}@postgres:5432/chatbot
+      LLM_PROVIDER: ollama
+      OLLAMA_URL: http://ollama:11434
+
+volumes:
+  postgres-data:
+  rabbitmq-data:
+  minio-data:
+  ollama-data:

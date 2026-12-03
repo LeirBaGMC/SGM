@@ -1,0 +1,1285 @@
+# Contrato OpenAPI de followup-service. Fuente: MASTER_PLAN.md §4-§7 y docs/business-rules.md.
+# Congelado el 2026-12-03. Cambios solo vía directora técnica, con aumento de versión.
+openapi: 3.1.0
+info:
+  title: SGM - followup-service
+  version: 1.0.0
+  description: Avance académico, semáforo de riesgo, mis postulantes del tutor, casos, seguimientos, respuestas
+    y compromisos. Fórmulas y umbrales en docs/business-rules.md §1, §2 y §4. Los umbrales viven en la tabla parametro
+    de academic.
+  contact:
+    name: Equipo SGM
+servers:
+- url: /api/v1/followup
+  description: Ruta pública vía NGINX (el prefijo se quita al enrutar).
+security:
+- bearerAuth: []
+tags:
+- name: avance
+  description: Avance académico.
+- name: riesgo
+  description: Semáforo de riesgo.
+- name: tutor
+  description: Vista del tutor.
+- name: casos
+  description: Casos de seguimiento.
+- name: seguimientos
+  description: Seguimientos, respuestas y compromisos.
+- name: salud
+  description: Comprobación de vida.
+paths:
+  /health:
+    get:
+      operationId: health
+      summary: Estado del servicio
+      tags:
+      - salud
+      description: Comprobación de vida del servicio. Sin autenticación.
+      security: []
+      responses:
+        '200':
+          description: Servicio operativo
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - ok
+                required:
+                - status
+  /inscripciones/{inscripcionId}/avance:
+    get:
+      operationId: obtenerAvance
+      summary: Ver el avance de una inscripción
+      tags:
+      - avance
+      description: 'Roles: postulante (suya), tutor asignado, coordinador (sus programas), admin.'
+      parameters:
+      - name: inscripcionId
+        in: path
+        required: true
+        description: Inscripción
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Avance'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /me/avances:
+    get:
+      operationId: listarMisAvances
+      summary: Ver mi avance en mis inscripciones
+      tags:
+      - avance
+      description: 'Roles: postulante.'
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaAvanceInscripcion'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /inscripciones/{inscripcionId}/riesgo:
+    get:
+      operationId: obtenerSemaforo
+      summary: Ver el semáforo de riesgo de una inscripción
+      tags:
+      - riesgo
+      description: 'Roles: tutor asignado, coordinador (sus programas), admin. El postulante no ve el semáforo.
+        Nivel más grave y todos los motivos que se cumplen.'
+      parameters:
+      - name: inscripcionId
+        in: path
+        required: true
+        description: Inscripción
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Semaforo'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /tutor/postulantes:
+    get:
+      operationId: listarMisPostulantes
+      summary: Mis postulantes (tutor)
+      tags:
+      - tutor
+      description: 'Roles: tutor (solo asignados). Con semáforo y último seguimiento.'
+      parameters:
+      - name: riesgo
+        in: query
+        required: false
+        description: Filtra por nivel de riesgo.
+        schema:
+          $ref: '#/components/schemas/NivelRiesgo'
+      - name: cursoId
+        in: query
+        required: false
+        description: Filtra por curso.
+        schema:
+          type: string
+          format: uuid
+      - name: q
+        in: query
+        required: false
+        description: Texto en el nombre del postulante.
+        schema:
+          type: string
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaPostulanteDelTutor'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /inscripciones/{inscripcionId}/casos:
+    get:
+      operationId: listarCasos
+      summary: Listar casos de una inscripción
+      tags:
+      - casos
+      description: 'Roles: tutor asignado, coordinador (sus programas), admin.'
+      parameters:
+      - name: inscripcionId
+        in: path
+        required: true
+        description: Inscripción
+        schema:
+          type: string
+          format: uuid
+      - name: estado
+        in: query
+        required: false
+        description: Filtra por estado.
+        schema:
+          $ref: '#/components/schemas/EstadoCaso'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaCaso'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: crearCaso
+      summary: Abrir un caso
+      tags:
+      - casos
+      description: 'Roles: tutor (solo asignados). Genera el número SEG-AAAA-000000. Estado inicial ABIERTO. Publica
+        caso.actualizado.v1.'
+      parameters:
+      - name: inscripcionId
+        in: path
+        required: true
+        description: Inscripción
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearCaso'
+      responses:
+        '201':
+          description: Abierto
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Caso'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /casos/{casoId}:
+    get:
+      operationId: obtenerCaso
+      summary: Ver un caso
+      tags:
+      - casos
+      description: 'Roles: tutor asignado, coordinador (sus programas), admin.'
+      parameters:
+      - name: casoId
+        in: path
+        required: true
+        description: Caso
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Caso'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /casos/{casoId}/estado:
+    put:
+      operationId: cambiarEstadoCaso
+      summary: Cambiar el estado de un caso
+      tags:
+      - casos
+      description: 'Roles: tutor (solo asignados). Publica caso.actualizado.v1.'
+      parameters:
+      - name: casoId
+        in: path
+        required: true
+        description: Caso
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CambiarEstadoCaso'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Caso'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+  /casos/{casoId}/seguimientos:
+    get:
+      operationId: listarSeguimientosCaso
+      summary: Listar seguimientos de un caso
+      tags:
+      - seguimientos
+      description: 'Roles: tutor asignado, coordinador (sus programas), admin.'
+      parameters:
+      - name: casoId
+        in: path
+        required: true
+        description: Caso
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaSeguimiento'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: registrarSeguimiento
+      summary: Registrar un seguimiento
+      tags:
+      - seguimientos
+      description: 'Roles: tutor (solo asignados). Todos los campos de business-rules §4. fechaHora futura: 422
+        FECHA_FUTURA. Caso cerrado: 409 CASO_CERRADO. Publica seguimiento.registrado.v1.'
+      parameters:
+      - name: casoId
+        in: path
+        required: true
+        description: Caso
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearSeguimiento'
+      responses:
+        '201':
+          description: Registrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Seguimiento'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+  /inscripciones/{inscripcionId}/seguimientos:
+    get:
+      operationId: listarSeguimientosInscripcion
+      summary: Listar seguimientos de una inscripción
+      tags:
+      - seguimientos
+      description: 'Roles: tutor asignado, coordinador (sus programas), admin, postulante (solo los suyos).'
+      parameters:
+      - name: inscripcionId
+        in: path
+        required: true
+        description: Inscripción
+        schema:
+          type: string
+          format: uuid
+      - name: sinRespuesta
+        in: query
+        required: false
+        description: Solo los que cumplen la definición de sin respuesta.
+        schema:
+          type: boolean
+      - name: desde
+        in: query
+        required: false
+        description: Desde esta fecha.
+        schema:
+          type: string
+          format: date-time
+      - name: hasta
+        in: query
+        required: false
+        description: Hasta esta fecha.
+        schema:
+          type: string
+          format: date-time
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaSeguimiento'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /me/seguimientos:
+    get:
+      operationId: listarMisSeguimientos
+      summary: Ver mis seguimientos
+      tags:
+      - seguimientos
+      description: 'Roles: postulante.'
+      parameters:
+      - name: pendientesDeRespuesta
+        in: query
+        required: false
+        description: Solo los que requieren mi respuesta.
+        schema:
+          type: boolean
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaSeguimiento'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /seguimientos/{seguimientoId}:
+    get:
+      operationId: obtenerSeguimiento
+      summary: Ver un seguimiento
+      tags:
+      - seguimientos
+      description: 'Roles: tutor asignado, coordinador (sus programas), admin, postulante (suyos).'
+      parameters:
+      - name: seguimientoId
+        in: path
+        required: true
+        description: Seguimiento
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Seguimiento'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /seguimientos/{seguimientoId}/respuesta:
+    post:
+      operationId: responderSeguimiento
+      summary: Responder un seguimiento
+      tags:
+      - seguimientos
+      description: 'Roles: postulante (solo los suyos), tutor (solo asignados, si obtuvo la respuesta por otro medio).
+        Cuenta como actividad del postulante. Publica seguimiento.respondido.v1. 409 SEGUIMIENTO_YA_RESPONDIDO si
+        ya tiene respuesta.'
+      parameters:
+      - name: seguimientoId
+        in: path
+        required: true
+        description: Seguimiento
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResponderSeguimiento'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Seguimiento'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+  /seguimientos/{seguimientoId}/compromisos:
+    post:
+      operationId: agregarCompromiso
+      summary: Agregar un compromiso
+      tags:
+      - seguimientos
+      description: 'Roles: tutor (solo asignados).'
+      parameters:
+      - name: seguimientoId
+        in: path
+        required: true
+        description: Seguimiento
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearCompromiso'
+      responses:
+        '201':
+          description: Agregado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Compromiso'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /seguimientos/{seguimientoId}/compromisos/{compromisoId}:
+    patch:
+      operationId: actualizarCompromiso
+      summary: Marcar un compromiso como cumplido
+      tags:
+      - seguimientos
+      description: 'Roles: tutor (solo asignados).'
+      parameters:
+      - name: seguimientoId
+        in: path
+        required: true
+        description: Seguimiento
+        schema:
+          type: string
+          format: uuid
+      - name: compromisoId
+        in: path
+        required: true
+        description: Compromiso
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActualizarCompromiso'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Compromiso'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access Token (no ID Token) de Amazon Cognito. Roles en `cognito:groups`, usuario en `sub`.
+    internalToken:
+      type: apiKey
+      in: header
+      name: X-Internal-Token
+      description: Secreto compartido para llamadas servicio a servicio en `/internal/v1/...`. NGINX no expone estas
+        rutas.
+  parameters:
+    Page:
+      name: page
+      in: query
+      description: Número de página (desde 1).
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    Size:
+      name: size
+      in: query
+      description: Elementos por página (1 a 100).
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+  responses:
+    BadRequest:
+      description: Petición mal formada o parámetros inválidos.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Petición inválida
+            status: 400
+            code: PETICION_INVALIDA
+    Unauthorized:
+      description: Falta el Access Token de Cognito o no es válido.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: No autenticado
+            status: 401
+            code: NO_AUTENTICADO
+    Forbidden:
+      description: El rol o el dueño del recurso no permiten la operación.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Acceso denegado
+            status: 403
+            code: ACCESO_DENEGADO
+    NotFound:
+      description: El recurso no existe o no es visible para el usuario.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: No encontrado
+            status: 404
+            code: NO_ENCONTRADO
+    Conflict:
+      description: Conflicto con el estado actual del recurso o con una regla de negocio.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Conflicto
+            status: 409
+            code: CONFLICTO
+    UnprocessableEntity:
+      description: Los datos son válidos en formato pero violan una regla de negocio.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Regla de negocio incumplida
+            status: 422
+            code: REGLA_INCUMPLIDA
+  schemas:
+    Problem:
+      type: object
+      description: Error según RFC 7807 (application/problem+json).
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          description: URI que identifica el tipo de problema.
+        title:
+          type: string
+          description: Resumen corto del problema.
+        status:
+          type: integer
+          description: Código HTTP.
+        detail:
+          type: string
+          description: Explicación específica de este caso.
+        instance:
+          type: string
+          description: Ruta de la petición que produjo el problema.
+        code:
+          type: string
+          description: Código de negocio estable, por ejemplo PERFIL_INCOMPLETO.
+        errores:
+          type: array
+          items:
+            type: object
+            properties:
+              campo:
+                type: string
+              mensaje:
+                type: string
+            required:
+            - campo
+            - mensaje
+          description: Detalle por campo en errores de validación.
+      required:
+      - type
+      - title
+      - status
+      - code
+    Pagina:
+      type: object
+      description: Metadatos de paginación. Cada respuesta paginada los combina con `items`.
+      properties:
+        page:
+          type: integer
+          minimum: 1
+        size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        total:
+          type: integer
+          minimum: 0
+          description: Total de elementos que cumplen el filtro.
+      required:
+      - page
+      - size
+      - total
+    EstadoProceso:
+      type: string
+      enum:
+      - POR_INICIAR
+      - EN_CURSO
+      - COMPLETADO
+      - SIN_ACTIVIDADES
+      - VENCIDO
+      description: POR_INICIAR (curso sin comenzar), COMPLETADO (avance 100), SIN_ACTIVIDADES (curso sin actividades),
+        VENCIDO (plazo efectivo vencido con pendientes).
+    NivelRiesgo:
+      type: string
+      enum:
+      - SIN_RIESGO
+      - BAJO
+      - MEDIO
+      - ALTO
+    Avance:
+      type: object
+      properties:
+        inscripcionId:
+          type: string
+          format: uuid
+        avance:
+          type: number
+          minimum: 0
+          maximum: 100
+          description: Σ ponderación aprobadas / Σ ponderación total × 100.
+        avanceEsperado:
+          type: number
+          minimum: 0
+          maximum: 100
+        brecha:
+          type: number
+          description: avanceEsperado − avance, en puntos.
+        diasRestantes:
+          type: integer
+          description: fechaLimiteEfectiva − hoy (America/Guayaquil). Negativo si venció.
+        fechaLimiteEfectiva:
+          type: string
+          format: date-time
+        estadoProceso:
+          $ref: '#/components/schemas/EstadoProceso'
+        aprobado:
+          type: boolean
+          description: avance ≥ umbral de aprobación y todas las obligatorias aprobadas.
+        actividadesTotal:
+          type: integer
+        actividadesAprobadas:
+          type: integer
+        actividadesPendientes:
+          type: integer
+        obligatoriasPendientes:
+          type: integer
+        ultimaActividad:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        calculadoEn:
+          type: string
+          format: date-time
+      required:
+      - inscripcionId
+      - avance
+      - avanceEsperado
+      - brecha
+      - diasRestantes
+      - fechaLimiteEfectiva
+      - estadoProceso
+      - aprobado
+      - calculadoEn
+    MotivoRiesgo:
+      type: object
+      properties:
+        codigo:
+          type: string
+          enum:
+          - CURSO_NO_INICIADO
+          - COMPLETADO
+          - PLAZO_VENCIDO
+          - BRECHA_ALTA
+          - INACTIVIDAD
+          - SEGUIMIENTOS_SIN_RESPUESTA
+          - MITAD_PLAZO_SIN_EVIDENCIA
+          - BRECHA_MEDIA
+          - SIN_MOTIVOS
+        descripcion:
+          type: string
+          description: Texto legible, por ejemplo 'Brecha de 25 puntos'.
+        nivel:
+          type: string
+          enum:
+          - SIN_RIESGO
+          - BAJO
+          - MEDIO
+          - ALTO
+        valor:
+          type: number
+          description: Valor medido (puntos, días, cantidad).
+      required:
+      - codigo
+      - descripcion
+      - nivel
+    Semaforo:
+      type: object
+      properties:
+        inscripcionId:
+          type: string
+          format: uuid
+        nivel:
+          $ref: '#/components/schemas/NivelRiesgo'
+        motivos:
+          type: array
+          items:
+            $ref: '#/components/schemas/MotivoRiesgo'
+          description: Todos los motivos que se cumplen; el nivel es el más grave.
+        evaluadoEn:
+          type: string
+          format: date-time
+      required:
+      - inscripcionId
+      - nivel
+      - motivos
+      - evaluadoEn
+    AvanceInscripcion:
+      allOf:
+      - $ref: '#/components/schemas/Avance'
+      - type: object
+        properties:
+          cursoId:
+            type: string
+            format: uuid
+          cursoNombre:
+            type: string
+          programaNombre:
+            type: string
+          riesgo:
+            $ref: '#/components/schemas/Semaforo'
+    PostulanteDelTutor:
+      type: object
+      properties:
+        inscripcionId:
+          type: string
+          format: uuid
+        postulanteId:
+          type: string
+          format: uuid
+        postulanteNombre:
+          type: string
+        programaNombre:
+          type: string
+        cursoId:
+          type: string
+          format: uuid
+        cursoNombre:
+          type: string
+        avance:
+          type: number
+        brecha:
+          type: number
+        diasRestantes:
+          type: integer
+        estadoProceso:
+          $ref: '#/components/schemas/EstadoProceso'
+        riesgo:
+          $ref: '#/components/schemas/NivelRiesgo'
+        motivos:
+          type: array
+          items:
+            $ref: '#/components/schemas/MotivoRiesgo'
+        ultimoSeguimiento:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        seguimientosSinRespuesta:
+          type: integer
+        ultimaActividad:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      required:
+      - inscripcionId
+      - postulanteId
+      - postulanteNombre
+      - avance
+      - riesgo
+    EstadoCaso:
+      type: string
+      enum:
+      - ABIERTO
+      - EN_SEGUIMIENTO
+      - CON_COMPROMISO
+      - CERRADO_RESUELTO
+      - CERRADO_SIN_RESPUESTA
+    Caso:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        numero:
+          type: string
+          pattern: ^SEG-[0-9]{4}-[0-9]{6}$
+          examples:
+          - SEG-2026-000123
+        inscripcionId:
+          type: string
+          format: uuid
+        postulanteId:
+          type: string
+          format: uuid
+        tutorId:
+          type: string
+          format: uuid
+        motivo:
+          type: string
+        estado:
+          $ref: '#/components/schemas/EstadoCaso'
+        abiertoEn:
+          type: string
+          format: date-time
+        cerradoEn:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        totalSeguimientos:
+          type: integer
+        aggregateVersion:
+          type: integer
+      required:
+      - id
+      - numero
+      - inscripcionId
+      - postulanteId
+      - tutorId
+      - motivo
+      - estado
+      - abiertoEn
+    CrearCaso:
+      type: object
+      properties:
+        motivo:
+          type: string
+          minLength: 1
+          description: Por qué se abre el caso.
+      required:
+      - motivo
+    CambiarEstadoCaso:
+      type: object
+      description: 'Transiciones: ABIERTO → EN_SEGUIMIENTO → CON_COMPROMISO → CERRADO_*. Transición inválida: 409
+        TRANSICION_INVALIDA.'
+      properties:
+        estado:
+          $ref: '#/components/schemas/EstadoCaso'
+        motivo:
+          type: string
+      required:
+      - estado
+    TipoContacto:
+      type: string
+      enum:
+      - LLAMADA
+      - CORREO
+      - WHATSAPP
+      - VIDEOCONFERENCIA
+      - PRESENCIAL
+    Compromiso:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        descripcion:
+          type: string
+        fechaLimite:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        cumplido:
+          type: boolean
+      required:
+      - id
+      - descripcion
+      - cumplido
+    CrearCompromiso:
+      type: object
+      properties:
+        descripcion:
+          type: string
+          minLength: 1
+        fechaLimite:
+          type: string
+          format: date-time
+      required:
+      - descripcion
+    Seguimiento:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        casoId:
+          type: string
+          format: uuid
+        numeroCaso:
+          type: string
+        inscripcionId:
+          type: string
+          format: uuid
+        postulanteId:
+          type: string
+          format: uuid
+        tutorId:
+          type: string
+          format: uuid
+        fechaHora:
+          type: string
+          format: date-time
+        tipoContacto:
+          $ref: '#/components/schemas/TipoContacto'
+        accionRealizada:
+          type: string
+        resultado:
+          type:
+          - string
+          - 'null'
+        compromisos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Compromiso'
+        observaciones:
+          type:
+          - string
+          - 'null'
+        recomendaciones:
+          type:
+          - string
+          - 'null'
+        proximaAccion:
+          type:
+          - string
+          - 'null'
+        fechaProximaAccion:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        evidenciaId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: Evidencia asociada (opcional).
+        requiereRespuesta:
+          type: boolean
+        respuestaPostulante:
+          type:
+          - string
+          - 'null'
+        fechaRespuesta:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        sinRespuesta:
+          type: boolean
+          description: requiereRespuesta sin respuesta pasadas las horas del parámetro (72 por defecto).
+        registradoEn:
+          type: string
+          format: date-time
+        aggregateVersion:
+          type: integer
+      required:
+      - id
+      - casoId
+      - numeroCaso
+      - inscripcionId
+      - tutorId
+      - fechaHora
+      - tipoContacto
+      - accionRealizada
+      - requiereRespuesta
+      - sinRespuesta
+      - registradoEn
+    CrearSeguimiento:
+      type: object
+      properties:
+        fechaHora:
+          type: string
+          format: date-time
+          description: No puede ser futura (422 FECHA_FUTURA). Lo futuro va en fechaProximaAccion.
+        tipoContacto:
+          $ref: '#/components/schemas/TipoContacto'
+        accionRealizada:
+          type: string
+          minLength: 1
+        resultado:
+          type: string
+        compromisos:
+          type: array
+          items:
+            $ref: '#/components/schemas/CrearCompromiso'
+        observaciones:
+          type: string
+        recomendaciones:
+          type: string
+        proximaAccion:
+          type: string
+        fechaProximaAccion:
+          type: string
+          format: date-time
+        evidenciaId:
+          type: string
+          format: uuid
+        requiereRespuesta:
+          type: boolean
+          default: false
+        respuestaPostulante:
+          type: string
+          description: Si el tutor la obtuvo por otro medio.
+        fechaRespuesta:
+          type: string
+          format: date-time
+          description: Obligatoria si se envía respuestaPostulante; no puede ser futura.
+      required:
+      - fechaHora
+      - tipoContacto
+      - accionRealizada
+    ResponderSeguimiento:
+      type: object
+      properties:
+        respuesta:
+          type: string
+          minLength: 1
+        fechaRespuesta:
+          type: string
+          format: date-time
+          description: Solo el tutor puede indicarla; el postulante usa la hora del servidor.
+      required:
+      - respuesta
+    ActualizarCompromiso:
+      type: object
+      properties:
+        cumplido:
+          type: boolean
+      required:
+      - cumplido
+    PaginaAvanceInscripcion:
+      allOf:
+      - $ref: '#/components/schemas/Pagina'
+      - type: object
+        properties:
+          items:
+            type: array
+            items:
+              $ref: '#/components/schemas/AvanceInscripcion'
+        required:
+        - items
+    PaginaPostulanteDelTutor:
+      allOf:
+      - $ref: '#/components/schemas/Pagina'
+      - type: object
+        properties:
+          items:
+            type: array
+            items:
+              $ref: '#/components/schemas/PostulanteDelTutor'
+        required:
+        - items
+    PaginaCaso:
+      allOf:
+      - $ref: '#/components/schemas/Pagina'
+      - type: object
+        properties:
+          items:
+            type: array
+            items:
+              $ref: '#/components/schemas/Caso'
+        required:
+        - items
+    PaginaSeguimiento:
+      allOf:
+      - $ref: '#/components/schemas/Pagina'
+      - type: object
+        properties:
+          items:
+            type: array
+            items:
+              $ref: '#/components/schemas/Seguimiento'
+        required:
+        - items

@@ -1,0 +1,27 @@
+{
+  "eventId": "9b1d2c3e-4f5a-4b6c-8d7e-0f1a2b3c4d5e",
+  "eventType": "seguimiento.registrado.v1",
+  "occurredAt": "2026-12-03T15:00:00Z",
+  "producer": "followup-service",
+  "correlationId": "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c0d",
+  "actorId": "system",
+  "actorRoles": [],
+  "aggregateId": "3f6c2b1e-8d4a-4c2e-9b7a-1a2b3c4d5e6f",
+  "aggregateVersion": 1,
+  "schemaVersion": 1,
+  "data": {
+    "seguimientoId": "3f6c2b1e-8d4a-4c2e-9b7a-1a2b3c4d5e6f",
+    "casoId": "3f6c2b1e-8d4a-4c2e-9b7a-1a2b3c4d5e6f",
+    "numeroCaso": "SEG-2026-000123",
+    "inscripcionId": "3f6c2b1e-8d4a-4c2e-9b7a-1a2b3c4d5e6f",
+    "postulanteId": "3f6c2b1e-8d4a-4c2e-9b7a-1a2b3c4d5e6f",
+    "tutorId": "3f6c2b1e-8d4a-4c2e-9b7a-1a2b3c4d5e6f",
+    "fechaHora": "2026-12-03T15:00:00Z",
+    "tipoContacto": "LLAMADA",
+    "accion": "ejemplo de accion",
+    "resultado": "ejemplo de resultado",
+    "requiereRespuesta": true,
+    "proximaAccion": "ejemplo de proximaAccion",
+    "fechaProximaAccion": "2026-12-03T15:00:00Z"
+  }
+}

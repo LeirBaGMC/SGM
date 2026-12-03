@@ -1,0 +1,21 @@
+{
+  "name": "sgm",
+  "private": true,
+  "description": "Sistema de Gestión de Cursos Preparatorios para Programas de Maestría",
+  "workspaces": [
+    "packages/auth",
+    "packages/events",
+    "services/academic-service",
+    "services/evidence-service",
+    "services/followup-service",
+    "services/notifications-service",
+    "services/audit-service"
+  ],
+  "scripts": {
+    "build:packages": "npm run build -w @sgm/events -w @sgm/auth",
+    "test:packages": "npm test -w @sgm/events -w @sgm/auth"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

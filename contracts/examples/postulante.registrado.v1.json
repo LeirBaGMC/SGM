@@ -1,0 +1,19 @@
+{
+  "eventId": "9b1d2c3e-4f5a-4b6c-8d7e-0f1a2b3c4d5e",
+  "eventType": "postulante.registrado.v1",
+  "occurredAt": "2026-12-03T15:00:00Z",
+  "producer": "academic-service",
+  "correlationId": "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c0d",
+  "actorId": "system",
+  "actorRoles": [],
+  "aggregateId": "3f6c2b1e-8d4a-4c2e-9b7a-1a2b3c4d5e6f",
+  "aggregateVersion": 1,
+  "schemaVersion": 1,
+  "data": {
+    "postulanteId": "3f6c2b1e-8d4a-4c2e-9b7a-1a2b3c4d5e6f",
+    "nombres": "ejemplo de nombres",
+    "apellidos": "ejemplo de apellidos",
+    "email": "postulante@ejemplo.com",
+    "perfilCompleto": true
+  }
+}

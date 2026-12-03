@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "curso.actualizado.v1.schema.json",
+  "title": "curso.actualizado.v1",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "curso.actualizado.v1"
+    },
+    "producer": {
+      "const": "academic-service"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "cursoId",
+        "convocatoriaId",
+        "programaId",
+        "nombre",
+        "descripcion",
+        "fechaInicio",
+        "fechaLimite",
+        "activo"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "cursoId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "convocatoriaId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "programaId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "nombre": {
+          "type": "string"
+        },
+        "descripcion": {
+          "type": "string"
+        },
+        "fechaInicio": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "fechaLimite": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "activo": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}
