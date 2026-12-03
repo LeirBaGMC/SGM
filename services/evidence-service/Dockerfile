@@ -1,0 +1,28 @@
+# Se construye desde la RAÍZ del repo: docker build -f services/evidence-service/Dockerfile .
+FROM node:22-bookworm-slim AS build
+WORKDIR /repo
+RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
+COPY package.json package-lock.json tsconfig.base.json ./
+COPY packages/events/package.json packages/events/
+COPY packages/auth/package.json packages/auth/
+COPY services/evidence-service/package.json services/evidence-service/
+RUN npm ci -w @sgm/events -w @sgm/auth -w @sgm/evidence-service --include-workspace-root=false
+COPY packages/events packages/events
+COPY packages/auth packages/auth
+COPY services/evidence-service services/evidence-service
+RUN npm run build -w @sgm/events -w @sgm/auth \
+ && npm run prisma:generate -w @sgm/evidence-service \
+ && npm run build -w @sgm/evidence-service \
+ && npm prune --omit=dev -w @sgm/events -w @sgm/auth -w @sgm/evidence-service --include-workspace-root=false
+
+FROM node:22-bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends openssl curl && rm -rf /var/lib/apt/lists/*
+ENV NODE_ENV=production PORT=3000 SERVICE_NAME=evidence-service
+WORKDIR /repo
+COPY --from=build --chown=node:node /repo /repo
+USER node
+WORKDIR /repo/services/evidence-service
+EXPOSE 3000
+HEALTHCHECK --interval=15s --timeout=3s --start-period=30s --retries=3 CMD curl -fsS http://localhost:3000/health || exit 1
+# Aplica migraciones pendientes y arranca
+CMD ["sh", "-c", "npx prisma migrate deploy && node dist/src/main.js"]

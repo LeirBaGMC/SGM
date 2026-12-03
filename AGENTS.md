@@ -10,7 +10,8 @@ Proyecto: Sistema de Gestión de Cursos Preparatorios para Programas de Maestrí
 ## Reglas
 - Modifica **solo** las carpetas que indica la tarea. Normalmente: `services/<tu-servicio>/` y `frontend/src/modules/<tu-modulo>/`.
 - **No modifiques** `contracts/`, `packages/`, `frontend/src/shared/`, `infrastructure/nginx/`, `MASTER_PLAN.md`, `docs/business-rules.md`. Si necesitas un cambio ahí, escríbelo en `PROJECT_STATUS.md` → "Solicitudes a la directora" y detente en esa parte.
-- Usa las plantillas `templates/nestjs-service` o `templates/fastapi-service`. No configures un servicio desde cero.
+- Tu servicio **ya existe** en `services/<servicio>/`, creado desde la plantilla (health, auth, eventos, errores, Dockerfile, migración de eventos). No lo vuelvas a generar ni cambies su estructura base. Los modelos van debajo de la línea marcada en `prisma/schema.prisma` (NestJS) o en una migración nueva de Alembic (FastAPI).
+- Antes de programar, lee `contracts/openapi/<servicio>.yaml` y `contracts/events/README.md` (quién publica y quién escucha cada evento).
 - Usa los paquetes compartidos `packages/auth` y `packages/events` (TS) o `packages/py-common` (Python). No reimplementes validación de JWT, outbox ni inbox.
 - Respeta exactamente los contratos de `contracts/openapi/` y `contracts/events/`.
 - No agregues dependencias fuera de `MASTER_PLAN.md §2` (stack y lista de SDK aprobados) sin aprobación.

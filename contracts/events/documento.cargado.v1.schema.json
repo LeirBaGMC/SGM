@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "documento.cargado.v1.schema.json",
+  "title": "documento.cargado.v1",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "documento.cargado.v1"
+    },
+    "producer": {
+      "const": "evidence-service"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "documentoId",
+        "postulanteId",
+        "tipo",
+        "nombreArchivo",
+        "fechaCarga"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "documentoId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "postulanteId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "tipo": {
+          "type": "string"
+        },
+        "nombreArchivo": {
+          "type": "string"
+        },
+        "fechaCarga": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  }
+}

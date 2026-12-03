@@ -1,0 +1,536 @@
+# Contrato OpenAPI de audit-service. Fuente: MASTER_PLAN.md §4-§7 y docs/business-rules.md.
+# Congelado el 2026-12-03. Cambios solo vía directora técnica, con aumento de versión.
+openapi: 3.1.0
+info:
+  title: SGM - audit-service
+  version: 1.0.0
+  description: Bitácora de auditoría (solo anexado, alimentada por todos los eventos) e historial cronológico de
+    un postulante. No registra tokens, contenido de documentos ni datos personales innecesarios.
+  contact:
+    name: Equipo SGM
+servers:
+- url: /api/v1/audit
+  description: Ruta pública vía NGINX (el prefijo se quita al enrutar).
+security:
+- bearerAuth: []
+tags:
+- name: bitacora
+  description: Bitácora de auditoría.
+- name: historial
+  description: Historial cronológico del postulante.
+- name: salud
+  description: Comprobación de vida.
+paths:
+  /health:
+    get:
+      operationId: health
+      summary: Estado del servicio
+      tags:
+      - salud
+      description: Comprobación de vida del servicio. Sin autenticación.
+      security: []
+      responses:
+        '200':
+          description: Servicio operativo
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - ok
+                required:
+                - status
+  /bitacora:
+    get:
+      operationId: listarBitacora
+      summary: Consultar la bitácora de auditoría
+      tags:
+      - bitacora
+      description: 'Roles: admin, coordinador (solo lectura). Orden descendente por fecha.'
+      parameters:
+      - name: actorId
+        in: query
+        required: false
+        description: Actor (sub de Cognito).
+        schema:
+          type: string
+      - name: entidad
+        in: query
+        required: false
+        description: Tipo de recurso.
+        schema:
+          type: string
+      - name: recursoId
+        in: query
+        required: false
+        description: ID del recurso.
+        schema:
+          type: string
+          format: uuid
+      - name: operacion
+        in: query
+        required: false
+        description: Operación.
+        schema:
+          type: string
+      - name: tipoEvento
+        in: query
+        required: false
+        description: Tipo de evento.
+        schema:
+          type: string
+      - name: postulanteId
+        in: query
+        required: false
+        description: Postulante relacionado.
+        schema:
+          type: string
+          format: uuid
+      - name: resultado
+        in: query
+        required: false
+        description: Resultado.
+        schema:
+          $ref: '#/components/schemas/ResultadoAuditoria'
+      - name: desde
+        in: query
+        required: false
+        description: Desde esta fecha.
+        schema:
+          type: string
+          format: date-time
+      - name: hasta
+        in: query
+        required: false
+        description: Hasta esta fecha.
+        schema:
+          type: string
+          format: date-time
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaRegistroAuditoria'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /bitacora/{registroId}:
+    get:
+      operationId: obtenerRegistroBitacora
+      summary: Ver un registro de la bitácora
+      tags:
+      - bitacora
+      description: 'Roles: admin, coordinador (solo lectura).'
+      parameters:
+      - name: registroId
+        in: path
+        required: true
+        description: Registro
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistroAuditoria'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /postulantes/{postulanteId}/historial:
+    get:
+      operationId: obtenerHistorialPostulante
+      summary: Historial cronológico de un postulante
+      tags:
+      - historial
+      description: 'Roles: tutor (solo asignados), coordinador (sus programas), admin. Línea de tiempo con correos,
+        llamadas y otros contactos, cambios de estado y entregas.'
+      parameters:
+      - name: postulanteId
+        in: path
+        required: true
+        description: Postulante
+        schema:
+          type: string
+          format: uuid
+      - name: inscripcionId
+        in: query
+        required: false
+        description: Limita a una inscripción.
+        schema:
+          type: string
+          format: uuid
+      - name: tipo
+        in: query
+        required: false
+        description: Filtra por tipo.
+        schema:
+          $ref: '#/components/schemas/TipoEventoHistorial'
+      - name: desde
+        in: query
+        required: false
+        description: Desde esta fecha.
+        schema:
+          type: string
+          format: date-time
+      - name: hasta
+        in: query
+        required: false
+        description: Hasta esta fecha.
+        schema:
+          type: string
+          format: date-time
+      - name: orden
+        in: query
+        required: false
+        description: Orden cronológico.
+        schema:
+          type: string
+          enum:
+          - asc
+          - desc
+          default: asc
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaEventoHistorial'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access Token (no ID Token) de Amazon Cognito. Roles en `cognito:groups`, usuario en `sub`.
+    internalToken:
+      type: apiKey
+      in: header
+      name: X-Internal-Token
+      description: Secreto compartido para llamadas servicio a servicio en `/internal/v1/...`. NGINX no expone estas
+        rutas.
+  parameters:
+    Page:
+      name: page
+      in: query
+      description: Número de página (desde 1).
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    Size:
+      name: size
+      in: query
+      description: Elementos por página (1 a 100).
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+  responses:
+    BadRequest:
+      description: Petición mal formada o parámetros inválidos.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Petición inválida
+            status: 400
+            code: PETICION_INVALIDA
+    Unauthorized:
+      description: Falta el Access Token de Cognito o no es válido.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: No autenticado
+            status: 401
+            code: NO_AUTENTICADO
+    Forbidden:
+      description: El rol o el dueño del recurso no permiten la operación.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Acceso denegado
+            status: 403
+            code: ACCESO_DENEGADO
+    NotFound:
+      description: El recurso no existe o no es visible para el usuario.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: No encontrado
+            status: 404
+            code: NO_ENCONTRADO
+    Conflict:
+      description: Conflicto con el estado actual del recurso o con una regla de negocio.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Conflicto
+            status: 409
+            code: CONFLICTO
+    UnprocessableEntity:
+      description: Los datos son válidos en formato pero violan una regla de negocio.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Regla de negocio incumplida
+            status: 422
+            code: REGLA_INCUMPLIDA
+  schemas:
+    Problem:
+      type: object
+      description: Error según RFC 7807 (application/problem+json).
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          description: URI que identifica el tipo de problema.
+        title:
+          type: string
+          description: Resumen corto del problema.
+        status:
+          type: integer
+          description: Código HTTP.
+        detail:
+          type: string
+          description: Explicación específica de este caso.
+        instance:
+          type: string
+          description: Ruta de la petición que produjo el problema.
+        code:
+          type: string
+          description: Código de negocio estable, por ejemplo PERFIL_INCOMPLETO.
+        errores:
+          type: array
+          items:
+            type: object
+            properties:
+              campo:
+                type: string
+              mensaje:
+                type: string
+            required:
+            - campo
+            - mensaje
+          description: Detalle por campo en errores de validación.
+      required:
+      - type
+      - title
+      - status
+      - code
+    Pagina:
+      type: object
+      description: Metadatos de paginación. Cada respuesta paginada los combina con `items`.
+      properties:
+        page:
+          type: integer
+          minimum: 1
+        size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        total:
+          type: integer
+          minimum: 0
+          description: Total de elementos que cumplen el filtro.
+      required:
+      - page
+      - size
+      - total
+    ResultadoAuditoria:
+      type: string
+      enum:
+      - EXITO
+      - FALLO
+    RegistroAuditoria:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        tipoEvento:
+          type: string
+          examples:
+          - evidencia.aprobada.v1
+        actorId:
+          type: string
+          description: sub de Cognito o 'system'.
+        actorRol:
+          type:
+          - string
+          - 'null'
+        operacion:
+          type: string
+          description: Operación realizada, por ejemplo CREAR, ACTUALIZAR, APROBAR, RECHAZAR, ASIGNAR, ENVIAR.
+        recurso:
+          type: string
+          description: Tipo de entidad, por ejemplo evidencia, inscripcion, caso.
+        recursoId:
+          type: string
+          format: uuid
+        postulanteId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        resultado:
+          $ref: '#/components/schemas/ResultadoAuditoria'
+        ocurridoEn:
+          type: string
+          format: date-time
+        correlationId:
+          type: string
+          format: uuid
+        detalle:
+          type:
+          - object
+          - 'null'
+          properties: {}
+          additionalProperties: true
+          description: Datos mínimos no sensibles.
+      required:
+      - id
+      - eventId
+      - tipoEvento
+      - actorId
+      - operacion
+      - recurso
+      - recursoId
+      - resultado
+      - ocurridoEn
+      - correlationId
+    TipoEventoHistorial:
+      type: string
+      enum:
+      - CORREO
+      - SEGUIMIENTO
+      - ENTREGA
+      - REVISION
+      - CAMBIO_ESTADO
+      - ASIGNACION
+      - PRORROGA
+      - CAMBIO_RIESGO
+      description: CORREO enviado; SEGUIMIENTO (llamada, correo, etc.); ENTREGA de evidencia o documento; REVISION
+        de evidencia; CAMBIO_ESTADO de inscripción o caso.
+    EventoHistorial:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        fecha:
+          type: string
+          format: date-time
+        tipo:
+          $ref: '#/components/schemas/TipoEventoHistorial'
+        tipoContacto:
+          type:
+          - string
+          - 'null'
+          enum:
+          - LLAMADA
+          - CORREO
+          - WHATSAPP
+          - VIDEOCONFERENCIA
+          - PRESENCIAL
+          description: Solo en SEGUIMIENTO.
+        descripcion:
+          type: string
+        actorId:
+          type:
+          - string
+          - 'null'
+        actorNombre:
+          type:
+          - string
+          - 'null'
+        inscripcionId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        recursoId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        tipoEvento:
+          type: string
+          examples:
+          - seguimiento.registrado.v1
+      required:
+      - id
+      - fecha
+      - tipo
+      - descripcion
+    PaginaRegistroAuditoria:
+      allOf:
+      - $ref: '#/components/schemas/Pagina'
+      - type: object
+        properties:
+          items:
+            type: array
+            items:
+              $ref: '#/components/schemas/RegistroAuditoria'
+        required:
+        - items
+    PaginaEventoHistorial:
+      allOf:
+      - $ref: '#/components/schemas/Pagina'
+      - type: object
+        properties:
+          items:
+            type: array
+            items:
+              $ref: '#/components/schemas/EventoHistorial'
+        required:
+        - items

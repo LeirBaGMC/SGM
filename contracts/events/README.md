@@ -1,0 +1,43 @@
+# Catálogo de eventos v1
+
+Exchange `cursos.events` (topic). Routing key = `eventType`. Esquemas en `contracts/events/`, ejemplos en `contracts/examples/`. Sobre común: `envelope.schema.json`.
+
+| Evento | Productor | aggregateId |
+|---|---|---|
+| `postulante.registrado.v1` | academic-service | `postulanteId` |
+| `inscripcion.creada.v1` | academic-service | `inscripcionId` |
+| `inscripcion.cancelada.v1` | academic-service | `inscripcionId` |
+| `tutor.asignado.v1` | academic-service | `inscripcionId` |
+| `tutor.reasignado.v1` | academic-service | `inscripcionId` |
+| `convocatoria.publicada.v1` | academic-service | `convocatoriaId` |
+| `curso.actualizado.v1` | academic-service | `cursoId` |
+| `actividad.actualizada.v1` | academic-service | `actividadId` |
+| `plazo.prorrogado.v1` | academic-service | `inscripcionId` |
+| `documento.cargado.v1` | evidence-service | `documentoId` |
+| `evidencia.cargada.v1` | evidence-service | `evidenciaId` |
+| `evidencia.aprobada.v1` | evidence-service | `evidenciaId` |
+| `evidencia.rechazada.v1` | evidence-service | `evidenciaId` |
+| `seguimiento.registrado.v1` | followup-service | `seguimientoId` |
+| `seguimiento.respondido.v1` | followup-service | `seguimientoId` |
+| `caso.actualizado.v1` | followup-service | `casoId` |
+| `avance.actualizado.v1` | followup-service | `inscripcionId` |
+| `riesgo.cambiado.v1` | followup-service | `inscripcionId` |
+| `revision.diaria.solicitada.v1` | notifications-service | `fecha` |
+| `correo.enviado.v1` | notifications-service | `notificacionId` |
+| `correo.fallido.v1` | notifications-service | `notificacionId` |
+| `pregunta.pendiente.creada.v1` | chatbot-service | `preguntaId` |
+| `faq.aprobada.v1` | chatbot-service | `faqId` |
+
+## Suscripciones (binding keys por servicio)
+
+| Servicio | Escucha |
+|---|---|
+| academic-service | — |
+| evidence-service | `tutor.*`, `inscripcion.*` |
+| followup-service | `inscripcion.*`, `tutor.*`, `actividad.actualizada.v1`, `curso.actualizado.v1`, `plazo.prorrogado.v1`, `evidencia.*`, `revision.diaria.solicitada.v1` |
+| notifications-service | `postulante.registrado.v1`, `inscripcion.creada.v1`, `documento.cargado.v1`, `evidencia.cargada.v1`, `evidencia.aprobada.v1`, `evidencia.rechazada.v1`, `riesgo.cambiado.v1`, `revision.diaria.solicitada.v1`, `inscripcion.*`, `tutor.*`, `actividad.actualizada.v1`, `plazo.prorrogado.v1`, `avance.actualizado.v1`, `faq.aprobada.v1` |
+| audit-service | `#` |
+| reports-service | `postulante.registrado.v1`, `inscripcion.*`, `tutor.*`, `curso.actualizado.v1`, `convocatoria.publicada.v1`, `actividad.actualizada.v1`, `evidencia.*`, `seguimiento.*`, `caso.actualizado.v1`, `avance.actualizado.v1`, `riesgo.cambiado.v1` |
+| chatbot-service | `convocatoria.publicada.v1`, `curso.actualizado.v1`, `actividad.actualizada.v1` |
+
+Reglas: `aggregateVersion` sube en 1 por cada cambio de la entidad (MASTER_PLAN §6). Un cambio de contrato crea `.v2`; `.v1` se mantiene hasta que nadie lo consuma.

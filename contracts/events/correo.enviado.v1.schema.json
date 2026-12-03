@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "correo.enviado.v1.schema.json",
+  "title": "correo.enviado.v1",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "correo.enviado.v1"
+    },
+    "producer": {
+      "const": "notifications-service"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "notificacionId",
+        "postulanteId",
+        "destinatario",
+        "tipo",
+        "asunto",
+        "proveedorMessageId"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "notificacionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "postulanteId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "destinatario": {
+          "type": "string",
+          "format": "email"
+        },
+        "tipo": {
+          "type": "string"
+        },
+        "asunto": {
+          "type": "string"
+        },
+        "proveedorMessageId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}

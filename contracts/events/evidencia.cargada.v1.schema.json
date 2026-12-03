@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "evidencia.cargada.v1.schema.json",
+  "title": "evidencia.cargada.v1",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "evidencia.cargada.v1"
+    },
+    "producer": {
+      "const": "evidence-service"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "evidenciaId",
+        "inscripcionId",
+        "postulanteId",
+        "actividadId",
+        "version",
+        "nombreArchivo",
+        "fechaCarga"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "evidenciaId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "inscripcionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "postulanteId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "actividadId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "nombreArchivo": {
+          "type": "string"
+        },
+        "fechaCarga": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  }
+}

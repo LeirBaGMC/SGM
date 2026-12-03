@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  typescript:
+    name: TypeScript (librerías y servicios NestJS)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:packages
+      - name: Generar clientes de Prisma
+        run: for s in academic evidence followup notifications audit; do npm run prisma:generate -w @sgm/$s-service; done
+      - name: Tipos y pruebas
+        run: |
+          npm test -w @sgm/events -w @sgm/auth
+          for s in academic evidence followup notifications audit; do
+            npm run lint:types -w @sgm/$s-service
+            npm test -w @sgm/$s-service
+          done
+
+  python:
+    name: Python (py-common y servicios FastAPI)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e "packages/py-common[test]" -r services/reports-service/requirements-dev.txt -r services/chatbot-service/requirements-dev.txt
+      - run: ruff check packages/py-common services/reports-service services/chatbot-service templates/fastapi-service
+      - run: ruff format --check packages/py-common services/reports-service services/chatbot-service templates/fastapi-service
+      - run: cd packages/py-common && pytest -q
+      - run: cd services/reports-service && pytest -q
+      - run: cd services/chatbot-service && pytest -q
+
+  contratos:
+    name: Contratos OpenAPI y eventos
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install openapi-spec-validator==0.7.1 jsonschema==4.25.1
+      - run: for f in contracts/openapi/*.yaml; do openapi-spec-validator "$f"; done
+      - name: Ejemplos de eventos contra sus esquemas
+        run: python scripts/validar-eventos.py
+
+  docker:
+    name: Imágenes Docker y Compose
+    runs-on: ubuntu-latest
+    needs: [typescript, python]
+    strategy:
+      fail-fast: false
+      matrix:
+        servicio: [academic, evidence, followup, notifications, audit, reports, chatbot]
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env && docker compose --profile apps --profile ai config -q
+      - run: docker build -f services/${{ matrix.servicio }}-service/Dockerfile -t sgm/${{ matrix.servicio }}-service:ci .
+      - name: Escaneo de vulnerabilidades
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: sgm/${{ matrix.servicio }}-service:ci
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"

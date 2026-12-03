@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "riesgo.cambiado.v1.schema.json",
+  "title": "riesgo.cambiado.v1",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "riesgo.cambiado.v1"
+    },
+    "producer": {
+      "const": "followup-service"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "inscripcionId",
+        "postulanteId",
+        "tutorId",
+        "nivelAnterior",
+        "nivel",
+        "motivos"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "inscripcionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "postulanteId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "tutorId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "nivelAnterior": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "SIN_RIESGO",
+            "BAJO",
+            "MEDIO",
+            "ALTO"
+          ]
+        },
+        "nivel": {
+          "type": "string",
+          "enum": [
+            "SIN_RIESGO",
+            "BAJO",
+            "MEDIO",
+            "ALTO"
+          ]
+        },
+        "motivos": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

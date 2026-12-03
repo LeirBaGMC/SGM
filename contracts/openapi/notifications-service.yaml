@@ -1,0 +1,548 @@
+# Contrato OpenAPI de notifications-service. Fuente: MASTER_PLAN.md §4-§7 y docs/business-rules.md.
+# Congelado el 2026-12-03. Cambios solo vía directora técnica, con aumento de versión.
+openapi: 3.1.0
+info:
+  title: SGM - notifications-service
+  version: 1.0.0
+  description: 'Notificaciones en la app, historial de correos enviados y revisión diaria de vencimientos (alertas
+    a 15, 10, 5, 3 y 1 día). Estados de envío: PENDING → SENDING → SENT | FAILED (máximo 3 reintentos).'
+  contact:
+    name: Equipo SGM
+servers:
+- url: /api/v1/notifications
+  description: Ruta pública vía NGINX (el prefijo se quita al enrutar).
+security:
+- bearerAuth: []
+tags:
+- name: notificaciones
+  description: Notificaciones del usuario actual.
+- name: correos
+  description: Historial de correos por postulante.
+- name: salud
+  description: Comprobación de vida.
+- name: interno
+  description: Rutas internas entre servicios (`/internal/v1/...`). No se exponen por NGINX.
+paths:
+  /health:
+    get:
+      operationId: health
+      summary: Estado del servicio
+      tags:
+      - salud
+      description: Comprobación de vida del servicio. Sin autenticación.
+      security: []
+      responses:
+        '200':
+          description: Servicio operativo
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - ok
+                required:
+                - status
+  /me/notificaciones:
+    get:
+      operationId: listarMisNotificaciones
+      summary: Listar mis notificaciones
+      tags:
+      - notificaciones
+      description: 'Roles: admin, coordinador, tutor, postulante.'
+      parameters:
+      - name: leida
+        in: query
+        required: false
+        description: Filtra por leídas o no leídas.
+        schema:
+          type: boolean
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaNotificacion'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /me/notificaciones/no-leidas:
+    get:
+      operationId: contarNoLeidas
+      summary: Contar mis notificaciones sin leer
+      tags:
+      - notificaciones
+      description: 'Roles: admin, coordinador, tutor, postulante.'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConteoNoLeidas'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /me/notificaciones/lectura:
+    post:
+      operationId: marcarTodasLeidas
+      summary: Marcar todas mis notificaciones como leídas
+      tags:
+      - notificaciones
+      description: 'Roles: admin, coordinador, tutor, postulante.'
+      responses:
+        '204':
+          description: Marcadas
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /me/notificaciones/{notificacionId}/lectura:
+    post:
+      operationId: marcarNotificacionLeida
+      summary: Marcar una notificación como leída
+      tags:
+      - notificaciones
+      description: 'Roles: admin, coordinador, tutor, postulante.'
+      parameters:
+      - name: notificacionId
+        in: path
+        required: true
+        description: Notificación
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notificacion'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /postulantes/{postulanteId}/correos:
+    get:
+      operationId: listarCorreosPostulante
+      summary: Historial de correos enviados a un postulante
+      tags:
+      - correos
+      description: 'Roles: tutor (solo asignados), coordinador (sus programas), admin. Incluye estado de envío y
+        reintentos.'
+      parameters:
+      - name: postulanteId
+        in: path
+        required: true
+        description: Postulante
+        schema:
+          type: string
+          format: uuid
+      - name: estado
+        in: query
+        required: false
+        description: Filtra por estado de envío.
+        schema:
+          $ref: '#/components/schemas/EstadoEnvio'
+      - name: tipo
+        in: query
+        required: false
+        description: Filtra por tipo.
+        schema:
+          $ref: '#/components/schemas/TipoNotificacion'
+      - name: desde
+        in: query
+        required: false
+        description: Desde esta fecha.
+        schema:
+          type: string
+          format: date-time
+      - name: hasta
+        in: query
+        required: false
+        description: Hasta esta fecha.
+        schema:
+          type: string
+          format: date-time
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaCorreo'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /internal/v1/revision-diaria:
+    post:
+      operationId: solicitarRevisionDiaria
+      summary: Ejecutar la revisión diaria de vencimientos
+      tags:
+      - interno
+      description: 'Roles: proceso automático (X-Internal-Token). Lo invoca el contenedor cron (local) o el puente
+        SQS (AWS) a las 08:00 America/Guayaquil, y el propio servicio al arrancar si la última revisión es anterior
+        a hoy.'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevisionDiariaSolicitud'
+      responses:
+        '202':
+          description: Aceptada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RevisionDiariaAceptada'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+      - internalToken: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access Token (no ID Token) de Amazon Cognito. Roles en `cognito:groups`, usuario en `sub`.
+    internalToken:
+      type: apiKey
+      in: header
+      name: X-Internal-Token
+      description: Secreto compartido para llamadas servicio a servicio en `/internal/v1/...`. NGINX no expone estas
+        rutas.
+  parameters:
+    Page:
+      name: page
+      in: query
+      description: Número de página (desde 1).
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    Size:
+      name: size
+      in: query
+      description: Elementos por página (1 a 100).
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+  responses:
+    BadRequest:
+      description: Petición mal formada o parámetros inválidos.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Petición inválida
+            status: 400
+            code: PETICION_INVALIDA
+    Unauthorized:
+      description: Falta el Access Token de Cognito o no es válido.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: No autenticado
+            status: 401
+            code: NO_AUTENTICADO
+    Forbidden:
+      description: El rol o el dueño del recurso no permiten la operación.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Acceso denegado
+            status: 403
+            code: ACCESO_DENEGADO
+    NotFound:
+      description: El recurso no existe o no es visible para el usuario.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: No encontrado
+            status: 404
+            code: NO_ENCONTRADO
+    Conflict:
+      description: Conflicto con el estado actual del recurso o con una regla de negocio.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Conflicto
+            status: 409
+            code: CONFLICTO
+    UnprocessableEntity:
+      description: Los datos son válidos en formato pero violan una regla de negocio.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Regla de negocio incumplida
+            status: 422
+            code: REGLA_INCUMPLIDA
+  schemas:
+    Problem:
+      type: object
+      description: Error según RFC 7807 (application/problem+json).
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          description: URI que identifica el tipo de problema.
+        title:
+          type: string
+          description: Resumen corto del problema.
+        status:
+          type: integer
+          description: Código HTTP.
+        detail:
+          type: string
+          description: Explicación específica de este caso.
+        instance:
+          type: string
+          description: Ruta de la petición que produjo el problema.
+        code:
+          type: string
+          description: Código de negocio estable, por ejemplo PERFIL_INCOMPLETO.
+        errores:
+          type: array
+          items:
+            type: object
+            properties:
+              campo:
+                type: string
+              mensaje:
+                type: string
+            required:
+            - campo
+            - mensaje
+          description: Detalle por campo en errores de validación.
+      required:
+      - type
+      - title
+      - status
+      - code
+    Pagina:
+      type: object
+      description: Metadatos de paginación. Cada respuesta paginada los combina con `items`.
+      properties:
+        page:
+          type: integer
+          minimum: 1
+        size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        total:
+          type: integer
+          minimum: 0
+          description: Total de elementos que cumplen el filtro.
+      required:
+      - page
+      - size
+      - total
+    TipoNotificacion:
+      type: string
+      enum:
+      - REGISTRO
+      - INSCRIPCION
+      - CARGA_DOCUMENTACION
+      - EVIDENCIA_APROBADA
+      - EVIDENCIA_RECHAZADA
+      - RECORDATORIO_VENCIMIENTO
+      - RIESGO_ALTO
+      - RESPUESTA_CONSULTA
+    EstadoEnvio:
+      type: string
+      enum:
+      - PENDING
+      - SENDING
+      - SENT
+      - FAILED
+    Notificacion:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        tipo:
+          $ref: '#/components/schemas/TipoNotificacion'
+        titulo:
+          type: string
+        mensaje:
+          type: string
+        inscripcionId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        leida:
+          type: boolean
+        creadaEn:
+          type: string
+          format: date-time
+        leidaEn:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      required:
+      - id
+      - tipo
+      - titulo
+      - mensaje
+      - leida
+      - creadaEn
+    ConteoNoLeidas:
+      type: object
+      properties:
+        noLeidas:
+          type: integer
+          minimum: 0
+      required:
+      - noLeidas
+    Correo:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        destinatarioId:
+          type: string
+          format: uuid
+        tipo:
+          $ref: '#/components/schemas/TipoNotificacion'
+        asunto:
+          type: string
+        inscripcionId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        estado:
+          $ref: '#/components/schemas/EstadoEnvio'
+        intentos:
+          type: integer
+          minimum: 0
+          maximum: 3
+        idMensajeProveedor:
+          type:
+          - string
+          - 'null'
+          description: ID del mensaje en SES o SMTP.
+        diasRestantes:
+          type:
+          - integer
+          - 'null'
+          description: 'Solo en recordatorios: días reales que faltaban al enviar.'
+        creadoEn:
+          type: string
+          format: date-time
+        enviadoEn:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      required:
+      - id
+      - destinatarioId
+      - tipo
+      - asunto
+      - estado
+      - intentos
+      - creadoEn
+    RevisionDiariaSolicitud:
+      type: object
+      properties:
+        fecha:
+          type: string
+          format: date
+          description: Día a revisar (America/Guayaquil). Por defecto, hoy.
+        origen:
+          type: string
+          enum:
+          - CRON
+          - SQS
+          - MANUAL
+          - ARRANQUE
+          default: CRON
+    RevisionDiariaAceptada:
+      type: object
+      description: Publica revision.diaria.solicitada.v1. Si ya corrió ese día, responde YA_EJECUTADA.
+      properties:
+        solicitudId:
+          type: string
+          format: uuid
+        estado:
+          type: string
+          enum:
+          - ACEPTADA
+          - YA_EJECUTADA
+      required:
+      - solicitudId
+      - estado
+    PaginaNotificacion:
+      allOf:
+      - $ref: '#/components/schemas/Pagina'
+      - type: object
+        properties:
+          items:
+            type: array
+            items:
+              $ref: '#/components/schemas/Notificacion'
+        required:
+        - items
+    PaginaCorreo:
+      allOf:
+      - $ref: '#/components/schemas/Pagina'
+      - type: object
+        properties:
+          items:
+            type: array
+            items:
+              $ref: '#/components/schemas/Correo'
+        required:
+        - items
