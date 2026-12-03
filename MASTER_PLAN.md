@@ -282,7 +282,7 @@ No digas que las pruebas pasan si no las ejecutaste. Actualiza PROJECT_STATUS.md
 
 | Riesgo | Acción |
 |---|---|
-| Microsoft multi-tenant en Cognito falla por validación del `issuer` | **Probar hoy.** Plan B: solo cuentas personales (`consumers`) o solo el tenant institucional |
+| Microsoft multi-tenant en Cognito falla por validación del `issuer` | **Confirmado el 02/12.** Se usa el tenant de cuentas personales (`9188040d-…`). Las cuentas `@uide.edu.ec` quedan como mejora (segundo proveedor con el tenant de la UIDE) |
 | Olvidar el destroy | Budgets + `demo-down.sh` verifica que no queden EC2, RDS, snapshots, IPs elásticas |
 | SES sandbox | Verificar correos de la demo hoy |
 | Primer despliegue falla | Despliegue mínimo el jueves 3 |

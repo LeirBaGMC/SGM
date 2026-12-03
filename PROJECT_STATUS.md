@@ -7,10 +7,11 @@
 
 | Módulo | Responsable | Rama | Estado | Notas |
 |---|---|---|---|---|
-| Cuentas AWS, Cognito, SES, Bedrock | Katty | — | ⏳ Pendiente | Probar Microsoft hoy (riesgo del `issuer`) |
+| Cuentas AWS, Cognito, SES, Bedrock | Katty | — | ✅ Terminado | Login probado con cuenta demo, Google y Microsoft personal. SES con 3 correos. Bedrock se activa al primer uso |
 | Plantillas, libs, contratos, Compose, NGINX | Claude | `feature/foundation` | ⏳ Pendiente | Contratos se congelan al final del jue 3 |
 | Shell frontend + componentes CRUD | Claude | `feature/foundation` | ⏳ Pendiente | |
-| Terraform permanent + demo mínimo | Codex | `feature/aws-terraform` | ⏳ Pendiente | |
+| Terraform permanent | Claude | — | ✅ Terminado | 37 recursos: Cognito (pool `us-east-1_ACGYzAbX9`, dominio `sgm-katty-2026`), SES, ECR, Budgets |
+| Terraform demo mínimo | Codex | `feature/aws-terraform` | ⏳ Pendiente | |
 | academic-service | Codex | `feature/academic` | ⏳ Pendiente | |
 | evidence-service | Codex | `feature/evidence` | ⏳ Pendiente | |
 | followup-service (pruebas TDD) | Claude | `feature/followup` | ⏳ Pendiente | |
@@ -30,6 +31,7 @@ Leyenda: ⏳ Pendiente · 🔨 En curso · ✅ Terminado · ❌ Bloqueado
 - (ninguna)
 
 ## Decisiones recientes
+- 2026-12-02: Microsoft solo con cuentas personales (tenant `9188040d-…`), porque `common` falla con Cognito. Cuentas demo con Gmail `+rol`.
 - 2026-12-02: Opción A (EC2 + Compose + servicios administrados). 7 microservicios. Tutor aprueba evidencias. Cognito con Microsoft + Google. Sin rama `develop`.
 - 2026-12-02: Repo `LeirBaGMC/SGM`. Cognito también en local (sin login de desarrollo). Reglas de riesgo y aprobación de la especificación anterior (login no cuenta como actividad). Plan v1.2 con correcciones de revisión: versión por entidad en eventos, garantías de RabbitMQ, Access Token, CloudFront explícito, indicadores y reportes definidos.
 - 2026-12-02: Permisos: el admin crea programas y parámetros; el coordinador gestiona convocatorias, cursos y asignaciones solo de sus programas.
