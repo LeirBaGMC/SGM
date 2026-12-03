@@ -8,7 +8,7 @@ cognito_domain_prefix = "sgm-katty-2026"
 # google_client_secret    = ""
 # microsoft_client_id     = ""
 # microsoft_client_secret = ""
-# microsoft_tenant        = "common"
+# microsoft_tenant        = "9188040d-6c67-4c5b-b112-36a304b66dad"  # cuentas personales de Microsoft
 
 # Cuentas nativas de la demo (correos reales que puedas abrir, uno por rol)
 # demo_users = {
