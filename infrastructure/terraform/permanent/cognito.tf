@@ -134,7 +134,7 @@ resource "aws_cognito_user_pool_client" "local" {
 
 # ---------- Cuentas de la demo (una por rol) ----------
 resource "aws_cognito_user" "demo" {
-  for_each     = var.demo_password == "" ? {} : var.demo_users
+  for_each     = nonsensitive(var.demo_password == "") ? {} : var.demo_users
   user_pool_id = aws_cognito_user_pool.sgm.id
   username     = each.value
   password     = var.demo_password
