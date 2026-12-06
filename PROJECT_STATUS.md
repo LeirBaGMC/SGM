@@ -12,7 +12,7 @@
 | Shell frontend + componentes CRUD | Claude | `feature/foundation` | ⏳ Pendiente | |
 | Terraform permanent | Claude | — | ✅ Terminado | 37 recursos: Cognito (pool `us-east-1_ACGYzAbX9`, dominio `sgm-katty-2026`), SES, ECR, Budgets |
 | Terraform demo mínimo | Codex | `feature/aws-terraform` | ⏳ Pendiente | |
-| academic-service | Codex | `feature/academic` | ⏳ Pendiente | |
+| academic-service | Codex | `feature/academic` | 🔨 En validación | 49 operaciones de dominio, DTOs, permisos, Cognito, modelos/migración, semilla y outbox. Tipos/build y 23 pruebas ejecutadas en verde (incluye PostgreSQL real). Probar según services/academic-service/README.md. Pendientes: Compose e informe CI del PR; Cognito real no probado. |
 | evidence-service | Codex | `feature/evidence` | ⏳ Pendiente | |
 | followup-service (pruebas TDD) | Claude | `feature/followup` | ⏳ Pendiente | |
 | followup-service (implementación) | Codex | `feature/followup` | ⏳ Pendiente | |
@@ -28,7 +28,7 @@ Leyenda: ⏳ Pendiente · 🔨 En curso · ✅ Terminado · ❌ Bloqueado
 - (ninguno)
 
 ## Solicitudes a la directora
-- (ninguna)
+- academic-service: actualización del lockfile raíz para el SDK de Cognito autorizada por el usuario el 2026-12-06, limitada a esa dependencia y sus subdependencias. Se documentará en el PR.
 
 ## Decisiones recientes
 - 2026-12-02: Microsoft solo con cuentas personales (tenant `9188040d-…`), porque `common` falla con Cognito. Cuentas demo con Gmail `+rol`.

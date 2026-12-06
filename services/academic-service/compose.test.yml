@@ -1,0 +1,41 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: academic_test
+      POSTGRES_PASSWORD: academic_test_only
+      POSTGRES_DB: academic_test
+    ports:
+      - "127.0.0.1:55432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U academic_test -d academic_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  rabbitmq:
+    image: rabbitmq:3.13-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: academic_test
+      RABBITMQ_DEFAULT_PASS: academic_test_only
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  academic-service:
+    profiles: [smoke]
+    build:
+      context: ../..
+      dockerfile: services/academic-service/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://academic_test:academic_test_only@postgres:5432/academic_test
+      RABBITMQ_URL: amqp://academic_test:academic_test_only@rabbitmq:5672
+      COGNITO_USER_POOL_ID: us-east-1_example
+      COGNITO_CLIENT_IDS: example
+      INTERNAL_TOKEN: academic-test-internal-only
+      LOG_LEVEL: warn
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy

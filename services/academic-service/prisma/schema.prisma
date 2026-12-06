@@ -1,6 +1,7 @@
 // Esquema de academic-service. Cada servicio usa SOLO su propia base de datos (DATABASE_URL).
 generator client {
   provider      = "prisma-client-js"
+  output        = "../generated/client"
   binaryTargets = ["native", "linux-musl-openssl-3.0.x", "debian-openssl-3.0.x"]
 }
 
@@ -32,3 +33,190 @@ model ProcessedEvent {
 }
 
 // ---------- Modelos del dominio (debajo de esta línea) ----------
+
+model Usuario {
+  id              String                @id @db.Uuid
+  username        String                @unique
+  email           String
+  nombres         String
+  apellidos       String
+  telefono        String?
+  roles           String[]
+  activo          Boolean               @default(true)
+  perfilCompleto  Boolean               @default(false)
+  creadoEn        DateTime              @default(now()) @db.Timestamptz(6)
+  version         Int                   @default(1)
+  perfil          PerfilPostulante?
+  consentimientos Consentimiento[]
+  coordinaciones  CoordinadorPrograma[]
+  postulaciones   Postulacion[]
+}
+
+model PerfilPostulante {
+  usuarioId            String    @id @db.Uuid
+  usuario              Usuario   @relation(fields: [usuarioId], references: [id])
+  tipoIdentificacion   String
+  numeroIdentificacion String    @unique
+  fechaNacimiento      DateTime? @db.Date
+  tituloTercerNivel    String?
+  institucionTitulo    String?
+  aniosExperiencia     Int?
+  ciudad               String?
+  telefono             String?
+}
+
+model Consentimiento {
+  id         String    @id @default(uuid()) @db.Uuid
+  usuarioId  String    @db.Uuid
+  usuario    Usuario   @relation(fields: [usuarioId], references: [id])
+  version    String
+  aceptadoEn DateTime  @default(now()) @db.Timestamptz(6)
+  revocadoEn DateTime? @db.Timestamptz(6)
+  ip         String
+
+  @@index([usuarioId, aceptadoEn])
+}
+
+model Programa {
+  id            String                @id @default(uuid()) @db.Uuid
+  nombre        String                @unique
+  descripcion   String?
+  activo        Boolean               @default(true)
+  creadoEn      DateTime              @default(now()) @db.Timestamptz(6)
+  coordinadores CoordinadorPrograma[]
+  convocatorias Convocatoria[]
+  postulaciones Postulacion[]
+}
+
+model CoordinadorPrograma {
+  programaId String   @db.Uuid
+  usuarioId  String   @db.Uuid
+  programa   Programa @relation(fields: [programaId], references: [id])
+  usuario    Usuario  @relation(fields: [usuarioId], references: [id])
+
+  @@id([programaId, usuarioId])
+}
+
+model Convocatoria {
+  id           String   @id @default(uuid()) @db.Uuid
+  programaId   String   @db.Uuid
+  programa     Programa @relation(fields: [programaId], references: [id])
+  nombre       String
+  fechaInicio  DateTime @db.Timestamptz(6)
+  fechaCierre  DateTime @db.Timestamptz(6)
+  cupos        Int
+  avanceMinimo Float    @default(70)
+  estado       String   @default("BORRADOR")
+  bloqueada    Boolean  @default(false)
+  version      Int      @default(1)
+  cursos       Curso[]
+}
+
+model Curso {
+  id             String        @id @default(uuid()) @db.Uuid
+  convocatoriaId String        @db.Uuid
+  convocatoria   Convocatoria  @relation(fields: [convocatoriaId], references: [id])
+  nombre         String
+  descripcion    String?
+  fechaInicio    DateTime      @db.Timestamptz(6)
+  fechaLimite    DateTime      @db.Timestamptz(6)
+  estado         String        @default("BORRADOR")
+  version        Int           @default(1)
+  actividades    Actividad[]
+  asignaciones   Asignacion[]
+  inscripciones  Inscripcion[]
+}
+
+model Actividad {
+  id          String   @id @default(uuid()) @db.Uuid
+  cursoId     String   @db.Uuid
+  curso       Curso    @relation(fields: [cursoId], references: [id])
+  tipo        String
+  nombre      String
+  descripcion String?
+  obligatoria Boolean  @default(true)
+  ponderacion Float
+  fechaLimite DateTime @db.Timestamptz(6)
+  orden       Int      @default(1)
+  version     Int      @default(1)
+  eliminada   Boolean  @default(false)
+}
+
+model Parametro {
+  clave         String   @id
+  valor         String
+  tipoDato      String
+  descripcion   String?
+  actualizadoEn DateTime @updatedAt @db.Timestamptz(6)
+}
+
+model Postulacion {
+  id           String      @id @default(uuid()) @db.Uuid
+  postulanteId String      @db.Uuid
+  postulante   Usuario     @relation(fields: [postulanteId], references: [id])
+  programaId   String      @db.Uuid
+  programa     Programa    @relation(fields: [programaId], references: [id])
+  creadaEn     DateTime    @default(now()) @db.Timestamptz(6)
+  asignacion   Asignacion?
+
+  @@unique([postulanteId, programaId])
+}
+
+model Asignacion {
+  id            String       @id @default(uuid()) @db.Uuid
+  postulacionId String       @unique @db.Uuid
+  postulacion   Postulacion  @relation(fields: [postulacionId], references: [id])
+  postulanteId  String       @db.Uuid
+  cursoId       String       @db.Uuid
+  curso         Curso        @relation(fields: [cursoId], references: [id])
+  tutorId       String       @db.Uuid
+  asignadoPor   String       @db.Uuid
+  asignadoEn    DateTime     @default(now()) @db.Timestamptz(6)
+  inscripcion   Inscripcion?
+}
+
+model Inscripcion {
+  id                  String     @id @default(uuid()) @db.Uuid
+  asignacionId        String     @unique @db.Uuid
+  asignacion          Asignacion @relation(fields: [asignacionId], references: [id])
+  postulanteId        String     @db.Uuid
+  cursoId             String     @db.Uuid
+  curso               Curso      @relation(fields: [cursoId], references: [id])
+  convocatoriaId      String     @db.Uuid
+  programaId          String     @db.Uuid
+  tutorId             String     @db.Uuid
+  estado              String     @default("ACTIVA")
+  inscritoPor         String     @db.Uuid
+  motivoInscripcion   String?
+  fechaInscripcion    DateTime   @default(now()) @db.Timestamptz(6)
+  fechaLimiteEfectiva DateTime   @db.Timestamptz(6)
+  version             Int        @default(1)
+  prorrogas           Prorroga[]
+
+  @@index([convocatoriaId, estado])
+  @@index([postulanteId])
+  @@index([tutorId])
+  @@index([programaId])
+}
+
+model Prorroga {
+  id                  String      @id @default(uuid()) @db.Uuid
+  inscripcionId       String      @db.Uuid
+  inscripcion         Inscripcion @relation(fields: [inscripcionId], references: [id])
+  fechaLimiteAnterior DateTime    @db.Timestamptz(6)
+  fechaLimiteNueva    DateTime    @db.Timestamptz(6)
+  motivo              String
+  otorgadaPor         String      @db.Uuid
+  otorgadaEn          DateTime    @default(now()) @db.Timestamptz(6)
+  vigente             Boolean     @default(true)
+}
+
+model CambioTutor {
+  id              String   @id @default(uuid()) @db.Uuid
+  inscripcionId   String   @db.Uuid
+  tutorAnteriorId String   @db.Uuid
+  tutorId         String   @db.Uuid
+  motivo          String
+  actorId         String   @db.Uuid
+  creadoEn        DateTime @default(now()) @db.Timestamptz(6)
+}
