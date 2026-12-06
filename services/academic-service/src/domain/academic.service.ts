@@ -194,6 +194,14 @@ export class AcademicService {
             roles: user.roles,
           },
         });
+        // Todos los roles: da a los demás servicios el contacto (p. ej. el correo del tutor).
+        await this.emit(tx, user, "usuario.registrado.v1", created, {
+          usuarioId: created.id,
+          email: created.email,
+          nombres: created.nombres,
+          apellidos: created.apellidos,
+          roles: created.roles,
+        });
         if (user.roles.includes("postulante"))
           await this.emit(tx, user, "postulante.registrado.v1", created, {
             postulanteId: created.id,

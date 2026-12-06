@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "usuario.registrado.v1.schema.json",
+  "title": "usuario.registrado.v1",
+  "description": "Primer ingreso de cualquier usuario (todos los roles). Da a los servicios el correo y el nombre de contacto sin llamadas síncronas a academic.",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "usuario.registrado.v1"
+    },
+    "producer": {
+      "const": "academic-service"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "usuarioId",
+        "email",
+        "nombres",
+        "apellidos",
+        "roles"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "usuarioId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "email": {
+          "type": "string",
+          "format": "email"
+        },
+        "nombres": {
+          "type": "string"
+        },
+        "apellidos": {
+          "type": "string"
+        },
+        "roles": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "admin",
+              "coordinador",
+              "tutor",
+              "postulante"
+            ]
+          }
+        }
+      }
+    }
+  }
+}
