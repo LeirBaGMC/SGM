@@ -344,4 +344,44 @@ suite("Flujo HTTP con PostgreSQL real y outbox transaccional", () => {
       .expect(200);
     expect(r.body.tutorId).toBeNull();
   });
+  it("impide que el admin se degrade o desactive y mantiene Cognito y la base iguales", async () => {
+    const identity = app.get(IdentityProvider);
+    await call("admin", "put", `/usuarios/${ids.admin}/roles`, {
+      roles: ["coordinador"],
+    }).expect(409);
+    await call("admin", "patch", `/usuarios/${ids.admin}`, {
+      activo: false,
+    }).expect(403);
+    const admin = await db.usuario.findUniqueOrThrow({ where: { id: ids.admin } });
+    expect(admin.roles).toContain("admin");
+    expect(admin.activo).toBe(true);
+
+    const before = await db.usuario.findUniqueOrThrow({ where: { id: ids.otro } });
+    const rolesFail = jest
+      .spyOn(identity, "replaceRoles")
+      .mockRejectedValueOnce(new Error("Fallo simulado de Cognito"));
+    const enabledFail = jest
+      .spyOn(identity, "setEnabled")
+      .mockRejectedValueOnce(new Error("Fallo simulado de Cognito"));
+    try {
+      await call("admin", "put", `/usuarios/${ids.otro}/roles`, {
+        roles: ["postulante", "tutor"],
+      }).expect(500);
+      await call("admin", "patch", `/usuarios/${ids.otro}`, {
+        activo: false,
+      }).expect(500);
+      const after = await db.usuario.findUniqueOrThrow({ where: { id: ids.otro } });
+      expect(after.roles).toEqual(before.roles);
+      expect(after.activo).toBe(before.activo);
+      expect(after.version).toBe(before.version);
+    } finally {
+      rolesFail.mockRestore();
+      enabledFail.mockRestore();
+    }
+
+    const ok = await call("admin", "put", `/usuarios/${ids.otro}/roles`, {
+      roles: ["postulante", "tutor"],
+    }).expect(200);
+    expect(ok.body.roles).toEqual(["postulante", "tutor"]);
+  });
 });

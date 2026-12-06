@@ -363,26 +363,39 @@ export class AcademicService {
     id: string,
     body: D.ActualizarUsuarioDto,
   ) {
-    await this.admin(user);
-    const target = found(await this.db.usuario.findUnique({ where: { id } }));
-    await this.identity.setEnabled(target.username, body.activo);
-    return publicUser(
-      await this.db.usuario.update({
+    // Cognito se llama al final de la transacción: si falla, la base se revierte.
+    // Las llamadas son idempotentes, así que un reintento por P2034 es seguro.
+    return this.transaction(async (tx) => {
+      await this.admin(user, tx);
+      // Quien actúa es un admin activo; basta con impedir que se desactive a sí mismo
+      // para que siempre quede al menos un administrador.
+      if (id === user.sub && !body.activo)
+        throw new ForbiddenException("No puedes desactivar tu propia cuenta.");
+      const target = found(await tx.usuario.findUnique({ where: { id } }));
+      const updated = await tx.usuario.update({
         where: { id },
         data: { activo: body.activo, version: { increment: 1 } },
-      }),
-    );
+      });
+      await this.identity.setEnabled(target.username, body.activo);
+      return publicUser(updated);
+    });
   }
   async asignarRoles(user: AuthUser, id: string, body: D.AsignarRolesDto) {
-    await this.admin(user);
-    const target = found(await this.db.usuario.findUnique({ where: { id } }));
-    await this.identity.replaceRoles(target.username, body.roles);
-    return publicUser(
-      await this.db.usuario.update({
+    return this.transaction(async (tx) => {
+      await this.admin(user, tx);
+      if (id === user.sub && !body.roles.includes("admin"))
+        conflict(
+          "AUTO_DEGRADACION",
+          "No puedes quitarte tu propio rol de administrador.",
+        );
+      const target = found(await tx.usuario.findUnique({ where: { id } }));
+      const updated = await tx.usuario.update({
         where: { id },
         data: { roles: body.roles, version: { increment: 1 } },
-      }),
-    );
+      });
+      await this.identity.replaceRoles(target.username, body.roles);
+      return publicUser(updated);
+    });
   }
   async listarTutores(user: AuthUser, q: D.ListarTutoresQuery) {
     await this.active(user);
