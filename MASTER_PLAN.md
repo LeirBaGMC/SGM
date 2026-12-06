@@ -161,7 +161,7 @@ Usuario ──HTTPS──► CloudFront (xxxx.cloudfront.net)
 
 | Productor | Evento |
 |---|---|
-| academic | `postulante.registrado.v1`, `inscripcion.creada.v1`, `inscripcion.cancelada.v1`, `tutor.asignado.v1`, `tutor.reasignado.v1`, `convocatoria.publicada.v1`, `curso.actualizado.v1`, `actividad.actualizada.v1`, `plazo.prorrogado.v1`, `programa.coordinadores.actualizados.v1` |
+| academic | `usuario.registrado.v1`, `postulante.registrado.v1`, `inscripcion.creada.v1`, `inscripcion.cancelada.v1`, `tutor.asignado.v1`, `tutor.reasignado.v1`, `convocatoria.publicada.v1`, `curso.actualizado.v1`, `actividad.actualizada.v1`, `plazo.prorrogado.v1`, `programa.coordinadores.actualizados.v1` |
 | evidence | `documento.cargado.v1`, `evidencia.cargada.v1`, `evidencia.aprobada.v1`, `evidencia.rechazada.v1` |
 | followup | `seguimiento.registrado.v1`, `seguimiento.respondido.v1`, `caso.actualizado.v1`, `avance.actualizado.v1`, `riesgo.cambiado.v1` |
 | notifications | `revision.diaria.solicitada.v1`, `correo.enviado.v1`, `correo.fallido.v1` |

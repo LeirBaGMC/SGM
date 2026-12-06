@@ -1,0 +1,19 @@
+{
+  "eventId": "5d3e9f20-7b4c-4e6d-8f80-2b3c4d5e6f70",
+  "eventType": "usuario.registrado.v1",
+  "occurredAt": "2026-12-06T15:00:00Z",
+  "producer": "academic-service",
+  "correlationId": "9c0d1e2f-3a4b-4c5d-9e6f-7a8b9c0d1e2f",
+  "actorId": "6b7c8d9e-0f1a-4b2c-9d3e-4f5a6b7c8d9e",
+  "actorRoles": ["tutor"],
+  "aggregateId": "6b7c8d9e-0f1a-4b2c-9d3e-4f5a6b7c8d9e",
+  "aggregateVersion": 1,
+  "schemaVersion": 1,
+  "data": {
+    "usuarioId": "6b7c8d9e-0f1a-4b2c-9d3e-4f5a6b7c8d9e",
+    "email": "tutor@example.test",
+    "nombres": "Ana",
+    "apellidos": "Pérez",
+    "roles": ["tutor"]
+  }
+}

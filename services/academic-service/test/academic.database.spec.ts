@@ -108,6 +108,34 @@ suite("Flujo HTTP con PostgreSQL real y outbox transaccional", () => {
     await app?.close();
   });
 
+  it("publica usuario.registrado.v1 una sola vez para cada usuario, de cualquier rol", async () => {
+    // Un segundo /me no debe publicar otro evento.
+    await call("tutor", "get", "/me").expect(200);
+    const own = (
+      await db.outboxEvent.findMany({
+        where: { eventType: "usuario.registrado.v1" },
+      })
+    )
+      .map(
+        (e) =>
+          e.payload as {
+            aggregateId: string;
+            aggregateVersion: number;
+            data: { usuarioId: string; email: string; roles: string[] };
+          },
+      )
+      .filter((p) => (Object.values(ids) as string[]).includes(p.aggregateId));
+    expect(own.map((p) => p.aggregateId).sort()).toEqual(
+      Object.values(ids).sort(),
+    );
+    const tutor = own.find((p) => p.aggregateId === ids.tutor)!;
+    expect(tutor.aggregateVersion).toBe(1);
+    expect(tutor.data).toMatchObject({
+      usuarioId: ids.tutor,
+      email: "demo@example.test",
+      roles: ["tutor"],
+    });
+  });
   it("crea el catálogo, impide gestionar programas ajenos y exige ponderaciones", async () => {
     programaId = (
       await call("admin", "post", "/programas", {
