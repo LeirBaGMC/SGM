@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+dnf install -y docker python3
+systemctl enable --now docker amazon-ssm-agent
+install -d -m 0755 /usr/local/lib/docker/cli-plugins
+curl -fsSL --retry 5 'https://github.com/docker/compose/releases/download/${compose_version}/docker-compose-linux-x86_64' -o /usr/local/lib/docker/cli-plugins/docker-compose
+curl -fsSL --retry 5 'https://github.com/docker/compose/releases/download/${compose_version}/docker-compose-linux-x86_64.sha256' -o /tmp/docker-compose.sha256
+(cd /usr/local/lib/docker/cli-plugins && echo "$(cut -d ' ' -f 1 /tmp/docker-compose.sha256)  docker-compose" | sha256sum --check)
+chmod 0755 /usr/local/lib/docker/cli-plugins/docker-compose
+install -d -m 0700 /opt/sgm
+cat > /usr/local/sbin/sgm-refresh-secrets <<'SCRIPT'
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+aws secretsmanager get-secret-value --region '${region}' --secret-id '${secret_arn}' --query SecretString --output text |
+  python3 -c 'import json,sys; d=json.load(sys.stdin); print("\n".join(k+"="+d[k] for k in ("ORIGIN_VERIFY_SECRET","INTERNAL_TOKEN")))' > /opt/sgm/runtime.env.tmp
+mv /opt/sgm/runtime.env.tmp /opt/sgm/runtime.env
+SCRIPT
+chmod 0700 /usr/local/sbin/sgm-refresh-secrets
+for attempt in $(seq 1 12); do
+  /usr/local/sbin/sgm-refresh-secrets && break
+  sleep 5
+done
+test -s /opt/sgm/runtime.env
+cat > /opt/sgm/deployment.env <<'CONFIG'
+AWS_REGION=${region}
+AWSLOGS_GROUP=${log_group}
+CONFIG
+chmod 0600 /opt/sgm/deployment.env
+docker compose version
+# El despliegue por SSM debe aportar compose y cargar runtime.env en NGINX y APIs.

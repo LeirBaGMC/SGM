@@ -1,0 +1,17 @@
+output "frontend_url" { value = "https://${aws_cloudfront_distribution.demo.domain_name}" }
+output "api_url" { value = "https://${aws_cloudfront_distribution.demo.domain_name}/api/v1" }
+output "cloudfront_distribution_id" { value = aws_cloudfront_distribution.demo.id }
+output "instance_id" { value = aws_instance.app.id }
+output "rds_identifier" { value = aws_db_instance.demo.identifier }
+output "rds_endpoint" { value = aws_db_instance.demo.address }
+output "rds_secret_arn" { value = aws_db_instance.demo.master_user_secret[0].secret_arn }
+output "runtime_secret_arn" { value = aws_secretsmanager_secret.runtime.arn }
+output "frontend_bucket" { value = aws_s3_bucket.demo["frontend"].id }
+output "evidencias_bucket" { value = aws_s3_bucket.demo["evidencias"].id }
+output "daily_review_queue_url" { value = aws_sqs_queue.daily.url }
+output "cognito_client_id" { value = aws_cognito_user_pool_client.demo.id }
+output "cognito_user_pool_id" { value = local.pool_id }
+output "cognito_domain_url" { value = data.terraform_remote_state.permanent.outputs.cognito_domain_url }
+output "ecr_registry" { value = data.terraform_remote_state.permanent.outputs.ecr_registry }
+output "cleanup_name" { value = var.name }
+output "cleanup_region" { value = var.region }
