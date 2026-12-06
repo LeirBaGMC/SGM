@@ -143,8 +143,7 @@ export class EvidenceService {
     if (
       u.roles.includes("admin") ||
       (u.roles.includes("postulante") &&
-        i.postulanteId === u.sub &&
-        i.estado === "ACTIVA") ||
+        i.postulanteId === u.sub) ||
       (await this.coordinator(u, i.programaId))
     )
       return;
@@ -152,7 +151,7 @@ export class EvidenceService {
       u.roles.includes("tutor") &&
       i.estado === "ACTIVA" &&
       (sensitive
-        ? await this.academic.confirm(i.id, u, i.postulanteId)
+        ? await this.academic.confirm(i.id, u.sub, i.postulanteId)
         : i.tutorId === u.sub)
     )
       return;
@@ -175,7 +174,7 @@ export class EvidenceService {
         if (!sensitive && i.tutorId === u.sub) return;
         if (sensitive) {
           try {
-            if (await this.academic.confirm(i.id, u, owner)) return;
+            if (await this.academic.confirm(i.id, u.sub, owner)) return;
           } catch {
             unverifiable = true;
           }
@@ -381,7 +380,9 @@ export class EvidenceService {
   ) {
     const row =
       (await this.db.evidencia.findUnique({ where: { id } })) ?? missing();
-    if (!(await this.academic.confirm(row.inscripcionId, u, row.postulanteId)))
+    if (
+      !(await this.academic.confirm(row.inscripcionId, u.sub, row.postulanteId))
+    )
       denied();
     const observacion = observation?.trim() || null;
     if (!approved && !observacion)
