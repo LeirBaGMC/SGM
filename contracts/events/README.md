@@ -13,6 +13,7 @@ Exchange `cursos.events` (topic). Routing key = `eventType`. Esquemas en `contra
 | `curso.actualizado.v1` | academic-service | `cursoId` |
 | `actividad.actualizada.v1` | academic-service | `actividadId` |
 | `plazo.prorrogado.v1` | academic-service | `inscripcionId` |
+| `programa.coordinadores.actualizados.v1` | academic-service | `programaId` |
 | `documento.cargado.v1` | evidence-service | `documentoId` |
 | `evidencia.cargada.v1` | evidence-service | `evidenciaId` |
 | `evidencia.aprobada.v1` | evidence-service | `evidenciaId` |
@@ -33,11 +34,13 @@ Exchange `cursos.events` (topic). Routing key = `eventType`. Esquemas en `contra
 | Servicio | Escucha |
 |---|---|
 | academic-service | — |
-| evidence-service | `tutor.*`, `inscripcion.*` |
-| followup-service | `inscripcion.*`, `tutor.*`, `actividad.actualizada.v1`, `curso.actualizado.v1`, `plazo.prorrogado.v1`, `evidencia.*`, `revision.diaria.solicitada.v1` |
+| evidence-service | `tutor.*`, `inscripcion.*`, `actividad.actualizada.v1`, `programa.coordinadores.actualizados.v1` |
+| followup-service | `inscripcion.*`, `tutor.*`, `actividad.actualizada.v1`, `curso.actualizado.v1`, `plazo.prorrogado.v1`, `evidencia.*`, `revision.diaria.solicitada.v1`, `programa.coordinadores.actualizados.v1` |
 | notifications-service | `postulante.registrado.v1`, `inscripcion.creada.v1`, `documento.cargado.v1`, `evidencia.cargada.v1`, `evidencia.aprobada.v1`, `evidencia.rechazada.v1`, `riesgo.cambiado.v1`, `revision.diaria.solicitada.v1`, `inscripcion.*`, `tutor.*`, `actividad.actualizada.v1`, `plazo.prorrogado.v1`, `avance.actualizado.v1`, `faq.aprobada.v1` |
 | audit-service | `#` |
-| reports-service | `postulante.registrado.v1`, `inscripcion.*`, `tutor.*`, `curso.actualizado.v1`, `convocatoria.publicada.v1`, `actividad.actualizada.v1`, `evidencia.*`, `seguimiento.*`, `caso.actualizado.v1`, `avance.actualizado.v1`, `riesgo.cambiado.v1` |
+| reports-service | `postulante.registrado.v1`, `inscripcion.*`, `tutor.*`, `curso.actualizado.v1`, `convocatoria.publicada.v1`, `actividad.actualizada.v1`, `evidencia.*`, `seguimiento.*`, `caso.actualizado.v1`, `avance.actualizado.v1`, `riesgo.cambiado.v1`, `programa.coordinadores.actualizados.v1` |
 | chatbot-service | `convocatoria.publicada.v1`, `curso.actualizado.v1`, `actividad.actualizada.v1` |
+
+`programa.coordinadores.actualizados.v1` lleva la lista **completa** de coordinadores del programa: la proyección reemplaza la lista anterior, no la combina. Agregado el 2026-12-06 para que los servicios apliquen el permiso "coordinador: solo sus programas" sin llamadas síncronas a academic.
 
 Reglas: `aggregateVersion` sube en 1 por cada cambio de la entidad (MASTER_PLAN §6). Un cambio de contrato crea `.v2`; `.v1` se mantiene hasta que nadie lo consuma.

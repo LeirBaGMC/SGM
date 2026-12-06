@@ -507,6 +507,18 @@ export class AcademicService {
           usuarioId,
         })),
       });
+      const programa = await tx.programa.update({
+        where: { id },
+        data: { version: { increment: 1 } },
+      });
+      // Lista completa: los consumidores reemplazan su proyección, no la combinan.
+      await this.emit(
+        tx,
+        user,
+        "programa.coordinadores.actualizados.v1",
+        programa,
+        { programaId: id, coordinadorIds: body.coordinadorIds },
+      );
       return programView(
         found(
           await tx.programa.findUnique({
