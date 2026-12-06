@@ -89,11 +89,11 @@ const url = process.env.TEST_DATABASE_URL;
         S3_SECRET_KEY: "evidence_test_only",
         STORAGE_PROVIDER: "minio",
       });
-      execFileSync(process.execPath, [
-        "../../node_modules/prisma/build/index.js",
-        "migrate",
-        "deploy",
-      ], {env: process.env});
+      execFileSync(
+        process.execPath,
+        ["../../node_modules/prisma/build/index.js", "migrate", "deploy"],
+        { env: process.env },
+      );
       s3 = new S3Client({
         region: "us-east-1",
         endpoint: process.env.S3_ENDPOINT,
@@ -108,7 +108,7 @@ const url = process.env.TEST_DATABASE_URL;
         if (
           academicDown ||
           req.headers["x-internal-token"] !== "evidence-test-only" ||
-          !req.headers.authorization
+          req.headers.authorization !== undefined
         ) {
           res.writeHead(503).end();
           return;
@@ -256,6 +256,38 @@ const url = process.env.TEST_DATABASE_URL;
         version: 2,
         estado: "EN_REVISION",
       });
+    });
+    it("permite leer evidencias propias tras cancelar la inscripción", async () => {
+      expect(
+        await consume(
+          event("inscripcion.cancelada.v1", id, 3, {
+            inscripcionId: id,
+            postulanteId: users.owner,
+            motivo: "Fin de prueba",
+          }),
+        ),
+      ).toBe("ack");
+      const api = request(app.getHttpServer());
+      const auth = "Bearer " + tokens.owner;
+      const list = await api
+        .get("/inscripciones/" + id + "/evidencias")
+        .set("Authorization", auth)
+        .expect(200);
+      expect(list.body.items).toEqual([
+        expect.objectContaining({ version: 2 }),
+      ]);
+      await api
+        .get("/evidencias/" + evidenceId)
+        .set("Authorization", auth)
+        .expect(200);
+      const download = await api
+        .get("/evidencias/" + evidenceId + "/descarga")
+        .set("Authorization", auth)
+        .expect(200);
+      expect((await fetch(download.body.url)).status).toBe(200);
+      expect((await upload().expect(409)).body.code).toBe(
+        "INSCRIPCION_INACTIVA",
+      );
     });
     it("revierte el guardado y elimina el archivo al fallar el outbox", async () => {
       const keys = async () =>

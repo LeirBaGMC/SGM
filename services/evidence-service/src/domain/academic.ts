@@ -1,14 +1,13 @@
 import { Injectable } from "@nestjs/common";
-import { AuthUser } from "@sgm/auth";
 import { fail } from "./storage";
 const Breaker = require("opossum") as new (
-  fn: (id: string, token: string) => Promise<unknown>,
+  fn: (id: string) => Promise<unknown>,
   options: object,
-) => { fire(id: string, token: string): Promise<unknown> };
+) => { fire(id: string): Promise<unknown> };
 @Injectable()
 export class AcademicClient {
   private readonly breaker = new Breaker(
-    async (id, token) => {
+    async (id) => {
       const secret = process.env.INTERNAL_TOKEN;
       if (!secret || !process.env.ACADEMIC_URL)
         throw new Error("Academic sin configurar");
@@ -22,7 +21,6 @@ export class AcademicClient {
           redirect: "error",
           headers: {
             "X-Internal-Token": secret,
-            Authorization: "Bearer " + token,
           },
         },
       );
@@ -49,9 +47,9 @@ export class AcademicClient {
       resetTimeout: 10000,
     },
   );
-  async confirm(id: string, user: AuthUser, owner: string) {
+  async confirm(id: string, tutorId: string, owner: string) {
     const result = await this.breaker
-      .fire(id, user.accessToken)
+      .fire(id)
       .catch(() =>
         fail(
           403,
@@ -65,7 +63,7 @@ export class AcademicClient {
       estadoInscripcion: string;
     };
     return (
-      data.tutorId === user.sub &&
+      data.tutorId === tutorId &&
       data.postulanteId === owner &&
       data.estadoInscripcion === "ACTIVA"
     );
