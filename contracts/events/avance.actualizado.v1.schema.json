@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "avance.actualizado.v1.schema.json",
+  "title": "avance.actualizado.v1",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "avance.actualizado.v1"
+    },
+    "producer": {
+      "const": "followup-service"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "inscripcionId",
+        "postulanteId",
+        "avance",
+        "avanceEsperado",
+        "brecha",
+        "diasRestantes",
+        "actividadesPendientes",
+        "estadoProceso",
+        "aprobado"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "inscripcionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "postulanteId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "avance": {
+          "type": "number"
+        },
+        "avanceEsperado": {
+          "type": "number"
+        },
+        "brecha": {
+          "type": "number"
+        },
+        "diasRestantes": {
+          "type": "integer"
+        },
+        "actividadesPendientes": {
+          "type": "integer"
+        },
+        "estadoProceso": {
+          "type": "string",
+          "enum": [
+            "POR_INICIAR",
+            "EN_CURSO",
+            "COMPLETADO",
+            "SIN_ACTIVIDADES",
+            "VENCIDO"
+          ]
+        },
+        "aprobado": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

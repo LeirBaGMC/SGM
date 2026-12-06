@@ -20,3 +20,22 @@ Plataforma web para gestionar, monitorear y dar seguimiento a los cursos prepara
 | `scripts/` | Automatización (demo-up, demo-down, seed) |
 | `tests/` | Pruebas E2E y de rendimiento |
 | `docs/` | Arquitectura, ADR, reglas, matriz de skills |
+
+## Trabajar en local
+
+Requisitos: Docker Desktop, Node 22 y Python 3.12 (solo para correr pruebas fuera de Docker).
+
+```bash
+cp .env.example .env                         # cambia las contraseñas
+docker compose up -d                          # PostgreSQL, RabbitMQ, MinIO, Mailpit
+docker compose --profile apps up -d --build   # + los 7 servicios y NGINX en http://localhost:8080
+```
+
+| Herramienta | Dirección |
+|---|---|
+| API Gateway | http://localhost:8080/api/v1/<servicio>/... |
+| RabbitMQ | http://localhost:15672 |
+| MinIO | http://localhost:9001 |
+| Mailpit (correos) | http://localhost:8025 |
+
+Pruebas: `npm ci && npm run build:packages && npm test -w @sgm/<servicio>` (NestJS) o `pip install -e "packages/py-common[test]" -r services/<servicio>/requirements-dev.txt && cd services/<servicio> && pytest` (FastAPI).

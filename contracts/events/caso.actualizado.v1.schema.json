@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "caso.actualizado.v1.schema.json",
+  "title": "caso.actualizado.v1",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "caso.actualizado.v1"
+    },
+    "producer": {
+      "const": "followup-service"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "casoId",
+        "numeroCaso",
+        "inscripcionId",
+        "postulanteId",
+        "estadoAnterior",
+        "estado"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "casoId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "numeroCaso": {
+          "type": "string"
+        },
+        "inscripcionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "postulanteId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "estadoAnterior": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "estado": {
+          "type": "string",
+          "enum": [
+            "ABIERTO",
+            "EN_SEGUIMIENTO",
+            "CON_COMPROMISO",
+            "CERRADO_RESUELTO",
+            "CERRADO_SIN_RESPUESTA"
+          ]
+        }
+      }
+    }
+  }
+}

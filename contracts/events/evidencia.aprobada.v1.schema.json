@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "evidencia.aprobada.v1.schema.json",
+  "title": "evidencia.aprobada.v1",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "evidencia.aprobada.v1"
+    },
+    "producer": {
+      "const": "evidence-service"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "evidenciaId",
+        "inscripcionId",
+        "postulanteId",
+        "actividadId",
+        "version",
+        "revisadoPor",
+        "fechaRevision",
+        "observacion"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "evidenciaId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "inscripcionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "postulanteId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "actividadId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "revisadoPor": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "fechaRevision": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "observacion": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}

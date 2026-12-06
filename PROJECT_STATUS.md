@@ -8,7 +8,7 @@
 | Módulo | Responsable | Rama | Estado | Notas |
 |---|---|---|---|---|
 | Cuentas AWS, Cognito, SES, Bedrock | Katty | — | ✅ Terminado | Login probado con cuenta demo, Google y Microsoft personal. SES con 3 correos. Bedrock se activa al primer uso |
-| Plantillas, libs, contratos, Compose, NGINX | Claude | `feature/foundation` | ⏳ Pendiente | Contratos se congelan al final del jue 3 |
+| Plantillas, libs, contratos, Compose, NGINX | Claude | `feature/foundation` | ✅ Terminado | `@sgm/auth`, `@sgm/events`, `sgm_common` con pruebas; 7 servicios creados desde las plantillas; 7 OpenAPI y 23 eventos. **Contratos congelados el jue 3 a las 23:59** |
 | Shell frontend + componentes CRUD | Claude | `feature/foundation` | ⏳ Pendiente | |
 | Terraform permanent | Claude | — | ✅ Terminado | 37 recursos: Cognito (pool `us-east-1_ACGYzAbX9`, dominio `sgm-katty-2026`), SES, ECR, Budgets |
 | Terraform demo mínimo | Codex | `feature/aws-terraform` | ⏳ Pendiente | |

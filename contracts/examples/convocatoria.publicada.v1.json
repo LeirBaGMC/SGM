@@ -1,0 +1,23 @@
+{
+  "eventId": "9b1d2c3e-4f5a-4b6c-8d7e-0f1a2b3c4d5e",
+  "eventType": "convocatoria.publicada.v1",
+  "occurredAt": "2026-12-03T15:00:00Z",
+  "producer": "academic-service",
+  "correlationId": "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c0d",
+  "actorId": "system",
+  "actorRoles": [],
+  "aggregateId": "3f6c2b1e-8d4a-4c2e-9b7a-1a2b3c4d5e6f",
+  "aggregateVersion": 1,
+  "schemaVersion": 1,
+  "data": {
+    "convocatoriaId": "3f6c2b1e-8d4a-4c2e-9b7a-1a2b3c4d5e6f",
+    "programaId": "3f6c2b1e-8d4a-4c2e-9b7a-1a2b3c4d5e6f",
+    "programaNombre": "ejemplo de programaNombre",
+    "nombre": "ejemplo de nombre",
+    "fechaInicio": "2026-12-03T15:00:00Z",
+    "fechaCierre": "2026-12-03T15:00:00Z",
+    "cupos": 1,
+    "avanceMinimo": 75.5,
+    "requisitos": "ejemplo de requisitos"
+  }
+}

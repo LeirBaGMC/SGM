@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pregunta.pendiente.creada.v1.schema.json",
+  "title": "pregunta.pendiente.creada.v1",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "pregunta.pendiente.creada.v1"
+    },
+    "producer": {
+      "const": "chatbot-service"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "preguntaId",
+        "usuarioId",
+        "programaId",
+        "pregunta"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "preguntaId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "usuarioId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "programaId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "pregunta": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

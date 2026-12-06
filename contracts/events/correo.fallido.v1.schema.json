@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "correo.fallido.v1.schema.json",
+  "title": "correo.fallido.v1",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "correo.fallido.v1"
+    },
+    "producer": {
+      "const": "notifications-service"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "notificacionId",
+        "postulanteId",
+        "destinatario",
+        "tipo",
+        "error",
+        "intentos"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "notificacionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "postulanteId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "destinatario": {
+          "type": "string",
+          "format": "email"
+        },
+        "tipo": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "intentos": {
+          "type": "integer"
+        }
+      }
+    }
+  }
+}

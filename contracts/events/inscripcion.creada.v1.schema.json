@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "inscripcion.creada.v1.schema.json",
+  "title": "inscripcion.creada.v1",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "inscripcion.creada.v1"
+    },
+    "producer": {
+      "const": "academic-service"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "inscripcionId",
+        "postulanteId",
+        "programaId",
+        "convocatoriaId",
+        "cursoId",
+        "tutorId",
+        "fechaInscripcion",
+        "fechaInicioCurso",
+        "fechaLimite",
+        "inscritoPor",
+        "motivo"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "inscripcionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "postulanteId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "programaId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "convocatoriaId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "cursoId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "tutorId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "fechaInscripcion": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "fechaInicioCurso": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "fechaLimite": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "inscritoPor": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "motivo": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}

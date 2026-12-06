@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "postulante.registrado.v1.schema.json",
+  "title": "postulante.registrado.v1",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "postulante.registrado.v1"
+    },
+    "producer": {
+      "const": "academic-service"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "postulanteId",
+        "nombres",
+        "apellidos",
+        "email",
+        "perfilCompleto"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "postulanteId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "nombres": {
+          "type": "string"
+        },
+        "apellidos": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string",
+          "format": "email"
+        },
+        "perfilCompleto": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

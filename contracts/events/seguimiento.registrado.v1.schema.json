@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "seguimiento.registrado.v1.schema.json",
+  "title": "seguimiento.registrado.v1",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "seguimiento.registrado.v1"
+    },
+    "producer": {
+      "const": "followup-service"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "seguimientoId",
+        "casoId",
+        "numeroCaso",
+        "inscripcionId",
+        "postulanteId",
+        "tutorId",
+        "fechaHora",
+        "tipoContacto",
+        "accion",
+        "resultado",
+        "requiereRespuesta",
+        "proximaAccion",
+        "fechaProximaAccion"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "seguimientoId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "casoId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "numeroCaso": {
+          "type": "string",
+          "pattern": "^SEG-[0-9]{4}-[0-9]{6}$"
+        },
+        "inscripcionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "postulanteId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "tutorId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "fechaHora": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "tipoContacto": {
+          "type": "string",
+          "enum": [
+            "LLAMADA",
+            "CORREO",
+            "WHATSAPP",
+            "VIDEOCONFERENCIA",
+            "PRESENCIAL"
+          ]
+        },
+        "accion": {
+          "type": "string"
+        },
+        "resultado": {
+          "type": "string"
+        },
+        "requiereRespuesta": {
+          "type": "boolean"
+        },
+        "proximaAccion": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fechaProximaAccion": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        }
+      }
+    }
+  }
+}
