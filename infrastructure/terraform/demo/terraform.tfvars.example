@@ -1,0 +1,6 @@
+region             = "us-east-1"
+state_region       = "us-east-1"
+name               = "sgm-demo"
+instance_type      = "t3.medium"
+identity_providers = ["COGNITO", "Google", "Microsoft"]
+compose_version    = "v2.39.4"

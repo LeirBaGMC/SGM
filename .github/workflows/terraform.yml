@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        capa: [permanent]
+        capa: [permanent, demo]
     defaults:
       run:
         working-directory: infrastructure/terraform/${{ matrix.capa }}
