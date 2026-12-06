@@ -1,0 +1,43 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: evidence_test
+      POSTGRES_PASSWORD: evidence_test_only
+      POSTGRES_DB: evidence_test
+    ports: ["127.0.0.1:55433:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U evidence_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  minio:
+    image: cgr.dev/chainguard/minio@sha256:3afa53f93cbc0f3301d3d0fb455a66462b0195f0010d587c2f589dcec0a6627e
+    command: server /data
+    environment:
+      MINIO_ROOT_USER: evidence_test
+      MINIO_ROOT_PASSWORD: evidence_test_only
+    ports: ["127.0.0.1:59000:9000"]
+  rabbitmq:
+    image: rabbitmq:3.13-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: evidence_test
+      RABBITMQ_DEFAULT_PASS: evidence_test_only
+  evidence-service:
+    profiles: [smoke]
+    build:
+      context: ../..
+      dockerfile: services/evidence-service/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://evidence_test:evidence_test_only@postgres:5432/evidence_test
+      RABBITMQ_URL: amqp://evidence_test:evidence_test_only@rabbitmq:5672
+      COGNITO_USER_POOL_ID: us-east-1_example
+      COGNITO_CLIENT_IDS: example
+      STORAGE_PROVIDER: minio
+      S3_ACCESS_KEY: evidence_test
+      S3_SECRET_KEY: evidence_test_only
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_started

@@ -1,6 +1,7 @@
 // Esquema de evidence-service. Cada servicio usa SOLO su propia base de datos (DATABASE_URL).
 generator client {
   provider      = "prisma-client-js"
+  output        = "../generated/client"
   binaryTargets = ["native", "linux-musl-openssl-3.0.x", "debian-openssl-3.0.x"]
 }
 
@@ -32,3 +33,66 @@ model ProcessedEvent {
 }
 
 // ---------- Modelos del dominio (debajo de esta línea) ----------
+
+model DocumentoPersonal {
+  id               String   @id @default(uuid()) @db.Uuid
+  postulanteId     String   @db.Uuid
+  tipo             String
+  numero           Int
+  archivo          Json
+  objeto           String   @unique
+  cargadoEn        DateTime @db.Timestamptz(6)
+  aggregateVersion Int      @default(1)
+
+  @@unique([postulanteId, tipo, numero])
+}
+
+model Evidencia {
+  id                   String    @id @default(uuid()) @db.Uuid
+  inscripcionId        String    @db.Uuid
+  actividadId          String    @db.Uuid
+  postulanteId         String    @db.Uuid
+  version              Int
+  estado               String
+  comentarioPostulante String?
+  archivo              Json
+  objeto               String    @unique
+  cargadaEn            DateTime  @db.Timestamptz(6)
+  observacion          String?
+  revisadoPor          String?   @db.Uuid
+  revisadoEn           DateTime? @db.Timestamptz(6)
+  aggregateVersion     Int       @default(1)
+
+  @@unique([inscripcionId, actividadId, version])
+  @@index([inscripcionId, estado])
+}
+
+model InscripcionProyectada {
+  id            String  @id @db.Uuid
+  postulanteId  String  @db.Uuid
+  programaId    String? @db.Uuid
+  cursoId       String? @db.Uuid
+  tutorId       String? @db.Uuid
+  estado        String?
+  version       Int
+  tutorVersion  Int     @default(0)
+  estadoVersion Int     @default(0)
+
+  @@index([postulanteId])
+  @@index([tutorId])
+}
+
+model ActividadProyectada {
+  id        String  @id @db.Uuid
+  cursoId   String  @db.Uuid
+  nombre    String
+  tipo      String
+  eliminada Boolean
+  version   Int
+}
+
+model ProgramaProyectado {
+  id             String   @id @db.Uuid
+  coordinadorIds String[] @db.Uuid
+  version        Int
+}

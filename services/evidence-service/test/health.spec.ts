@@ -1,3 +1,4 @@
+import { Projections } from '../src/domain/projections';
 import 'reflect-metadata';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -17,6 +18,7 @@ describe('evidence-service /health', () => {
   beforeAll(async () => {
     const auth = await createTestAuth();
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(Projections).useValue({})
       .overrideProvider(ACCESS_TOKEN_VERIFIER).useValue(auth.verifier)
       .overrideProvider(PrismaService).useValue({ $queryRawUnsafe: async () => { if (!dbOk) throw new Error('caída'); return [1]; } })
       .overrideProvider(RabbitBus).useValue({ isConnected: () => true, close: async () => undefined, publish: async () => undefined })
