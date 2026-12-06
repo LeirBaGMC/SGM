@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "programa.coordinadores.actualizados.v1.schema.json",
+  "title": "programa.coordinadores.actualizados.v1",
+  "description": "Lista completa y vigente de coordinadores de un programa. Reemplaza la anterior; una lista vacía significa que el programa no tiene coordinadores.",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "programa.coordinadores.actualizados.v1"
+    },
+    "producer": {
+      "const": "academic-service"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "programaId",
+        "coordinadorIds"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "programaId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "coordinadorIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      }
+    }
+  }
+}

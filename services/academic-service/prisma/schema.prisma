@@ -83,6 +83,7 @@ model Programa {
   descripcion   String?
   activo        Boolean               @default(true)
   creadoEn      DateTime              @default(now()) @db.Timestamptz(6)
+  version       Int                   @default(1)
   coordinadores CoordinadorPrograma[]
   convocatorias Convocatoria[]
   postulaciones Postulacion[]

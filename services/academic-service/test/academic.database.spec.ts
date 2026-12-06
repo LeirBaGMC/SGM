@@ -117,6 +117,33 @@ suite("Flujo HTTP con PostgreSQL real y outbox transaccional", () => {
     await call("admin", "put", `/programas/${programaId}/coordinadores`, {
       coordinadorIds: [ids.coordinador],
     }).expect(200);
+    // Un cambio inválido no publica nada; uno válido publica la lista completa con versión nueva.
+    await call("admin", "put", `/programas/${programaId}/coordinadores`, {
+      coordinadorIds: [ids.tutor],
+    }).expect(422);
+    await call("admin", "put", `/programas/${programaId}/coordinadores`, {
+      coordinadorIds: [ids.coordinador],
+    }).expect(200);
+    const coordEvents = (
+      await db.outboxEvent.findMany({
+        where: { eventType: "programa.coordinadores.actualizados.v1" },
+      })
+    )
+      .map(
+        (e) =>
+          e.payload as {
+            aggregateId: string;
+            aggregateVersion: number;
+            data: { programaId: string; coordinadorIds: string[] };
+          },
+      )
+      .filter((p) => p.aggregateId === programaId);
+    expect(coordEvents.map((p) => p.aggregateVersion).sort()).toEqual([2, 3]);
+    for (const p of coordEvents)
+      expect(p.data).toEqual({
+        programaId,
+        coordinadorIds: [ids.coordinador],
+      });
     await call("ajeno", "get", `/programas/${programaId}`).expect(403);
     convocatoriaId = (
       await call(

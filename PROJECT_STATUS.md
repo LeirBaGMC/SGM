@@ -31,6 +31,7 @@ Leyenda: ⏳ Pendiente · 🔨 En curso · ✅ Terminado · ❌ Bloqueado
 - academic-service: actualización del lockfile raíz para el SDK de Cognito autorizada por el usuario el 2026-12-06, limitada a esa dependencia y sus subdependencias. Se documentará en el PR.
 
 ## Decisiones recientes
+- 2026-12-06: Nuevo evento `programa.coordinadores.actualizados.v1` (academic, lista completa de coordinadores por programa) para aplicar "coordinador: solo sus programas" en evidence, followup y reports sin llamadas síncronas. Aprobado por Katty. evidence-service también escucha `actividad.actualizada.v1`.
 - 2026-12-02: Microsoft solo con cuentas personales (tenant `9188040d-…`), porque `common` falla con Cognito. Cuentas demo con Gmail `+rol`.
 - 2026-12-02: Opción A (EC2 + Compose + servicios administrados). 7 microservicios. Tutor aprueba evidencias. Cognito con Microsoft + Google. Sin rama `develop`.
 - 2026-12-02: Repo `LeirBaGMC/SGM`. Cognito también en local (sin login de desarrollo). Reglas de riesgo y aprobación de la especificación anterior (login no cuenta como actividad). Plan v1.2 con correcciones de revisión: versión por entidad en eventos, garantías de RabbitMQ, Access Token, CloudFront explícito, indicadores y reportes definidos.
