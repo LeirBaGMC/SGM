@@ -58,9 +58,9 @@ variable "microsoft_client_secret" {
 }
 
 variable "microsoft_tenant" {
-  description = "common = cuentas personales y de organización. Si Cognito rechaza el issuer, usar consumers o el ID del tenant."
+  description = "ID del tenant de Microsoft. El valor por defecto es el de cuentas personales (Outlook, Hotmail). Con \"common\" Cognito rechaza el token (Bad id_token issuer)."
   type        = string
-  default     = "common"
+  default     = "9188040d-6c67-4c5b-b112-36a304b66dad"
 }
 
 variable "demo_users" {
