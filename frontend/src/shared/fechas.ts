@@ -1,16 +1,20 @@
-import { format } from "date-fns-tz";
+import { formatInTimeZone } from "date-fns-tz";
 
 /** Zona horaria del negocio (business-rules §1). Ecuador no tiene horario de verano. */
 export const ZONA = "America/Guayaquil";
 const DESFASE = "-05:00";
 
+/** "dd/MM/yyyy" en hora de Ecuador, sin importar la zona del navegador. */
+export const formatearFechaHora = (iso: string | null | undefined) =>
+  iso ? formatInTimeZone(iso, ZONA, "dd/MM/yyyy HH:mm") : "—";
+
 /** "dd/MM/yyyy" en hora de Ecuador. */
 export const formatearFecha = (iso: string | null | undefined) =>
-  iso ? format(new Date(iso), "dd/MM/yyyy", { timeZone: ZONA }) : "—";
+  iso ? formatInTimeZone(iso, ZONA, "dd/MM/yyyy") : "—";
 
 /** ISO → valor de <input type="date"> ("yyyy-MM-dd") en hora de Ecuador. */
 export const aCampoFecha = (iso: string | null | undefined) =>
-  iso ? format(new Date(iso), "yyyy-MM-dd", { timeZone: ZONA }) : "";
+  iso ? formatInTimeZone(iso, ZONA, "yyyy-MM-dd") : "";
 
 /**
  * Valor de <input type="date"> → ISO con desfase de Ecuador.

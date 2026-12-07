@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aCampoFecha, deCampoFecha, formatearFecha } from "./fechas";
+import { aCampoFecha, deCampoFecha, formatearFecha, formatearFechaHora } from "./fechas";
 
 describe("fechas en hora de Ecuador", () => {
   it("convierte el día del formulario en inicio o fin del día con desfase -05:00", () => {
@@ -12,6 +12,7 @@ describe("fechas en hora de Ecuador", () => {
     expect(formatearFecha(iso)).toBe("31/12/2026");
     expect(aCampoFecha(iso)).toBe("2026-12-31");
     expect(aCampoFecha(deCampoFecha("2026-12-31", "fin"))).toBe("2026-12-31");
+    expect(formatearFechaHora(iso)).toBe("31/12/2026 23:59");
   });
 
   it("muestra un guion si no hay fecha", () => {
