@@ -3,18 +3,11 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import { useApi } from "@/shared/api/useApi";
 import type { Pagina } from "@/shared/api/cliente";
-import { ROLES, type Rol } from "@/shared/auth/roles";
+import { ROLES } from "@/shared/auth/roles";
+import type { Usuario } from "./tipos";
 import { EncabezadoPagina, Tarjeta } from "@/shared/ui/Tarjeta";
 import { TablaPaginada, type Columna } from "@/shared/ui/TablaPaginada";
 
-interface Usuario {
-  id: string;
-  email: string;
-  nombres: string;
-  apellidos: string;
-  roles: Rol[];
-  activo: boolean;
-}
 
 const columnas: Columna<Usuario>[] = [
   { clave: "nombre", titulo: "Nombre", celda: (u) => `${u.nombres} ${u.apellidos}`.trim() || "—" },
