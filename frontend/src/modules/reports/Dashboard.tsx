@@ -73,7 +73,7 @@ export function Dashboard() {
         acciones={
           <Link
             to="/reportes"
-            className="rounded-lg border border-marca/40 bg-white px-4 py-2 text-sm font-medium hover:bg-fondo"
+            className="rounded-lg border border-tinta/25 bg-white px-4 py-2 text-sm font-medium hover:bg-fondo"
           >
             Descargar reportes
           </Link>
@@ -139,7 +139,7 @@ export function Dashboard() {
                     className="mt-3 h-2 rounded-full bg-tinta/10"
                   >
                     <div
-                      className="h-full rounded-full bg-marca transition-[width] duration-700 ease-(--ease-salida)"
+                      className="h-full rounded-full bg-accion transition-[width] duration-700 ease-(--ease-salida)"
                       style={{
                         width: `${Math.min(100, d.porcentajeCumplimiento)}%`,
                       }}
@@ -260,7 +260,7 @@ function Indicador({
               ? "bg-riesgo-alto/10 text-riesgo-alto"
               : tono === "medio" && valor > 0
                 ? "bg-riesgo-medio/12 text-riesgo-medio"
-                : "bg-menta text-marca",
+                : "bg-realce text-marca",
           )}
         >
           <Icono aria-hidden className="size-[1.125rem]" />

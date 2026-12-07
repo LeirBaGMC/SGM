@@ -53,7 +53,7 @@ export function MisPostulantes() {
       celda: (p) => (
         <span className="flex min-w-24 items-center gap-2">
           <span className="h-2 flex-1 rounded-full bg-tinta/10" aria-hidden>
-            <span className="block h-full rounded-full bg-marca transition-[width] duration-700 ease-(--ease-salida)" style={{ width: `${Math.min(100, p.avance ?? 0)}%` }} />
+            <span className="block h-full rounded-full bg-accion transition-[width] duration-700 ease-(--ease-salida)" style={{ width: `${Math.min(100, p.avance ?? 0)}%` }} />
           </span>
           <span className="w-10 text-right tabular-nums">{Math.round(p.avance ?? 0)}%</span>
         </span>
@@ -132,7 +132,7 @@ export function MisPostulantes() {
                 to={`/tutor/postulantes/${p.inscripcionId}`}
                 aria-label={`Ver ficha de ${nombrePostulante(p)}`}
                 title={`Ver ficha de ${nombrePostulante(p)}`}
-                className="inline-flex items-center gap-1 rounded-lg border border-marca/40 bg-white px-3 py-1.5 text-xs font-medium hover:bg-fondo"
+                className="inline-flex items-center gap-1 rounded-lg border border-tinta/25 bg-white px-3 py-1.5 text-xs font-medium hover:bg-fondo"
               >
                 <span className="hidden laptop:inline">Ver ficha</span>
                 <ChevronRight aria-hidden className="size-3.5" />

@@ -1,19 +1,23 @@
 @import "tailwindcss";
+@import "@fontsource-variable/source-sans-3";
 
 /*
- * Paleta "Marino y menta" (docs/diseno/tokens.md), sobria y clara. Los tokens tienen nombre de función,
- * no de color, para cambiar la paleta sin tocar componentes. Contraste AA verificado:
- * tinta/fondo 14.5 · blanco/marca 11.6 · marca/menta 9.6 · tinta/suave 13.8.
+ * Paleta institucional UIDE (LINEAMIENTOS_MARCA_UIDE_24): granate Pantone 221 C (#910048),
+ * azul Pantone 288 C (#002d72) y oro Pantone 124 C (#EAAA00). Granate = identidad; azul = acción y datos;
+ * oro = solo detalle decorativo (no llega a 3:1 sobre blanco, nunca para texto). Contraste AA verificado:
+ * blanco/marca 9.1 · blanco/accion 13.0 · marca/realce 7.7 · tinta/fondo 15.1 · tinta/suave 13.9.
  */
 @theme {
-  --color-fondo: #f4f6f8;
+  --font-sans: "Source Sans 3 Variable", "Source Sans 3", system-ui, "Segoe UI", sans-serif;
+  --color-fondo: #f5f5f7;
   --color-white: #ffffff;
-  --color-marca: #1b3a5c;
-  --color-menta: #d4efeb;
-  --color-suave: #edf1f4;
-  --color-accion: #1b3a5c;
-  --color-accion-oscuro: #122a44;
-  --color-tinta: #172433;
+  --color-marca: #910048;
+  --color-realce: #f7e8ef;
+  --color-oro: #eaaa00;
+  --color-suave: #ebecf0;
+  --color-accion: #002d72;
+  --color-accion-oscuro: #001d4d;
+  --color-tinta: #1c1f2a;
   --color-riesgo-bajo: #2e7d32;
   --color-riesgo-medio: #b26a00;
   --color-riesgo-alto: #b3261e;
@@ -61,14 +65,14 @@ body,
 body {
   background: var(--color-fondo);
   color: var(--color-tinta);
-  font-family: system-ui, "Segoe UI", Roboto, sans-serif;
-  font-size: clamp(14px, 0.85rem + 0.1vw, 16px);
+  font-family: var(--font-sans);
+  font-size: clamp(15px, 0.9rem + 0.1vw, 16.5px);
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
-  background: var(--color-menta);
+  background: var(--color-realce);
   color: var(--color-tinta);
 }
 

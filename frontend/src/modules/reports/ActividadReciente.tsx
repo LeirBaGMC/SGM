@@ -72,7 +72,7 @@ export function ActividadReciente() {
             const quien = r.actorId === "system" ? "Sistema" : r.actorRol ? (ROLES[r.actorRol] ?? r.actorRol) : "Usuario";
             return (
               <li key={r.id} className="flex items-start gap-3 rounded-lg px-1 py-2">
-                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-menta text-marca">
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-realce text-marca">
                   <Icono aria-hidden className="size-4" />
                 </span>
                 <div className="min-w-0 flex-1">

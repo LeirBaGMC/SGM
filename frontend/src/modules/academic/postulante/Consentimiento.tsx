@@ -29,7 +29,7 @@ export function AceptarConsentimiento() {
   );
 
   return (
-    <Tarjeta className="mb-6 border-l-4 border-marca">
+    <Tarjeta className="mb-6 border-marca/30">
       <h2 className="mb-3 flex items-center gap-2 text-base font-semibold">
         <ShieldCheck aria-hidden className="size-5 text-marca" />
         Tratamiento de tus datos personales

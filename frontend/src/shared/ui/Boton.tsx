@@ -9,7 +9,7 @@ const estilos = cva(
       variante: {
         // Acción principal en azul Monet; el rojo queda solo para alertas (tokens.md).
         primario: "bg-accion text-white shadow-sm hover:bg-accion-oscuro hover:shadow",
-        secundario: "border border-marca/40 bg-white text-tinta hover:border-marca hover:bg-fondo",
+        secundario: "border border-tinta/25 bg-white text-tinta hover:border-tinta/50 hover:bg-fondo",
         fantasma: "text-tinta hover:bg-marca/10",
       },
       tam: { normal: "", chico: "px-3 py-1.5 text-xs", icono: "size-9 p-0" },

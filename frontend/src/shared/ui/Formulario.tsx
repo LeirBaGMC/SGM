@@ -84,7 +84,7 @@ function Envoltura({ id, etiqueta, requerido, error, ayuda, children }: {
 
 const claseEntrada = (error?: string) =>
   cn(
-    "rounded-lg border bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-marca",
+    "rounded-lg border bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-accion",
     error ? "border-riesgo-alto" : "border-tinta/30",
   );
 

@@ -168,7 +168,7 @@ export function CumplimientoPorCurso({ filtros }: { filtros: ValorFiltros }) {
                   className="h-2 rounded-full bg-suave"
                 >
                   <div
-                    className="h-full rounded-full bg-marca transition-[width] duration-700 ease-(--ease-salida)"
+                    className="h-full rounded-full bg-accion transition-[width] duration-700 ease-(--ease-salida)"
                     style={{ width: `${Math.min(100, valor)}%` }}
                   />
                 </div>

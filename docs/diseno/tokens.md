@@ -13,23 +13,27 @@ Pantallas de referencia en Figma (copia de la autora). Usar SOLO estas, nunca el
 - Login (pantalla de inicio de sesión): https://www.figma.com/design/zA9kNGD3cM999BzwgqcOqP/DreamsPOS?node-id=5014-321968
 Si hace falta otra pantalla, pedirle a la autora el enlace.
 
-## Colores (paleta "Marino y menta", 60/30/10)
-Sobria y clara, con referencia en paneles administrativos (WellNest, Figma Community). Reemplaza a
-Coconut Milk / Faded Denim / Lacquer Red (diciembre 2026). Los tokens tienen nombre de función, no de color:
-cambiar la paleta es editar `src/index.css`.
+## Colores (paleta institucional UIDE)
+Fuente: LINEAMIENTOS_MARCA_UIDE_24 (manual de marca para externos). Reemplaza a "Marino y menta" (diciembre 2026).
+Los tokens tienen nombre de función, no de color: cambiar la paleta es editar `src/index.css`.
 
 | Rol | Token | HEX | Uso |
 |---|---|---|---|
-| Principal 60% | `fondo` | #F4F6F8 | Fondo de la app, tarjeta del usuario, filas al pasar el mouse |
+| Fondo | `fondo` | #F5F5F7 | Fondo de la app, filas al pasar el mouse |
 | Superficie | `white` | #FFFFFF | Tarjetas y barra lateral |
-| Secundario 30% | `marca` | #1B3A5C | Logo, íconos, barras de los gráficos, panel del login |
-| Resalte | `menta` | #D4EFEB | Ítem activo del menú, círculos de íconos, selección de texto |
-| Secundario claro | `suave` | #EDF1F4 | Encabezados de tabla, fondo de barras y esqueletos |
-| Acento 10% | `accion` | #1B3A5C (hover `accion-oscuro` #122A44) | Botón principal, foco, enlaces |
-| Texto | `tinta` | #172433 | Texto principal |
+| Identidad | `marca` | #910048 (granate, Pantone 221 C) | Marca "S", ítem activo del menú, panel del login, íconos de estado vacío |
+| Resalte | `realce` | #F7E8EF | Fondo del ítem activo, círculos de íconos, selección de texto |
+| Acción y datos | `accion` | #002D72 (azul, Pantone 288 C; hover `accion-oscuro` #001D4D) | Botón principal, foco, enlaces, barras de los gráficos |
+| Detalle | `oro` | #EAAA00 (Pantone 124 C) | Solo decorativo (punto de la marca, trazo del login). Nunca texto: 2.0:1 sobre blanco |
+| Secundario claro | `suave` | #EBECF0 | Encabezados de tabla, fondo de barras y esqueletos |
+| Texto | `tinta` | #1C1F2A | Texto principal y bordes (`tinta/10`) |
 
-Contraste (WCAG): tinta/fondo 14.5 · blanco/marca 11.6 · marca/menta 9.6 · tinta/suave 13.8 · tinta 70 % sobre blanco 5.8.
-El texto secundario usa como mínimo `text-tinta/70` (al 60 % no llega a 4.5:1).
+Contraste (WCAG): blanco/marca 9.1 · blanco/accion 13.0 · marca/realce 7.7 · tinta/fondo 15.1 · tinta/suave 13.9.
+El texto secundario usa como mínimo `text-tinta/70`.
+
+Tipografía: Source Sans 3 (`@fontsource-variable/source-sans-3`, empaquetada, sin CDN), la del manual.
+Logo UIDE: no se dibuja ni se recrea. Si se incluye, usar el archivo oficial sin deformar, inclinar ni
+cambiar colores (el relieve 3D nunca se aplica al logo).
 
 ## Chips de estado (`src/shared/ui/tonos.ts`)
 Fondo tenue al 10 %, borde fino y texto oscuro del mismo tono: `ok` (#1E6B26), `aviso` (#7A4600), `error` (#A11F18),
