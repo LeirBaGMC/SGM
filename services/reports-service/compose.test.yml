@@ -1,0 +1,36 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: reports_test
+      POSTGRES_PASSWORD: reports_test_only
+      POSTGRES_DB: reports_test
+    ports: ["127.0.0.1:55436:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U reports_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  rabbitmq:
+    image: rabbitmq:3.13-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: reports_test
+      RABBITMQ_DEFAULT_PASS: reports_test_only
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+  reports-service:
+    profiles: [smoke]
+    build:
+      context: ../..
+      dockerfile: services/reports-service/Dockerfile
+    environment:
+      DATABASE_URL: postgresql+psycopg://reports_test:reports_test_only@postgres:5432/reports_test
+      RABBITMQ_URL: amqp://reports_test:reports_test_only@rabbitmq:5672/
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy

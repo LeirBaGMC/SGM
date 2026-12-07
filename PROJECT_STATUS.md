@@ -18,7 +18,7 @@
 | followup-service (implementación) | Codex | `feature/followup` | ✅ Implementado | Avance y semáforo por eventos, parámetros de academic, API de casos, seguimientos y compromisos. Tipos/build y 38 pruebas en verde con PostgreSQL real. Ver services/followup-service/README.md. Cognito real no probado. |
 | notifications-service | Codex | `feature/notifications` | ✅ Implementado | Proyecciones, API, SMTP/SES, cron/SQS, revisión diaria y outbox. Tipos, build y 10 pruebas en verde con PostgreSQL y Mailpit reales. Ver services/notifications-service/README.md. SES, SQS y Cognito reales no probados. |
 | audit-service | Claude | `feature/audit` | ⏳ Pendiente | |
-| reports-service | Codex | `feature/reports` | ⏳ Pendiente | |
+| reports-service | Codex | `feature/reports` | ✅ Implementado | Dashboard, tres reportes PDF/Excel, proyecciones por inbox, permisos y caché de parámetros. Ruff y 4 pruebas con PostgreSQL real en verde. Compose healthy con PostgreSQL y RabbitMQ. Ver services/reports-service/README.md. Los eventos no incluyen observaciones internas ni numeración propia del seguimiento. |
 | chatbot-service | Codex | `feature/chatbot` | ⏳ Pendiente | Solo si el núcleo está listo |
 | Matriz de skills | ChatGPT | `docs/skills-matrix.md` | ⏳ Pendiente | Llenar con evidencia real, día a día |
 
