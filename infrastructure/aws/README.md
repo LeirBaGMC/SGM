@@ -9,12 +9,26 @@ demo-up.sh  →  demo-images.sh  →  demo-deploy.sh  →  (exposición)  →  d
 Terraform      Docker + ECR       SSM + S3 + CloudFront                Terraform
 ```
 
+## Ruta rápida (día de la exposición)
+
+```sh
+bash scripts/demo-revisar.sh     # la víspera y el mismo día: solo lee, avisa de lo que falta
+bash scripts/demo-images.sh      # la víspera: deja las imágenes listas en ECR (lo más lento)
+bash scripts/demo-todo.sh        # revisión + demo-up + demo-deploy, una sola confirmación ("yes")
+SOLO=datos bash scripts/demo-deploy.sh   # después de entrar una vez con admin, coordinador y tutor
+```
+
+Con las imágenes ya en ECR, `demo-todo.sh` tarda unos 15 minutos: Terraform ya no espera la
+propagación de CloudFront (la espera `demo-deploy.sh` antes de la prueba de humo, mientras arrancan los
+servicios), el frontend se compila en paralelo con el arranque en la EC2 y cada paso imprime su tiempo.
+Guía completa del día: [docs/despliegue/dia-de-la-exposicion.md](../../docs/despliegue/dia-de-la-exposicion.md).
+
 ## Pasos
 
 | # | Comando | Qué hace | Tiempo |
 |---|---|---|---|
 | 0 | `cp infrastructure/terraform/demo/terraform.tfvars.example infrastructure/terraform/demo/terraform.tfvars` | Solo la primera vez | — |
-| 1 | `bash scripts/demo-up.sh` | Crea red, EC2, RDS, buckets, CloudFront, SQS, secretos y el cliente Cognito de la demo. **Desde aquí se cobra.** Pide confirmación (`yes`). | 15-20 min (RDS y CloudFront) |
+| 1 | `bash scripts/demo-up.sh` | Crea red, EC2, RDS, buckets, CloudFront, SQS, secretos y el cliente Cognito de la demo. **Desde aquí se cobra.** Pide confirmación (`yes`). | 8-10 min (RDS; CloudFront termina en segundo plano) |
 | 2 | `bash scripts/demo-images.sh` | Construye las 7 APIs y NGINX y las sube a ECR con el commit como etiqueta. Exige no tener cambios sin commit. | 10-15 min la primera vez |
 | 3 | `bash scripts/demo-deploy.sh` | Comprueba las imágenes; por SSM crea las bases, arranca RabbitMQ y luego los servicios, verifica las colas y carga la semilla; compila y publica el frontend; prueba de humo. | 5-10 min |
 | 4 | Abrir la URL que imprime el paso 3 e iniciar sesión | Prueba manual de login con Cognito | — |

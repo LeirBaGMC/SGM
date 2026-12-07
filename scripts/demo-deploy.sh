@@ -11,7 +11,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 AWS() { bash scripts/aws.sh "$@" | tr -d '\r'; }
-paso() { printf '\n==> %s\n' "$*"; }
+INICIO=$SECONDS
+reloj() { printf '%dm%02ds' $(((SECONDS - INICIO) / 60)) $(((SECONDS - INICIO) % 60)); }
+paso() { printf '\n==> %s   [%s]\n' "$*" "$(reloj)"; }
 SOLO="${SOLO:-todo}"
 case "$SOLO" in todo|api|frontend|humo|datos) ;; *) echo "SOLO debe ser api, frontend, humo o datos" >&2; exit 1 ;; esac
 
@@ -25,7 +27,10 @@ REGISTRO="$(salida ecr_registry)"
 export AWS_REGION="$REGION"
 echo "Instancia ${INSTANCIA} · ${URL}"
 
-TMP="$(mktemp -d)"; trap 'rm -rf -- "$TMP"' EXIT
+TMP="$(mktemp -d)"
+COMPILANDO=""
+# Si algo falla, no deja una compilación del frontend corriendo en segundo plano.
+trap '[ -z "$COMPILANDO" ] || kill "$COMPILANDO" 2>/dev/null; rm -rf -- "$TMP"' EXIT
 
 # Ejecuta un script bash en la EC2 por SSM y espera el resultado.
 ejecutar_ssm() { # archivo, comentario, aviso
@@ -46,7 +51,7 @@ PY
     --parameters "file://${ruta}" --query Command.CommandId --output text)"
   echo "Comando SSM ${comando}. $3"
   while :; do
-    sleep 15
+    sleep 5
     estado="$(AWS ssm get-command-invocation --region "$REGION" --command-id "$comando" --instance-id "$INSTANCIA" --query Status --output text 2>/dev/null || echo Pending)"
     case "$estado" in Pending|InProgress|Delayed) printf '.' ;; *) break ;; esac
   done
@@ -77,6 +82,26 @@ if [ "$SOLO" = datos ]; then
   ejecutar_ssm "$TMP/datos.sh" "SGM datos de demo" "Tarda 1-3 minutos."
   echo "Listo. Abre ${URL} y entra como tutor o coordinador."
   exit 0
+fi
+
+compilar_frontend() {
+  local pool
+  pool="$(salida cognito_user_pool_id)"
+  (
+    cd frontend
+    [ -d node_modules ] || npm ci
+    VITE_COGNITO_AUTHORITY="https://cognito-idp.${REGION}.amazonaws.com/${pool}" \
+    VITE_COGNITO_CLIENT_ID="$(salida cognito_client_id)" \
+    VITE_COGNITO_DOMAIN="$(salida cognito_domain_url)" \
+      npm run build
+  )
+}
+
+# En "todo" el frontend se compila en segundo plano mientras la EC2 arranca los servicios.
+if [ "$SOLO" = todo ]; then
+  paso "Compilando el frontend en segundo plano para ${URL}"
+  compilar_frontend > "$TMP/frontend.log" 2>&1 &
+  COMPILANDO=$!
 fi
 
 if [ "$SOLO" = todo ] || [ "$SOLO" = api ]; then
@@ -176,21 +201,27 @@ publicar_frontend() {
 }
 
 if [ "$SOLO" = todo ] || [ "$SOLO" = frontend ]; then
-  paso "Compilando el frontend para ${URL}"
-  POOL="$(salida cognito_user_pool_id)"
-  (
-    cd frontend
-    [ -d node_modules ] || npm ci
-    VITE_COGNITO_AUTHORITY="https://cognito-idp.${REGION}.amazonaws.com/${POOL}" \
-    VITE_COGNITO_CLIENT_ID="$(salida cognito_client_id)" \
-    VITE_COGNITO_DOMAIN="$(salida cognito_domain_url)" \
-      npm run build
-  )
+  if [ -n "$COMPILANDO" ]; then
+    paso "Esperando la compilación del frontend"
+    wait "$COMPILANDO" || { COMPILANDO=""; tail -40 "$TMP/frontend.log" >&2; echo "Falló la compilación del frontend." >&2; exit 1; }
+    COMPILANDO=""
+    tail -3 "$TMP/frontend.log"
+  else
+    paso "Compilando el frontend para ${URL}"
+    compilar_frontend
+  fi
   BUCKET="$(salida frontend_bucket)"
   paso "Subiendo a s3://${BUCKET}"
   publicar_frontend "$BUCKET"
   INVALIDACION="$(AWS cloudfront create-invalidation --distribution-id "$(salida cloudfront_distribution_id)" --paths '/*' --query Invalidation.Id --output text)"
   echo "Invalidación de CloudFront ${INVALIDACION} en curso."
+fi
+
+# Terraform no espera la propagación de CloudFront (wait_for_deployment = false): se espera aquí.
+DISTRIBUCION="$(salida cloudfront_distribution_id)"
+if [ "$(AWS cloudfront get-distribution --id "$DISTRIBUCION" --query Distribution.Status --output text)" != Deployed ]; then
+  paso "Esperando a que CloudFront termine de propagarse (solo la primera vez, 5-15 min)"
+  AWS cloudfront wait distribution-deployed --id "$DISTRIBUCION"
 fi
 
 paso "Prueba de humo a través de CloudFront"
@@ -207,4 +238,4 @@ revisar "API sin token responde 401" "${URL}/api/v1/academic/programas" 401
 revisar "Frontend" "${URL}/" 200
 revisar "Ruta de la SPA (/auth/callback)" "${URL}/auth/callback" 200
 [ "$falla" = 0 ] || { echo "La prueba de humo falló." >&2; exit 1; }
-printf '\nSGM está en %s\n' "$URL"
+printf '\nSGM está en %s   (despliegue: %s)\n' "$URL" "$(reloj)"

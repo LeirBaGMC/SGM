@@ -15,6 +15,7 @@ __pycache__/
 .terraform/
 *.tfvars
 !*.tfvars.example
+*.tfplan
 .DS_Store
 .idea/
 .vscode/*
