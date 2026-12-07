@@ -2,9 +2,8 @@ import { Link } from "react-router-dom";
 import { CalendarClock, CheckCircle2 } from "lucide-react";
 import { formatearFecha } from "@/shared/fechas";
 import { ErrorEstado, Esqueleto, Vacio } from "@/shared/ui/Estados";
-import { Semaforo } from "@/shared/ui/Semaforo";
 import { EncabezadoPagina, Tarjeta } from "@/shared/ui/Tarjeta";
-import { useMisAvances, useRiesgo } from "./consultas";
+import { useMisAvances } from "./consultas";
 import { ESTADO_PROCESO, type AvanceInscripcion } from "./tipos";
 
 /** "Faltan 12 días", "Vence hoy", "Venció hace 3 días". */
@@ -15,7 +14,16 @@ export function textoDias(dias: number) {
   return `Venció hace ${-dias} ${dias === -1 ? "día" : "días"}`;
 }
 
-/** Mi avance (postulante, RF-16 y RF-28): avance, esperado, semáforo y motivos por inscripción. */
+/** "Vas al día" o cuántos puntos por debajo de lo esperado. */
+export function textoRitmo(atraso: number) {
+  if (atraso <= 0) return "Vas al día";
+  return atraso === 1 ? "1 punto bajo lo esperado" : `${atraso} puntos bajo lo esperado`;
+}
+
+/**
+ * Mi avance (postulante, RF-16): avance real frente al esperado por inscripción.
+ * El semáforo de riesgo no se muestra: el contrato de followup lo reserva a tutor, coordinador y admin.
+ */
 export function MiAvance() {
   const avances = useMisAvances();
 
@@ -47,8 +55,7 @@ export function MiAvance() {
 }
 
 function TarjetaAvance({ avance: a }: { avance: AvanceInscripcion }) {
-  const riesgo = useRiesgo(a.inscripcionId);
-  const motivos = (riesgo.data?.motivos ?? []).filter((m) => m.codigo !== "SIN_MOTIVOS");
+  const atraso = Math.round(a.avanceEsperado - a.avance);
 
   return (
     <Tarjeta>
@@ -57,7 +64,17 @@ function TarjetaAvance({ avance: a }: { avance: AvanceInscripcion }) {
           <h2 className="text-base font-semibold">{a.cursoNombre ?? "Curso"}</h2>
           {a.programaNombre && <p className="text-sm text-tinta/70">{a.programaNombre}</p>}
         </div>
-        <Semaforo nivel={riesgo.data?.nivel} />
+        {!a.aprobado && (
+          <span
+            className={
+              atraso > 0
+                ? "rounded-full bg-riesgo-medio/25 px-2.5 py-0.5 text-xs font-medium"
+                : "rounded-full bg-riesgo-bajo/15 px-2.5 py-0.5 text-xs font-medium"
+            }
+          >
+            {textoRitmo(atraso)}
+          </span>
+        )}
       </div>
 
       <div className="mt-5">
@@ -118,17 +135,6 @@ function TarjetaAvance({ avance: a }: { avance: AvanceInscripcion }) {
           <CheckCircle2 aria-hidden className="size-4" />
           ¡Cumpliste los requisitos de aprobación!
         </p>
-      )}
-
-      {motivos.length > 0 && (
-        <div className="mt-4 text-sm">
-          <p className="font-medium">Por qué estás en este nivel:</p>
-          <ul className="mt-1 list-disc space-y-0.5 pl-5">
-            {motivos.map((m) => (
-              <li key={m.codigo}>{m.descripcion}</li>
-            ))}
-          </ul>
-        </div>
       )}
 
       <Link to="/postulante/actividades" className="mt-4 inline-block text-sm font-medium underline underline-offset-2">
