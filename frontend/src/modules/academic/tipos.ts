@@ -32,3 +32,81 @@ export interface Parametro {
 }
 
 export const nombreCompleto = (u: UsuarioResumen) => `${u.nombres} ${u.apellidos}`.trim() || u.email;
+
+export type EstadoConvocatoria = "BORRADOR" | "PUBLICADA" | "CERRADA";
+export type EstadoCurso = "BORRADOR" | "PUBLICADO" | "ARCHIVADO";
+export type TipoActividad = "CERTIFICADO" | "PROYECTO";
+export type EstadoInscripcion = "ACTIVA" | "CANCELADA";
+
+export interface Convocatoria {
+  id: string;
+  programaId: string;
+  nombre: string;
+  fechaInicio: string;
+  fechaCierre: string;
+  cupos: number;
+  inscritos?: number;
+  avanceMinimo: number;
+  estado: EstadoConvocatoria;
+  bloqueada: boolean;
+}
+
+export interface Curso {
+  id: string;
+  convocatoriaId: string;
+  nombre: string;
+  descripcion: string | null;
+  fechaInicio: string;
+  fechaLimite: string;
+  estado: EstadoCurso;
+  sumaPonderaciones: number;
+}
+
+export interface Actividad {
+  id: string;
+  cursoId: string;
+  tipo: TipoActividad;
+  nombre: string;
+  descripcion: string | null;
+  obligatoria: boolean;
+  ponderacion: number;
+  fechaLimite: string;
+  orden: number;
+}
+
+export interface ListaActividades {
+  items: Actividad[];
+  sumaPonderaciones: number;
+}
+
+export interface Asignacion {
+  id: string;
+  postulacionId: string;
+  postulanteId: string;
+  cursoId: string;
+  tutorId: string;
+  asignadoEn: string;
+  inscripcionId: string | null;
+}
+
+export interface Postulacion {
+  id: string;
+  postulanteId: string;
+  postulante?: UsuarioResumen;
+  programaId: string;
+  programaNombre?: string;
+  creadaEn: string;
+  asignacion: Asignacion | null;
+}
+
+export interface Inscripcion {
+  id: string;
+  postulanteId: string;
+  cursoId: string;
+  convocatoriaId: string;
+  programaId: string;
+  tutorId: string | null;
+  estado: EstadoInscripcion;
+  fechaInscripcion: string;
+  fechaLimiteEfectiva: string;
+}

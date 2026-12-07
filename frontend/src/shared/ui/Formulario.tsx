@@ -99,11 +99,25 @@ function useCampo<T extends FieldValues>(nombre: Path<T>) {
   return { id, register, error, aria };
 }
 
-export function CampoTexto<T extends FieldValues>({ tipo = "text", ...p }: CampoBase<T> & { tipo?: string }) {
+export function CampoTexto<T extends FieldValues>({
+  tipo = "text",
+  ...p
+}: CampoBase<T> & { tipo?: string; min?: number; max?: number; paso?: number | "any"; soloLectura?: boolean }) {
   const { id, register, error, aria } = useCampo<T>(p.nombre);
   return (
     <Envoltura id={id} etiqueta={p.etiqueta} requerido={p.requerido} error={error} ayuda={p.ayuda}>
-      <input id={id} type={tipo} className={claseEntrada(error)} aria-required={p.requerido} {...aria} {...register(p.nombre)} />
+      <input
+        id={id}
+        type={tipo}
+        min={p.min}
+        max={p.max}
+        step={p.paso}
+        readOnly={p.soloLectura}
+        className={cn(claseEntrada(error), p.soloLectura && "bg-tinta/5 text-tinta/70")}
+        aria-required={p.requerido}
+        {...aria}
+        {...register(p.nombre)}
+      />
     </Envoltura>
   );
 }

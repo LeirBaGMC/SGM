@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { RotateCcw, Save } from "lucide-react";
-import { format } from "date-fns-tz";
+import { formatearFechaHora } from "@/shared/fechas";
 import { useApi } from "@/shared/api/useApi";
 import { useMutacion } from "@/shared/api/useMutacion";
 import { Boton } from "@/shared/ui/Boton";
@@ -13,7 +13,6 @@ import { AYUDA_TIPO, errorParametro } from "./validarParametro";
 import type { Parametro } from "./tipos";
 
 const CLAVE = ["academic", "parametros"] as const;
-const ZONA = "America/Guayaquil";
 
 /** Parámetros del sistema (admin). Edición en línea y guardado en lote atómico. */
 export function Parametros() {
@@ -68,7 +67,7 @@ export function Parametros() {
       clave: "actualizado",
       titulo: "Actualizado",
       prioridad: "secundaria",
-      celda: (p) => (p.actualizadoEn ? format(new Date(p.actualizadoEn), "dd/MM/yyyy HH:mm", { timeZone: ZONA }) : "—"),
+      celda: (p) => formatearFechaHora(p.actualizadoEn),
     },
   ];
 
