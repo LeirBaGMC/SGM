@@ -18,11 +18,7 @@
 export type NivelRiesgo = "SIN_RIESGO" | "BAJO" | "MEDIO" | "ALTO";
 
 export type EstadoProceso =
-  | "POR_INICIAR"
-  | "EN_CURSO"
-  | "COMPLETADO"
-  | "SIN_ACTIVIDADES"
-  | "VENCIDO";
+  "POR_INICIAR" | "EN_CURSO" | "COMPLETADO" | "SIN_ACTIVIDADES" | "VENCIDO";
 
 /** Mismos códigos que `MotivoRiesgo.codigo` en contracts/openapi/followup-service.yaml. */
 export type CodigoMotivo =
@@ -137,13 +133,11 @@ export interface Semaforo {
   motivos: Motivo[];
 }
 
-const pendiente = (nombre: string): never => {
-  throw new Error(`No implementado: ${nombre} (TDD, ver test/reglas.spec.ts)`);
-};
-
 /** Días de calendario entre dos instantes, comparando sus fechas locales en America/Guayaquil. */
 export function diasCalendario(_desde: Date, _hasta: Date): number {
-  return pendiente("diasCalendario");
+  const localDay = (date: Date) =>
+    Math.floor((date.getTime() - 5 * 3_600_000) / 86_400_000);
+  return localDay(_hasta) - localDay(_desde);
 }
 
 /** La prórroga vigente reemplaza a la fecha del curso (aunque la original ya haya vencido). */
@@ -151,7 +145,7 @@ export function fechaLimiteEfectiva(
   _fechaLimiteCurso: Date,
   _prorrogaVigente: Date | null,
 ): Date {
-  return pendiente("fechaLimiteEfectiva");
+  return _prorrogaVigente ?? _fechaLimiteCurso;
 }
 
 /**
@@ -163,7 +157,54 @@ export function calcularAvance(
   _ahora: Date,
   _parametros: Parametros = PARAMETROS_POR_DEFECTO,
 ): Avance {
-  return pendiente("calcularAvance");
+  const i = _inscripcion;
+  const ids = new Set(
+    i.evidencias
+      .filter((e) => e.estado === "APROBADA")
+      .map((e) => e.actividadId),
+  );
+  const approved = i.actividades.filter((a) => ids.has(a.id));
+  const total = i.actividades.reduce((sum, a) => sum + a.ponderacion, 0);
+  const weight = approved.reduce((sum, a) => sum + a.ponderacion, 0);
+  const round = (n: number) => Math.round(n * 100) / 100;
+  const avance = total > 0 ? round((weight / total) * 100) : 0;
+  const diasRestantes = diasCalendario(_ahora, i.fechaLimiteEfectiva);
+  const elapsed = diasCalendario(i.fechaInscripcion, _ahora);
+  const duration = diasCalendario(i.fechaInscripcion, i.fechaLimiteEfectiva);
+  const avanceEsperado =
+    diasRestantes <= 0
+      ? 100
+      : duration > 0
+        ? round(Math.max(0, Math.min(100, (elapsed / duration) * 100)))
+        : 0;
+  const actividadesTotal = i.actividades.length;
+  const actividadesAprobadas = approved.length;
+  const actividadesPendientes = actividadesTotal - actividadesAprobadas;
+  const obligatoriasPendientes = i.actividades.filter(
+    (a) => a.obligatoria && !ids.has(a.id),
+  ).length;
+  const estadoProceso =
+    _ahora < i.fechaInicioCurso
+      ? "POR_INICIAR"
+      : !actividadesTotal
+        ? "SIN_ACTIVIDADES"
+        : avance === 100
+          ? "COMPLETADO"
+          : diasRestantes < 0 && actividadesPendientes
+            ? "VENCIDO"
+            : "EN_CURSO";
+  return {
+    avance,
+    avanceEsperado,
+    brecha: round(avanceEsperado - avance),
+    diasRestantes,
+    estadoProceso,
+    aprobado: avance >= _parametros.avanceAprobacion && !obligatoriasPendientes,
+    actividadesTotal,
+    actividadesAprobadas,
+    actividadesPendientes,
+    obligatoriasPendientes,
+  };
 }
 
 /**
@@ -180,5 +221,93 @@ export function evaluarRiesgo(
   _ahora: Date,
   _parametros: Parametros = PARAMETROS_POR_DEFECTO,
 ): Semaforo {
-  return pendiente("evaluarRiesgo");
+  const i = _inscripcion,
+    p = _parametros;
+  const a = calcularAvance(i, _ahora, p);
+  if (a.estadoProceso === "POR_INICIAR")
+    return {
+      nivel: "SIN_RIESGO",
+      motivos: [
+        {
+          codigo: "CURSO_NO_INICIADO",
+          descripcion: "El curso aún no comienza.",
+          nivel: "SIN_RIESGO",
+        },
+      ],
+    };
+  if (a.avance === 100)
+    return {
+      nivel: "BAJO",
+      motivos: [
+        {
+          codigo: "COMPLETADO",
+          descripcion: "El curso está completado.",
+          nivel: "BAJO",
+        },
+      ],
+    };
+  const motivos: Motivo[] = [];
+  const add = (
+    codigo: CodigoMotivo,
+    descripcion: string,
+    nivel: NivelRiesgo,
+    valor?: number,
+  ) =>
+    motivos.push({
+      codigo,
+      descripcion,
+      nivel,
+      ...(valor === undefined ? {} : { valor }),
+    });
+  if (a.diasRestantes < 0 && a.actividadesPendientes)
+    add("PLAZO_VENCIDO", "El plazo efectivo venció.", "ALTO");
+  if (a.brecha > p.brechaAlta)
+    add("BRECHA_ALTA", "Brecha de " + a.brecha + " puntos.", "ALTO", a.brecha);
+  const last =
+    i.ultimaActividad && i.ultimaActividad > i.fechaInscripcion
+      ? i.ultimaActividad
+      : i.fechaInscripcion;
+  const inactive = diasCalendario(last, _ahora);
+  if (inactive >= p.diasInactividad)
+    add("INACTIVIDAD", inactive + " días sin actividad.", "ALTO", inactive);
+  const unanswered = i.seguimientos.filter(
+    (s) =>
+      s.requiereRespuesta &&
+      !s.respondidoEn &&
+      _ahora.getTime() - s.fechaHora.getTime() >=
+        p.horasSinRespuesta * 3_600_000,
+  ).length;
+  if (unanswered >= p.seguimientosSinRespuesta)
+    add(
+      "SEGUIMIENTOS_SIN_RESPUESTA",
+      unanswered + " seguimientos sin respuesta.",
+      "ALTO",
+      unanswered,
+    );
+  if (
+    !i.evidencias.length &&
+    diasCalendario(i.fechaInscripcion, _ahora) >
+      diasCalendario(i.fechaInscripcion, i.fechaLimiteEfectiva) / 2
+  )
+    add(
+      "MITAD_PLAZO_SIN_EVIDENCIA",
+      "Pasó la mitad del plazo sin evidencias cargadas.",
+      "ALTO",
+    );
+  if (a.actividadesPendientes && a.brecha > 0 && a.brecha <= p.brechaAlta)
+    add(
+      "BRECHA_MEDIA",
+      "Brecha de " + a.brecha + " puntos.",
+      "MEDIO",
+      a.brecha,
+    );
+  if (!motivos.length) add("SIN_MOTIVOS", "Sin motivos de riesgo.", "BAJO");
+  return {
+    nivel: motivos.some((m) => m.nivel === "ALTO")
+      ? "ALTO"
+      : motivos.some((m) => m.nivel === "MEDIO")
+        ? "MEDIO"
+        : "BAJO",
+    motivos,
+  };
 }

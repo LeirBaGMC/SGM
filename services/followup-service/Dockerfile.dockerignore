@@ -1,0 +1,12 @@
+.git
+**/node_modules
+**/dist
+**/generated
+**/.env
+**/.env.*
+**/.terraform
+**/*.tfstate*
+**/*.tfvars
+**/.venv
+**/__pycache__
+**/coverage

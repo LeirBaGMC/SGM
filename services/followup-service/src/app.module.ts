@@ -1,3 +1,4 @@
+import { FollowupModule } from "./domain/module";
 import { Module } from '@nestjs/common';
 import { LoggerModule } from 'nestjs-pino';
 import { AuthModule } from '@sgm/auth';
@@ -17,6 +18,7 @@ import { HealthController } from './health/health.controller';
     AuthModule.forRoot(),
     PrismaModule,
     EventsModule,
+    FollowupModule,
     // Aquí se agregan los módulos del dominio (por ejemplo ProgramasModule).
   ],
   controllers: [HealthController],

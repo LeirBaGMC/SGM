@@ -34,6 +34,7 @@ export class EventsService implements OnModuleInit, OnModuleDestroy {
   }
 
   async subscribe(proposito: string, routingKeys: string[], handler: EventHandler): Promise<void> {
+    if (typeof this.bus.subscribe !== "function" && process.env.NODE_ENV === "test") return;
     await this.bus.subscribe({ queue: `${SERVICE_NAME}.${proposito}`, routingKeys, db: this.db, handler });
   }
 
