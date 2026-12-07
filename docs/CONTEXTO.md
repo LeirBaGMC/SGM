@@ -149,6 +149,7 @@ Opción A: EC2 + Docker Compose + servicios administrados (RDS, S3 + CloudFront,
 | `contracts/openapi/*.yaml` | API de cada servicio |
 | `contracts/events/` | Catálogo de eventos, esquemas y quién se suscribe a qué |
 | `docs/diseno/mapa-pantallas.md` | Pantallas, rutas, endpoints y reglas responsive |
-| `docs/decisiones.md` | Decisiones D-xx (respuestas a preguntas de diseño) |
+| `docs/referencia/decisiones.md` | Decisiones D-xx (respuestas a preguntas de diseño) |
+| `docs/referencia/` | Requerimientos, especificación y modelo de datos del diseño anterior (fuente de requisitos) |
 | `AGENTS.md`, `CLAUDE.md` | Instrucciones para Codex y Claude |
 | `services/<servicio>/README.md` | Cómo probar cada servicio |
