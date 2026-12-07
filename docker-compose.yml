@@ -108,6 +108,11 @@ services:
       <<: *entorno
       SERVICE_NAME: academic-service
       DATABASE_URL: postgresql://academic:${DB_SERVICES_PASSWORD}@postgres:5432/academic?schema=public
+      # Solo academic llama a Cognito (AdminGetUser y grupos). En local usa tus credenciales
+      # de "aws configure" en solo lectura; en AWS las da el rol IAM de la EC2.
+      AWS_PROFILE: ${AWS_PROFILE:-}
+    volumes:
+      - ${AWS_DIR:-~/.aws}:/home/node/.aws:ro
 
   evidence-service:
     <<: *servicio
