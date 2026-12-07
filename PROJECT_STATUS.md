@@ -13,7 +13,8 @@
 | Pantallas admin (usuarios, programas, parámetros) | Claude | `feature/frontend-admin` | ✅ Hecho | |
 | Pantallas coordinador (programas, convocatorias, cursos, actividades, asignación de tutores) | Claude | `feature/frontend-coordinador` | ✅ Hecho | Faltan FAQ, manual y consultas escaladas (dependen del chatbot). |
 | Pantallas postulante (inscripción, perfil y consentimiento) | Claude | `feature/frontend-postulante` | ✅ Hecho | Probado de punta a punta con backend real. |
-| Pantallas postulante (mi avance, mis actividades, subir evidencia) | Claude | `feature/frontend-actividades` | ✅ Hecho | Falta Mis documentos. |
+| Pantallas postulante (mi avance, mis actividades, subir evidencia) | Claude | `feature/frontend-actividades` | ✅ Hecho | |
+| Pantalla postulante: mis documentos (8 tipos, PDF hasta 10 MB, reemplazo, hasta 3 cartas de recomendación) | Claude | `feature/frontend-documentos` | 🔄 En revisión | Probado con backend real (MinIO): subir, reemplazar, 2 cartas y descarga prefirmada. |
 | Pantalla tutor: evidencias por revisar (aprobar/rechazar) | Claude | `feature/frontend-tutor` | ✅ Hecho | Probado de punta a punta (PR #27 y #28). |
 | Pantallas tutor: mis postulantes, ficha, casos y seguimientos; respuesta del postulante en Mi avance | Claude | `feature/frontend-tutor-postulantes` | 🔄 En revisión | Probado con backend real. El nombre del postulante depende de `usuario.actualizado.v1` (Codex). |
 | Dashboard (8 indicadores, filtros, refresco 30 s) y Reportes (matriz, trazabilidad, individual en PDF/Excel); "Descargar mi reporte" del postulante y "Reporte PDF" en la ficha del tutor | Claude | `feature/frontend-reportes` | 🔄 En revisión | Reporte individual del postulante probado con backend real. El PDF muestra el tutor y el responsable como UUID (reports-service no proyecta su nombre). |

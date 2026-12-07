@@ -43,3 +43,37 @@ export interface EvidenciaPorRevisar {
   cargadaEn: string;
   diasEsperando?: number;
 }
+
+/** Prefijo de las consultas de documentos personales. */
+export const CLAVE_DOCUMENTOS = ["evidence", "documentos"] as const;
+
+export type TipoDocumento =
+  | "CEDULA_PASAPORTE"
+  | "TITULO_GRADO"
+  | "RECORD_ACADEMICO"
+  | "HOJA_VIDA"
+  | "CERTIFICADO_IDIOMA"
+  | "CARTA_MOTIVACION"
+  | "CARTA_RECOMENDACION"
+  | "CERTIFICADO_CURSO";
+
+/** Orden y nombre visible de los tipos del contrato. */
+export const TIPOS_DOCUMENTO: { tipo: TipoDocumento; nombre: string }[] = [
+  { tipo: "CEDULA_PASAPORTE", nombre: "Cédula o pasaporte" },
+  { tipo: "TITULO_GRADO", nombre: "Título de grado" },
+  { tipo: "RECORD_ACADEMICO", nombre: "Récord académico" },
+  { tipo: "HOJA_VIDA", nombre: "Hoja de vida" },
+  { tipo: "CERTIFICADO_IDIOMA", nombre: "Certificado de idioma" },
+  { tipo: "CARTA_MOTIVACION", nombre: "Carta de motivación" },
+  { tipo: "CARTA_RECOMENDACION", nombre: "Carta de recomendación" },
+  { tipo: "CERTIFICADO_CURSO", nombre: "Certificado de curso" },
+];
+
+export interface DocumentoPersonal {
+  id: string;
+  postulanteId: string;
+  tipo: TipoDocumento;
+  numero: number;
+  archivo: { nombreOriginal: string; tipoMime?: string; tamanioBytes?: number };
+  cargadoEn?: string;
+}
