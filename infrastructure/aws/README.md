@@ -62,4 +62,14 @@ Destruye la capa demo cuando no se use.
 - Probado en local: sintaxis y shellcheck de los scripts; `docker compose config` del compose de AWS;
   el SQL de bases contra PostgreSQL 16 con un maestro **no** superusuario (como RDS), dos veces seguidas;
   NGINX con la cabecera de origen; el armado y desempaquetado del comando SSM; `terraform fmt/validate/test`.
-- No probado todavía contra AWS real: todo el flujo de los pasos 1-5.
+- Probado en AWS real el 2026-12-07 (pasos 1-5 y destrucción): login Cognito por CloudFront; APIs de admin;
+  consentimiento, perfil, postulación, asignación e inscripción; evidencia subida a S3 y descargada con URL
+  prefirmada; bandeja del tutor y rechazo; correos SES de inscripción y evidencia rechazada enviados;
+  dashboard y PDF de reportes; sin errores en CloudWatch. `demo-down.sh` destruyó los 52 recursos.
+
+## SES en modo sandbox
+
+- Solo entrega a identidades verificadas, y `nombre+rol@gmail.com` es otra identidad distinta de `nombre@gmail.com`.
+  Las cuentas demo `+rol` están en `ses_emails` de la capa permanente; cada una debe abrir su enlace de verificación.
+- El remitente también debe estar verificado: `demo-deploy.sh` elige la primera identidad con estado `Success`.
+- La asignación de un postulante no lo inscribe: el postulante confirma con "Inscribirme" y ahí sale el correo.
