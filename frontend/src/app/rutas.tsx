@@ -25,6 +25,7 @@ const Inscripcion = lazy(() => post().then((m) => ({ default: m.Inscripcion })))
 const Perfil = lazy(() => post().then((m) => ({ default: m.Perfil })));
 const MiAvance = lazy(() => import("@/modules/followup/MiAvance").then((m) => ({ default: m.MiAvance })));
 const MisActividades = lazy(() => import("@/modules/evidence/MisActividades").then((m) => ({ default: m.MisActividades })));
+const MisDocumentos = lazy(() => import("@/modules/evidence/MisDocumentos").then((m) => ({ default: m.MisDocumentos })));
 const Dashboard = lazy(() => import("@/modules/reports/Dashboard").then((m) => ({ default: m.Dashboard })));
 const Reportes = lazy(() => import("@/modules/reports/Reportes").then((m) => ({ default: m.Reportes })));
 const tutor = () => import("@/modules/followup/tutor");
@@ -45,6 +46,7 @@ const CONSTRUIDAS: Record<string, ReactNode> = {
   "/postulante/perfil": <Perfil />,
   "/postulante/avance": <MiAvance />,
   "/postulante/actividades": <MisActividades />,
+  "/postulante/documentos": <MisDocumentos />,
   "/tutor/evidencias": <EvidenciasPorRevisar />,
   "/tutor/postulantes": <MisPostulantes />,
   "/dashboard": <Dashboard />,
