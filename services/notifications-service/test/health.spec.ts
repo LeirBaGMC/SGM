@@ -1,3 +1,5 @@
+import { Notifications } from "../src/domain/notifications";
+import { Workers } from "../src/domain/workers";
 import 'reflect-metadata';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -17,6 +19,8 @@ describe('notifications-service /health', () => {
   beforeAll(async () => {
     const auth = await createTestAuth();
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(Notifications).useValue({})
+      .overrideProvider(Workers).useValue({})
       .overrideProvider(ACCESS_TOKEN_VERIFIER).useValue(auth.verifier)
       .overrideProvider(PrismaService).useValue({ $queryRawUnsafe: async () => { if (!dbOk) throw new Error('caída'); return [1]; } })
       .overrideProvider(RabbitBus).useValue({ isConnected: () => true, close: async () => undefined, publish: async () => undefined })

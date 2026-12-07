@@ -16,7 +16,7 @@
 | evidence-service | Codex | `feature/evidence` | ✅ Implementado | Contrato HTTP, proyecciones por inbox, outbox transaccional y almacenamiento MinIO/S3. Tipos, build y 9 pruebas en verde con PostgreSQL y MinIO reales. Compose healthy con PostgreSQL y RabbitMQ. PR #10. Ver services/evidence-service/README.md. S3 AWS y Cognito real no probados. |
 | followup-service (pruebas TDD) | Claude | `feature/followup` | ✅ Terminado | `test/reglas.spec.ts` (28 pruebas: R01–R16, A01, A03, A04) y `test/followup.database.spec.ts` (A02, E01, P01, R12 con eventos y PostgreSQL). Firmas en `src/domain/reglas.ts` y `projections.ts`. Verificadas con una implementación de referencia que no se subió. Umbrales del semáforo agregados a la semilla de academic. |
 | followup-service (implementación) | Codex | `feature/followup` | ✅ Implementado | Avance y semáforo por eventos, parámetros de academic, API de casos, seguimientos y compromisos. Tipos/build y 38 pruebas en verde con PostgreSQL real. Ver services/followup-service/README.md. Cognito real no probado. |
-| notifications-service | Codex | `feature/notifications` | ⏳ Pendiente | |
+| notifications-service | Codex | `feature/notifications` | ✅ Implementado | Proyecciones, API, SMTP/SES, cron/SQS, revisión diaria y outbox. Tipos, build y 10 pruebas en verde con PostgreSQL y Mailpit reales. Ver services/notifications-service/README.md. SES, SQS y Cognito reales no probados. |
 | audit-service | Claude | `feature/audit` | ⏳ Pendiente | |
 | reports-service | Codex | `feature/reports` | ⏳ Pendiente | |
 | chatbot-service | Codex | `feature/chatbot` | ⏳ Pendiente | Solo si el núcleo está listo |
