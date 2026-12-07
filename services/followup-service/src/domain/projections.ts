@@ -21,9 +21,12 @@ export async function projection(tx: Tx, tipo: string, id: string) {
 const str = (v: unknown) => String(v);
 const date = (v: unknown) => new Date(str(v));
 const paramsId = "academic";
+/** Academic no publica un evento al cambiar parámetros: se vuelven a leer como máximo cada 5 minutos. */
+const PARAMS_TTL_MS = 5 * 60_000;
 @Injectable()
 export class Projections implements OnModuleInit {
   private readonly log = new Logger(Projections.name);
+  private paramsReadAt = 0;
   constructor(private readonly events: EventsService) {}
   onModuleInit() {
     // En pruebas de salud RabbitBus se sustituye por un doble sin canal de consumo.
@@ -50,6 +53,8 @@ export class Projections implements OnModuleInit {
   }
   async parameters(tx: Tx, refresh = false): Promise<Parametros> {
     if (refresh && process.env.ACADEMIC_URL && process.env.INTERNAL_TOKEN) {
+      // También tras un fallo, para no repetir la espera de 2 s en cada evento.
+      this.paramsReadAt = Date.now();
       try {
         const res = await fetch(
           new URL("/internal/v1/parametros", process.env.ACADEMIC_URL),
@@ -158,7 +163,12 @@ export class Projections implements OnModuleInit {
     )
       return;
     const now = new Date();
-    const p = await this.parameters(tx, true);
+    // La llamada HTTP ocurre dentro de la transacción del evento: se limita a la revisión
+    // diaria y a una vez cada PARAMS_TTL_MS; el resto usa la copia persistida.
+    const p = await this.parameters(
+      tx,
+      tipo === "revision" || Date.now() - this.paramsReadAt >= PARAMS_TTL_MS,
+    );
     const ids =
       tipo === "revision" || tipo === "curso" || tipo === "actividad"
         ? (
