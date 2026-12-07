@@ -73,6 +73,15 @@ resource "random_password" "internal" {
   length  = 48
   special = false
 }
+# Contraseñas de los usuarios por servicio en RDS y de RabbitMQ. Las lee la EC2; nunca salen en logs.
+resource "random_password" "db_services" {
+  length  = 40
+  special = false
+}
+resource "random_password" "rabbitmq" {
+  length  = 40
+  special = false
+}
 resource "aws_secretsmanager_secret" "runtime" {
   name_prefix             = "${var.name}-runtime-"
   recovery_window_in_days = 0
@@ -82,5 +91,7 @@ resource "aws_secretsmanager_secret_version" "runtime" {
   secret_string = jsonencode({
     ORIGIN_VERIFY_SECRET = random_password.origin.result
     INTERNAL_TOKEN       = random_password.internal.result
+    DB_SERVICES_PASSWORD = random_password.db_services.result
+    RABBITMQ_PASSWORD    = random_password.rabbitmq.result
   })
 }

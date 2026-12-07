@@ -1,0 +1,138 @@
+#!/usr/bin/env bash
+# Despliega SGM sobre la capa demo ya creada (bash scripts/demo-up.sh) con imágenes ya publicadas
+# (bash scripts/demo-images.sh). Se puede repetir: cada paso es idempotente.
+#   1. Comprueba que las imágenes de la etiqueta existen en ECR.
+#   2. Por SSM: bases en RDS, compose, arranque ordenado y semilla (scripts/demo-remoto.sh).
+#   3. Compila el frontend con el cliente Cognito de la demo, lo sube a S3 e invalida CloudFront.
+#   4. Prueba de humo a través de CloudFront.
+# Uso: bash scripts/demo-deploy.sh            (o SOLO=api | SOLO=frontend | SOLO=humo)
+# Variables opcionales: IMAGE_TAG (por defecto el commit actual), MAIL_FROM (por defecto la primera identidad SES).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+AWS() { bash scripts/aws.sh "$@" | tr -d '\r'; }
+paso() { printf '\n==> %s\n' "$*"; }
+SOLO="${SOLO:-todo}"
+case "$SOLO" in todo|api|frontend|humo) ;; *) echo "SOLO debe ser api, frontend o humo" >&2; exit 1 ;; esac
+
+paso "Leyendo los outputs de Terraform (capa demo)"
+SALIDAS="$(bash scripts/tf.sh demo output -json | tr -d '\r')"
+salida() { printf '%s' "$SALIDAS" | python -c 'import json,sys; print(json.load(sys.stdin)[sys.argv[1]]["value"])' "$1"; }
+REGION="$(salida cleanup_region)"
+INSTANCIA="$(salida instance_id)"
+URL="$(salida frontend_url)"
+REGISTRO="$(salida ecr_registry)"
+export AWS_REGION="$REGION"
+echo "Instancia ${INSTANCIA} · ${URL}"
+
+if [ "$SOLO" = todo ] || [ "$SOLO" = api ]; then
+  # Etiqueta = último commit que cambió el código de las imágenes (un commit solo de scripts no obliga a reconstruir).
+  TAG="${IMAGE_TAG:-$(git log -1 --format=%h --abbrev=12 -- services packages infrastructure/nginx package.json package-lock.json)}"
+  paso "Comprobando las imágenes ${TAG} en ECR"
+  for img in academic-service evidence-service followup-service notifications-service audit-service reports-service chatbot-service nginx; do
+    AWS ecr describe-images --region "$REGION" --repository-name "sgm/${img}" --image-ids "imageTag=${TAG}" --query 'imageDetails[0].imageTags[0]' --output text >/dev/null 2>&1 ||
+      { echo "Falta sgm/${img}:${TAG}. Corre primero: bash scripts/demo-images.sh" >&2; exit 1; }
+  done
+  echo "Las 8 imágenes existen."
+
+  # SES rechaza un remitente que no terminó su verificación: se elige el primero verificado.
+  if [ -z "${MAIL_FROM:-}" ]; then
+    IDENTIDADES="$(AWS ses list-identities --region "$REGION" --identity-type EmailAddress --query Identities --output text)"
+    MAIL_FROM="$(AWS ses get-identity-verification-attributes --region "$REGION" --identities $IDENTIDADES --output json |
+      python -c 'import json,sys; v=json.load(sys.stdin)["VerificationAttributes"]; print(next((k for k in sorted(v) if v[k]["VerificationStatus"]=="Success"), ""))')"
+  fi
+  [ -n "$MAIL_FROM" ] || { echo "No hay identidades SES verificadas; define MAIL_FROM" >&2; exit 1; }
+  echo "Remitente de correos: ${MAIL_FROM}"
+
+  # Valores no secretos que necesita el compose en la EC2.
+  DEPLOY_ENV="$(cat <<ENV
+ECR_REGISTRY=${REGISTRO}
+IMAGE_TAG=${TAG}
+DB_HOST=$(salida rds_endpoint)
+S3_BUCKET=$(salida evidencias_bucket)
+SQS_DAILY_REVIEW_URL=$(salida daily_review_queue_url)
+COGNITO_USER_POOL_ID=$(salida cognito_user_pool_id)
+COGNITO_CLIENT_IDS=$(salida cognito_client_id)
+MAIL_FROM=${MAIL_FROM}
+AWS_REGION=${REGION}
+AWSLOGS_GROUP=$(salida log_group)
+ENV
+)"
+
+  paso "Enviando el despliegue a la EC2 por SSM"
+  TMP="$(mktemp -d)"; trap 'rm -rf -- "$TMP"' EXIT
+  {
+    printf 'export COMPOSE_TXT=%q\n' "$(tr -d '\r' < infrastructure/aws/docker-compose.aws.yml)"
+    printf 'export DEPLOY_ENV_TXT=%q\n' "$DEPLOY_ENV"
+    printf 'export RDS_SECRET_ARN=%q ECR_REGISTRY=%q AWS_REGION=%q DB_HOST=%q\n' \
+      "$(salida rds_secret_arn)" "$REGISTRO" "$REGION" "$(salida rds_endpoint)"
+    tr -d '\r' < scripts/demo-remoto.sh
+  } > "$TMP/remoto.sh"
+  python - "$TMP/remoto.sh" "$TMP/parametros.json" <<'PY'
+import base64, gzip, json, sys
+script = open(sys.argv[1], "rb").read()
+# Un solo comando corto: el script va comprimido (SSM limita el tamaño de los parámetros).
+carga = base64.b64encode(gzip.compress(script, 9)).decode()
+cmd = ("umask 077; printf '%s' '" + carga + "' | base64 -d | gunzip > /tmp/sgm-deploy.sh"
+       " && bash /tmp/sgm-deploy.sh; s=$?; rm -f /tmp/sgm-deploy.sh; exit $s")
+print(f"Comando SSM: {len(cmd)} bytes", file=sys.stderr)
+json.dump({"commands": [cmd], "executionTimeout": ["1800"]}, open(sys.argv[2], "w"))
+PY
+  RUTA_PARAMS="$TMP/parametros.json"
+  command -v cygpath >/dev/null 2>&1 && RUTA_PARAMS="$(cygpath -m "$RUTA_PARAMS")"
+  COMANDO="$(AWS ssm send-command --region "$REGION" --instance-ids "$INSTANCIA" \
+    --document-name AWS-RunShellScript --comment "SGM ${TAG}" \
+    --parameters "file://${RUTA_PARAMS}" --query Command.CommandId --output text)"
+  echo "Comando SSM ${COMANDO}. Puede tardar 5-10 minutos la primera vez."
+
+  while :; do
+    sleep 15
+    ESTADO="$(AWS ssm get-command-invocation --region "$REGION" --command-id "$COMANDO" --instance-id "$INSTANCIA" --query Status --output text 2>/dev/null || echo Pending)"
+    case "$ESTADO" in Pending|InProgress|Delayed) printf '.' ;; *) break ;; esac
+  done
+  echo
+  AWS ssm get-command-invocation --region "$REGION" --command-id "$COMANDO" --instance-id "$INSTANCIA" --query StandardOutputContent --output text
+  if [ "$ESTADO" != Success ]; then
+    echo "--- Errores ---" >&2
+    AWS ssm get-command-invocation --region "$REGION" --command-id "$COMANDO" --instance-id "$INSTANCIA" --query StandardErrorContent --output text >&2
+    echo "El despliegue terminó en estado ${ESTADO}. Revisa los logs en CloudWatch (/sgm/...)." >&2
+    exit 1
+  fi
+fi
+
+if [ "$SOLO" = todo ] || [ "$SOLO" = frontend ]; then
+  paso "Compilando el frontend para ${URL}"
+  POOL="$(salida cognito_user_pool_id)"
+  (
+    cd frontend
+    [ -d node_modules ] || npm ci
+    VITE_COGNITO_AUTHORITY="https://cognito-idp.${REGION}.amazonaws.com/${POOL}" \
+    VITE_COGNITO_CLIENT_ID="$(salida cognito_client_id)" \
+    VITE_COGNITO_DOMAIN="$(salida cognito_domain_url)" \
+      npm run build
+  )
+  BUCKET="$(salida frontend_bucket)"
+  paso "Subiendo a s3://${BUCKET}"
+  # Los assets llevan hash en el nombre: caché larga. index.html siempre se revalida.
+  AWS s3 sync frontend/dist "s3://${BUCKET}" --region "$REGION" --delete --only-show-errors \
+    --exclude index.html --cache-control 'public,max-age=31536000,immutable'
+  AWS s3 cp frontend/dist/index.html "s3://${BUCKET}/index.html" --region "$REGION" --only-show-errors \
+    --cache-control 'no-cache' --content-type 'text/html; charset=utf-8'
+  INVALIDACION="$(AWS cloudfront create-invalidation --distribution-id "$(salida cloudfront_distribution_id)" --paths '/*' --query Invalidation.Id --output text)"
+  echo "Invalidación de CloudFront ${INVALIDACION} en curso."
+fi
+
+paso "Prueba de humo a través de CloudFront"
+falla=0
+revisar() { # descripción, URL, código esperado
+  local codigo
+  codigo="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$2")" || true  # sin conexión, curl ya escribe 000
+  if [ "$codigo" = "$3" ]; then echo "  ok   $1 ($codigo)"; else echo "  FALLA $1: esperaba $3 y llegó $codigo"; falla=1; fi
+}
+for s in academic evidence followup notifications audit reports chatbot; do
+  revisar "${s}-service /health" "${URL}/api/v1/${s}/health" 200
+done
+revisar "API sin token responde 401" "${URL}/api/v1/academic/programas" 401
+revisar "Frontend" "${URL}/" 200
+revisar "Ruta de la SPA (/auth/callback)" "${URL}/auth/callback" 200
+[ "$falla" = 0 ] || { echo "La prueba de humo falló." >&2; exit 1; }
+printf '\nSGM está en %s\n' "$URL"

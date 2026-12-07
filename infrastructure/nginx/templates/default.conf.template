@@ -1,6 +1,8 @@
 # API Gateway de SGM. En AWS, CloudFront envía X-Origin-Verify; en local ORIGIN_VERIFY_SECRET va vacío.
 resolver 127.0.0.11 valid=10s ipv6=off;   # DNS de Docker: vuelve a preguntar por las réplicas cada 10 s
 
+# El secreto de AWS mide 48 caracteres: con el tamaño por defecto (64) NGINX no arranca.
+map_hash_bucket_size 128;
 map $http_x_origin_verify $origen_valido {
   default 0;
   "${ORIGIN_VERIFY_SECRET}" 1;
