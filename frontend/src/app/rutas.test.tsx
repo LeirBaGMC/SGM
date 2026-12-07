@@ -66,7 +66,7 @@ describe("rutas", () => {
     abrir("/admin/usuarios");
     expect(await screen.findByRole("heading", { name: "Usuarios y roles" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Parámetros" })).toBeInTheDocument();
-    expect(await screen.findByText("No hay usuarios con esos filtros.")).toBeInTheDocument();
+    expect(await screen.findByText("No hay usuarios con esos filtros. Un usuario aparece aquí después de su primer ingreso.")).toBeInTheDocument();
     const urls = vi.mocked(fetch).mock.calls.map((c) => c[0]);
     expect(urls[0]).toBe("/api/v1/academic/me");
     expect(urls).toContain("/api/v1/academic/usuarios?page=1&size=20");
