@@ -94,6 +94,21 @@ describe("Evidencias por revisar", () => {
     expect(cuerpo).toEqual({});
   });
 
+  it("completa nombres con los postulantes del tutor cuando evidence no los trae", async () => {
+    const sinNombres = { ...bandeja[1], postulanteNombre: undefined, cursoNombre: undefined };
+    servidorFalso({
+      "GET /api/v1/evidence/tutor/evidencias-por-revisar": () => [200, pagina([sinNombres])],
+      "GET /api/v1/followup/tutor/postulantes": () => [
+        200,
+        pagina([{ inscripcionId: "i-e-1", postulanteId: "p-e-1", postulanteNombre: "Alex Carrion", cursoNombre: "Fundamentos de programación" }]),
+      ],
+    });
+    renderConQuery(<EvidenciasPorRevisar />);
+    const tabla = await screen.findByRole("table", { name: "Evidencias por revisar" });
+    expect(await within(tabla).findByText("Alex Carrion")).toBeInTheDocument();
+    expect(within(tabla).getByText("Fundamentos de programación")).toBeInTheDocument();
+  });
+
   it("bandeja vacía", async () => {
     servidorFalso({ "GET /api/v1/evidence/tutor/evidencias-por-revisar": () => [200, pagina([])] });
     renderConQuery(<EvidenciasPorRevisar />);

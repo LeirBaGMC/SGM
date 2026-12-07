@@ -45,3 +45,20 @@ export const ESTADO_PROCESO: Record<EstadoProceso, string> = {
   SIN_ACTIVIDADES: "Sin actividades",
   VENCIDO: "Plazo vencido",
 };
+
+/** Fila de "Mis postulantes" (followup GET /tutor/postulantes). */
+export interface PostulanteDelTutor {
+  inscripcionId: string;
+  postulanteId: string;
+  postulanteNombre?: string | null;
+  programaNombre?: string | null;
+  cursoId?: string;
+  cursoNombre?: string | null;
+  avance?: number;
+  brecha?: number;
+  diasRestantes?: number;
+  estadoProceso?: string;
+  riesgo?: string;
+  ultimaActividad?: string | null;
+  seguimientosSinRespuesta?: number;
+}

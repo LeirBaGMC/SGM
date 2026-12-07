@@ -122,26 +122,19 @@ describe("Mis actividades", () => {
 describe("Mi avance", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("muestra avance, esperado, plazo, semáforo y motivos", async () => {
+  it("muestra avance, esperado, plazo y ritmo sin pedir el semáforo", async () => {
     servidorFalso({
       "GET /api/v1/followup/me/avances": () => [200, pagina([avance])],
-      "GET /api/v1/followup/inscripciones/i-1/riesgo": () => [
-        200,
-        {
-          inscripcionId: "i-1",
-          nivel: "MEDIO",
-          motivos: [{ codigo: "BRECHA_MEDIA", descripcion: "Brecha de 15 puntos", nivel: "MEDIO" }],
-          evaluadoEn: "2026-12-06T20:00:00Z",
-        },
-      ],
+      "GET /api/v1/followup/inscripciones/i-1/riesgo": () => {
+        throw new Error("El postulante no debe pedir el semáforo");
+      },
     });
     render(<MiAvance />);
     expect(await screen.findByText("Fundamentos de programación")).toBeInTheDocument();
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "40");
     expect(screen.getByText("Esperado hoy: 55%")).toBeInTheDocument();
     expect(screen.getByText(/Faltan 12 días/)).toHaveTextContent("31/01/2027");
-    expect(await screen.findByText("Riesgo medio")).toBeInTheDocument();
-    expect(screen.getByText("Brecha de 15 puntos")).toBeInTheDocument();
+    expect(screen.getByText("15 puntos bajo lo esperado")).toBeInTheDocument();
     expect(screen.getByText("1 de 2")).toBeInTheDocument();
   });
 });
@@ -154,5 +147,12 @@ describe("textoDias", () => {
     expect(textoDias(0)).toBe("Vence hoy");
     expect(textoDias(-1)).toBe("Venció hace 1 día");
     expect(textoDias(-4)).toBe("Venció hace 4 días");
+  });
+
+  it("ritmo frente a lo esperado", async () => {
+    const { textoRitmo } = await import("@/modules/followup/MiAvance");
+    expect(textoRitmo(0)).toBe("Vas al día");
+    expect(textoRitmo(-3)).toBe("Vas al día");
+    expect(textoRitmo(1)).toBe("1 punto bajo lo esperado");
   });
 });
