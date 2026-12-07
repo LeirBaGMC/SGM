@@ -1,3 +1,4 @@
+import { ID_REGEX } from "@sgm/auth";
 import { Type, Transform } from "class-transformer";
 import {
   ValidateIf,
@@ -8,7 +9,6 @@ import {
   ArrayMinSize,
   ArrayUnique,
   IsIn,
-  IsUUID,
   IsString,
   IsBoolean,
   IsInt,
@@ -47,7 +47,7 @@ export class ListarProrrogasQuery {
 
 export class ReasignarTutorDto {
   @IsString()
-  @IsUUID("all")
+  @Matches(ID_REGEX, { message: "$property debe ser un identificador válido." })
   tutorId!: string;
   @IsString()
   motivo!: string;
@@ -61,13 +61,13 @@ export class CancelarInscripcionDto {
 
 export class InscribirseAsignadoDto {
   @IsString()
-  @IsUUID("all")
+  @Matches(ID_REGEX, { message: "$property debe ser un identificador válido." })
   asignacionId!: string;
 }
 
 export class InscribirEnNombreDto {
   @IsString()
-  @IsUUID("all")
+  @Matches(ID_REGEX, { message: "$property debe ser un identificador válido." })
   asignacionId!: string;
   @IsString()
   @MinLength(1)
@@ -77,19 +77,19 @@ export class InscribirEnNombreDto {
 export class ListarInscripcionesQuery {
   @ValidateIf((_o, v) => v !== undefined)
   @IsString()
-  @IsUUID("all")
+  @Matches(ID_REGEX, { message: "$property debe ser un identificador válido." })
   programaId?: string;
   @ValidateIf((_o, v) => v !== undefined)
   @IsString()
-  @IsUUID("all")
+  @Matches(ID_REGEX, { message: "$property debe ser un identificador válido." })
   convocatoriaId?: string;
   @ValidateIf((_o, v) => v !== undefined)
   @IsString()
-  @IsUUID("all")
+  @Matches(ID_REGEX, { message: "$property debe ser un identificador válido." })
   cursoId?: string;
   @ValidateIf((_o, v) => v !== undefined)
   @IsString()
-  @IsUUID("all")
+  @Matches(ID_REGEX, { message: "$property debe ser un identificador válido." })
   tutorId?: string;
   @ValidateIf((_o, v) => v !== undefined)
   @IsIn(["ACTIVA", "CANCELADA"])
@@ -109,10 +109,10 @@ export class ListarInscripcionesQuery {
 
 export class AsignarCursoDto {
   @IsString()
-  @IsUUID("all")
+  @Matches(ID_REGEX, { message: "$property debe ser un identificador válido." })
   cursoId!: string;
   @IsString()
-  @IsUUID("all")
+  @Matches(ID_REGEX, { message: "$property debe ser un identificador válido." })
   tutorId!: string;
 }
 
@@ -138,7 +138,7 @@ export class ListarPostulacionesProgramaQuery {
 
 export class CrearPostulacionDto {
   @IsString()
-  @IsUUID("all")
+  @Matches(ID_REGEX, { message: "$property debe ser un identificador válido." })
   programaId!: string;
 }
 
@@ -202,7 +202,7 @@ export class ActualizarActividadDto {
 
 export class GuardarPonderacionesDtoItemsItem {
   @IsString()
-  @IsUUID("all")
+  @Matches(ID_REGEX, { message: "$property debe ser un identificador válido." })
   actividadId!: string;
   @IsNumber({ allowNaN: false, allowInfinity: false })
   @Max(100)
@@ -364,7 +364,7 @@ export class ListarConvocatoriasQuery {
 export class AsignarCoordinadoresDto {
   @IsArray()
   @ArrayUnique()
-  @IsUUID("all", { each: true })
+  @Matches(ID_REGEX, { each: true, message: "Cada valor de $property debe ser un identificador válido." })
   coordinadorIds!: string[];
 }
 

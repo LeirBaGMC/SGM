@@ -7,11 +7,10 @@ import {
   HttpCode,
   NotFoundException,
   Param,
-  ParseUUIDPipe,
   Post,
   Query,
 } from "@nestjs/common";
-import { AuthUser, CurrentUser, Internal, Roles } from "@sgm/auth";
+import { AuthUser, CurrentUser, Internal, Roles, ParseIdPipe } from "@sgm/auth";
 import { Transform, Type } from "class-transformer";
 import {
   IsBoolean,
@@ -139,7 +138,7 @@ export class NotificationsController {
   @Roles(...roles)
   async read(
     @CurrentUser() u: AuthUser,
-    @Param("notificacionId", ParseUUIDPipe) id: string,
+    @Param("notificacionId", ParseIdPipe) id: string,
   ) {
     const where = { id, destinatarioId: u.sub };
     await this.db.notificacion.updateMany({
@@ -163,7 +162,7 @@ export class NotificationsController {
   @Roles("admin", "tutor", "coordinador")
   async mails(
     @CurrentUser() user: AuthUser,
-    @Param("postulanteId", ParseUUIDPipe) postulanteId: string,
+    @Param("postulanteId", ParseIdPipe) postulanteId: string,
     @Query() q: MailQuery,
   ) {
     if (q.desde && q.hasta && new Date(q.desde) > new Date(q.hasta))

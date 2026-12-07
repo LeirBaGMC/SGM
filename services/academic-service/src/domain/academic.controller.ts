@@ -10,9 +10,8 @@ import {
   Param,
   Query,
   Req,
-  ParseUUIDPipe,
-} from "@nestjs/common";
-import { AuthUser, CurrentUser, Roles, Internal } from "@sgm/auth";
+  } from "@nestjs/common";
+import { AuthUser, CurrentUser, Roles, Internal, ParseIdPipe } from "@sgm/auth";
 import { Request } from "express";
 import * as D from "./academic.dto";
 import { AcademicService } from "./academic.service";
@@ -36,7 +35,7 @@ export class AcademicController {
   @HttpCode(200)
   obtenerUsuario(
     @CurrentUser() user: AuthUser,
-    @Param("usuarioId", new ParseUUIDPipe()) usuarioId: string,
+    @Param("usuarioId", ParseIdPipe) usuarioId: string,
   ) {
     return this.service.obtenerUsuario(user, usuarioId);
   }
@@ -46,7 +45,7 @@ export class AcademicController {
   @HttpCode(200)
   actualizarUsuario(
     @CurrentUser() user: AuthUser,
-    @Param("usuarioId", new ParseUUIDPipe()) usuarioId: string,
+    @Param("usuarioId", ParseIdPipe) usuarioId: string,
     @Body() body: D.ActualizarUsuarioDto,
   ) {
     return this.service.actualizarUsuario(user, usuarioId, body);
@@ -57,7 +56,7 @@ export class AcademicController {
   @HttpCode(200)
   asignarRoles(
     @CurrentUser() user: AuthUser,
-    @Param("usuarioId", new ParseUUIDPipe()) usuarioId: string,
+    @Param("usuarioId", ParseIdPipe) usuarioId: string,
     @Body() body: D.AsignarRolesDto,
   ) {
     return this.service.asignarRoles(user, usuarioId, body);
@@ -157,7 +156,7 @@ export class AcademicController {
   @HttpCode(200)
   obtenerPrograma(
     @CurrentUser() user: AuthUser,
-    @Param("programaId", new ParseUUIDPipe()) programaId: string,
+    @Param("programaId", ParseIdPipe) programaId: string,
   ) {
     return this.service.obtenerPrograma(user, programaId);
   }
@@ -167,7 +166,7 @@ export class AcademicController {
   @HttpCode(200)
   actualizarPrograma(
     @CurrentUser() user: AuthUser,
-    @Param("programaId", new ParseUUIDPipe()) programaId: string,
+    @Param("programaId", ParseIdPipe) programaId: string,
     @Body() body: D.ActualizarProgramaDto,
   ) {
     return this.service.actualizarPrograma(user, programaId, body);
@@ -178,7 +177,7 @@ export class AcademicController {
   @HttpCode(200)
   listarCoordinadores(
     @CurrentUser() user: AuthUser,
-    @Param("programaId", new ParseUUIDPipe()) programaId: string,
+    @Param("programaId", ParseIdPipe) programaId: string,
   ) {
     return this.service.listarCoordinadores(user, programaId);
   }
@@ -188,7 +187,7 @@ export class AcademicController {
   @HttpCode(200)
   asignarCoordinadores(
     @CurrentUser() user: AuthUser,
-    @Param("programaId", new ParseUUIDPipe()) programaId: string,
+    @Param("programaId", ParseIdPipe) programaId: string,
     @Body() body: D.AsignarCoordinadoresDto,
   ) {
     return this.service.asignarCoordinadores(user, programaId, body);
@@ -199,7 +198,7 @@ export class AcademicController {
   @HttpCode(200)
   listarConvocatorias(
     @CurrentUser() user: AuthUser,
-    @Param("programaId", new ParseUUIDPipe()) programaId: string,
+    @Param("programaId", ParseIdPipe) programaId: string,
     @Query() query: D.ListarConvocatoriasQuery,
   ) {
     return this.service.listarConvocatorias(user, programaId, query);
@@ -210,7 +209,7 @@ export class AcademicController {
   @HttpCode(201)
   crearConvocatoria(
     @CurrentUser() user: AuthUser,
-    @Param("programaId", new ParseUUIDPipe()) programaId: string,
+    @Param("programaId", ParseIdPipe) programaId: string,
     @Body() body: D.CrearConvocatoriaDto,
   ) {
     return this.service.crearConvocatoria(user, programaId, body);
@@ -221,7 +220,7 @@ export class AcademicController {
   @HttpCode(200)
   obtenerConvocatoria(
     @CurrentUser() user: AuthUser,
-    @Param("convocatoriaId", new ParseUUIDPipe()) convocatoriaId: string,
+    @Param("convocatoriaId", ParseIdPipe) convocatoriaId: string,
   ) {
     return this.service.obtenerConvocatoria(user, convocatoriaId);
   }
@@ -231,7 +230,7 @@ export class AcademicController {
   @HttpCode(200)
   actualizarConvocatoria(
     @CurrentUser() user: AuthUser,
-    @Param("convocatoriaId", new ParseUUIDPipe()) convocatoriaId: string,
+    @Param("convocatoriaId", ParseIdPipe) convocatoriaId: string,
     @Body() body: D.ActualizarConvocatoriaDto,
   ) {
     return this.service.actualizarConvocatoria(user, convocatoriaId, body);
@@ -242,7 +241,7 @@ export class AcademicController {
   @HttpCode(200)
   publicarConvocatoria(
     @CurrentUser() user: AuthUser,
-    @Param("convocatoriaId", new ParseUUIDPipe()) convocatoriaId: string,
+    @Param("convocatoriaId", ParseIdPipe) convocatoriaId: string,
   ) {
     return this.service.publicarConvocatoria(user, convocatoriaId);
   }
@@ -252,7 +251,7 @@ export class AcademicController {
   @HttpCode(200)
   listarCursos(
     @CurrentUser() user: AuthUser,
-    @Param("convocatoriaId", new ParseUUIDPipe()) convocatoriaId: string,
+    @Param("convocatoriaId", ParseIdPipe) convocatoriaId: string,
     @Query() query: D.ListarCursosQuery,
   ) {
     return this.service.listarCursos(user, convocatoriaId, query);
@@ -263,7 +262,7 @@ export class AcademicController {
   @HttpCode(201)
   crearCurso(
     @CurrentUser() user: AuthUser,
-    @Param("convocatoriaId", new ParseUUIDPipe()) convocatoriaId: string,
+    @Param("convocatoriaId", ParseIdPipe) convocatoriaId: string,
     @Body() body: D.CrearCursoDto,
   ) {
     return this.service.crearCurso(user, convocatoriaId, body);
@@ -274,7 +273,7 @@ export class AcademicController {
   @HttpCode(200)
   obtenerCurso(
     @CurrentUser() user: AuthUser,
-    @Param("cursoId", new ParseUUIDPipe()) cursoId: string,
+    @Param("cursoId", ParseIdPipe) cursoId: string,
   ) {
     return this.service.obtenerCurso(user, cursoId);
   }
@@ -284,7 +283,7 @@ export class AcademicController {
   @HttpCode(200)
   actualizarCurso(
     @CurrentUser() user: AuthUser,
-    @Param("cursoId", new ParseUUIDPipe()) cursoId: string,
+    @Param("cursoId", ParseIdPipe) cursoId: string,
     @Body() body: D.ActualizarCursoDto,
   ) {
     return this.service.actualizarCurso(user, cursoId, body);
@@ -295,7 +294,7 @@ export class AcademicController {
   @HttpCode(200)
   listarActividades(
     @CurrentUser() user: AuthUser,
-    @Param("cursoId", new ParseUUIDPipe()) cursoId: string,
+    @Param("cursoId", ParseIdPipe) cursoId: string,
   ) {
     return this.service.listarActividades(user, cursoId);
   }
@@ -305,7 +304,7 @@ export class AcademicController {
   @HttpCode(201)
   crearActividad(
     @CurrentUser() user: AuthUser,
-    @Param("cursoId", new ParseUUIDPipe()) cursoId: string,
+    @Param("cursoId", ParseIdPipe) cursoId: string,
     @Body() body: D.CrearActividadDto,
   ) {
     return this.service.crearActividad(user, cursoId, body);
@@ -316,7 +315,7 @@ export class AcademicController {
   @HttpCode(200)
   guardarPonderaciones(
     @CurrentUser() user: AuthUser,
-    @Param("cursoId", new ParseUUIDPipe()) cursoId: string,
+    @Param("cursoId", ParseIdPipe) cursoId: string,
     @Body() body: D.GuardarPonderacionesDto,
   ) {
     return this.service.guardarPonderaciones(user, cursoId, body);
@@ -327,7 +326,7 @@ export class AcademicController {
   @HttpCode(200)
   actualizarActividad(
     @CurrentUser() user: AuthUser,
-    @Param("actividadId", new ParseUUIDPipe()) actividadId: string,
+    @Param("actividadId", ParseIdPipe) actividadId: string,
     @Body() body: D.ActualizarActividadDto,
   ) {
     return this.service.actualizarActividad(user, actividadId, body);
@@ -338,7 +337,7 @@ export class AcademicController {
   @HttpCode(204)
   eliminarActividad(
     @CurrentUser() user: AuthUser,
-    @Param("actividadId", new ParseUUIDPipe()) actividadId: string,
+    @Param("actividadId", ParseIdPipe) actividadId: string,
   ) {
     return this.service.eliminarActividad(user, actividadId);
   }
@@ -385,7 +384,7 @@ export class AcademicController {
   @HttpCode(200)
   listarPostulacionesPrograma(
     @CurrentUser() user: AuthUser,
-    @Param("programaId", new ParseUUIDPipe()) programaId: string,
+    @Param("programaId", ParseIdPipe) programaId: string,
     @Query() query: D.ListarPostulacionesProgramaQuery,
   ) {
     return this.service.listarPostulacionesPrograma(user, programaId, query);
@@ -396,7 +395,7 @@ export class AcademicController {
   @HttpCode(200)
   asignarCursoYTutor(
     @CurrentUser() user: AuthUser,
-    @Param("postulacionId", new ParseUUIDPipe()) postulacionId: string,
+    @Param("postulacionId", ParseIdPipe) postulacionId: string,
     @Body() body: D.AsignarCursoDto,
   ) {
     return this.service.asignarCursoYTutor(user, postulacionId, body);
@@ -407,7 +406,7 @@ export class AcademicController {
   @HttpCode(204)
   quitarAsignacion(
     @CurrentUser() user: AuthUser,
-    @Param("postulacionId", new ParseUUIDPipe()) postulacionId: string,
+    @Param("postulacionId", ParseIdPipe) postulacionId: string,
   ) {
     return this.service.quitarAsignacion(user, postulacionId);
   }
@@ -447,7 +446,7 @@ export class AcademicController {
   @HttpCode(200)
   obtenerInscripcion(
     @CurrentUser() user: AuthUser,
-    @Param("inscripcionId", new ParseUUIDPipe()) inscripcionId: string,
+    @Param("inscripcionId", ParseIdPipe) inscripcionId: string,
   ) {
     return this.service.obtenerInscripcion(user, inscripcionId);
   }
@@ -457,7 +456,7 @@ export class AcademicController {
   @HttpCode(200)
   cancelarInscripcion(
     @CurrentUser() user: AuthUser,
-    @Param("inscripcionId", new ParseUUIDPipe()) inscripcionId: string,
+    @Param("inscripcionId", ParseIdPipe) inscripcionId: string,
     @Body() body: D.CancelarInscripcionDto,
   ) {
     return this.service.cancelarInscripcion(user, inscripcionId, body);
@@ -468,7 +467,7 @@ export class AcademicController {
   @HttpCode(200)
   reasignarTutor(
     @CurrentUser() user: AuthUser,
-    @Param("inscripcionId", new ParseUUIDPipe()) inscripcionId: string,
+    @Param("inscripcionId", ParseIdPipe) inscripcionId: string,
     @Body() body: D.ReasignarTutorDto,
   ) {
     return this.service.reasignarTutor(user, inscripcionId, body);
@@ -479,7 +478,7 @@ export class AcademicController {
   @HttpCode(200)
   listarProrrogas(
     @CurrentUser() user: AuthUser,
-    @Param("inscripcionId", new ParseUUIDPipe()) inscripcionId: string,
+    @Param("inscripcionId", ParseIdPipe) inscripcionId: string,
     @Query() query: D.ListarProrrogasQuery,
   ) {
     return this.service.listarProrrogas(user, inscripcionId, query);
@@ -490,7 +489,7 @@ export class AcademicController {
   @HttpCode(201)
   crearProrroga(
     @CurrentUser() user: AuthUser,
-    @Param("inscripcionId", new ParseUUIDPipe()) inscripcionId: string,
+    @Param("inscripcionId", ParseIdPipe) inscripcionId: string,
     @Body() body: D.CrearProrrogaDto,
   ) {
     return this.service.crearProrroga(user, inscripcionId, body);
@@ -500,7 +499,7 @@ export class AcademicController {
   @Internal()
   @HttpCode(200)
   obtenerTutorVigente(
-    @Param("inscripcionId", new ParseUUIDPipe()) inscripcionId: string,
+    @Param("inscripcionId", ParseIdPipe) inscripcionId: string,
   ) {
     return this.service.obtenerTutorVigente(inscripcionId);
   }

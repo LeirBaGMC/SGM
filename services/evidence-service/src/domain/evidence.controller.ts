@@ -4,22 +4,21 @@ import {
   Get,
   Post,
   Param,
-  ParseUUIDPipe,
   Query,
   UseInterceptors,
   UploadedFile,
   HttpCode,
 } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
-import { CurrentUser, Roles } from "@sgm/auth";
+import { CurrentUser, Roles, ParseIdPipe, ID_REGEX } from "@sgm/auth";
 import { Transform } from "class-transformer";
 import {
+  Matches,
   IsIn,
   IsInt,
   IsBoolean,
   IsOptional,
   IsString,
-  IsUUID,
   Max,
   Min,
 } from "class-validator";
@@ -48,12 +47,12 @@ class Page {
   @IsOptional() @integer() @IsInt() @Min(1) @Max(100) size?: number;
 }
 class Documents extends Page {
-  @IsOptional() @IsUUID() postulanteId?: string;
+  @IsOptional() @Matches(ID_REGEX, { message: "$property debe ser un identificador válido." }) postulanteId?: string;
   @IsOptional() @IsIn(types) tipo?: string;
 }
 class Evidences extends Page {
   @IsOptional() @IsIn(states) estado?: string;
-  @IsOptional() @IsUUID() actividadId?: string;
+  @IsOptional() @Matches(ID_REGEX, { message: "$property debe ser un identificador válido." }) actividadId?: string;
   @IsOptional()
   @Transform(({ value }) =>
     value === "true" ? true : value === "false" ? false : value,
@@ -62,8 +61,8 @@ class Evidences extends Page {
   soloUltima?: boolean;
 }
 class Pending extends Page {
-  @IsOptional() @IsUUID() inscripcionId?: string;
-  @IsOptional() @IsUUID() cursoId?: string;
+  @IsOptional() @Matches(ID_REGEX, { message: "$property debe ser un identificador válido." }) inscripcionId?: string;
+  @IsOptional() @Matches(ID_REGEX, { message: "$property debe ser un identificador válido." }) cursoId?: string;
 }
 class DocumentUpload {
   @IsIn(types) tipo!: string;
@@ -99,14 +98,14 @@ export class EvidenceController {
   }
   @Get("documentos/:id")
   @Roles(...readers)
-  document(@CurrentUser() u: AuthUser, @Param("id", ParseUUIDPipe) id: string) {
+  document(@CurrentUser() u: AuthUser, @Param("id", ParseIdPipe) id: string) {
     return this.service.document(u, id);
   }
   @Get("documentos/:id/descarga")
   @Roles(...readers)
   signDocument(
     @CurrentUser() u: AuthUser,
-    @Param("id", ParseUUIDPipe) id: string,
+    @Param("id", ParseIdPipe) id: string,
   ) {
     return this.service.document(u, id, true);
   }
@@ -115,8 +114,8 @@ export class EvidenceController {
   @UseInterceptors(upload(25 * MB, 1))
   putEvidence(
     @CurrentUser() u: AuthUser,
-    @Param("id", ParseUUIDPipe) id: string,
-    @Param("activity", ParseUUIDPipe) activity: string,
+    @Param("id", ParseIdPipe) id: string,
+    @Param("activity", ParseIdPipe) activity: string,
     @Body() b: EvidenceUpload,
     @UploadedFile() f?: Upload,
   ) {
@@ -126,21 +125,21 @@ export class EvidenceController {
   @Roles(...readers)
   list(
     @CurrentUser() u: AuthUser,
-    @Param("id", ParseUUIDPipe) id: string,
+    @Param("id", ParseIdPipe) id: string,
     @Query() q: Evidences,
   ) {
     return this.service.list(u, id, q);
   }
   @Get("evidencias/:id")
   @Roles(...readers)
-  detail(@CurrentUser() u: AuthUser, @Param("id", ParseUUIDPipe) id: string) {
+  detail(@CurrentUser() u: AuthUser, @Param("id", ParseIdPipe) id: string) {
     return this.service.detail(u, id);
   }
   @Get("evidencias/:id/descarga")
   @Roles(...readers)
   signEvidence(
     @CurrentUser() u: AuthUser,
-    @Param("id", ParseUUIDPipe) id: string,
+    @Param("id", ParseIdPipe) id: string,
   ) {
     return this.service.detail(u, id, true);
   }
@@ -149,7 +148,7 @@ export class EvidenceController {
   @HttpCode(200)
   approve(
     @CurrentUser() u: AuthUser,
-    @Param("id", ParseUUIDPipe) id: string,
+    @Param("id", ParseIdPipe) id: string,
     @Body() b: Review,
   ) {
     return this.service.review(u, id, true, b?.observacion);
@@ -159,7 +158,7 @@ export class EvidenceController {
   @HttpCode(200)
   reject(
     @CurrentUser() u: AuthUser,
-    @Param("id", ParseUUIDPipe) id: string,
+    @Param("id", ParseIdPipe) id: string,
     @Body() b: Review,
   ) {
     return this.service.review(u, id, false, b?.observacion);
