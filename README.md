@@ -2,6 +2,7 @@
 
 Plataforma web para gestionar, monitorear y dar seguimiento a los cursos preparatorios de postulantes a maestría.
 
+- **Contexto completo para retomar el proyecto: [`docs/CONTEXTO.md`](docs/CONTEXTO.md)**
 - Plan y decisiones: [`MASTER_PLAN.md`](MASTER_PLAN.md)
 - Reglas de negocio: [`docs/business-rules.md`](docs/business-rules.md)
 - Estado del proyecto: [`PROJECT_STATUS.md`](PROJECT_STATUS.md)
