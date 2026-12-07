@@ -29,14 +29,14 @@ export function MensajesTutor() {
   if (!items.length) return null;
 
   return (
-    <Tarjeta className="mb-4 border-l-4 border-monet">
+    <Tarjeta className="mb-4 border-l-4 border-accion">
       <h2 className="flex items-center gap-2 text-base font-semibold">
         <MessageCircle aria-hidden className="size-5" />
         Tu tutor espera tu respuesta
       </h2>
       <ul className="mt-3 space-y-3">
         {items.map((s) => (
-          <li key={s.id} className="flex flex-wrap items-start justify-between gap-3 rounded-lg bg-papel/50 p-3 text-sm">
+          <li key={s.id} className="flex flex-wrap items-start justify-between gap-3 rounded-lg bg-fondo/50 p-3 text-sm">
             <div className="min-w-0">
               <p className="text-xs text-tinta/70">
                 {formatearFechaHora(s.fechaHora)} · {TIPO_CONTACTO[s.tipoContacto] ?? s.tipoContacto}
@@ -86,10 +86,10 @@ function DialogoResponder({ seguimiento, alCerrar }: { seguimiento: Seguimiento;
           if (!vacio) responder.mutate();
         }}
       >
-        <p className="rounded-lg bg-papel/60 p-3">{seguimiento.accionRealizada}</p>
+        <p className="rounded-lg bg-fondo/60 p-3">{seguimiento.accionRealizada}</p>
         <div className="flex flex-col gap-1">
           <label htmlFor="respuesta-seguimiento" className="font-medium">
-            Tu respuesta<span aria-hidden className="text-monet"> *</span>
+            Tu respuesta<span aria-hidden className="text-accion"> *</span>
           </label>
           <textarea
             id="respuesta-seguimiento"

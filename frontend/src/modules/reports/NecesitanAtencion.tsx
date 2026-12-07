@@ -154,7 +154,7 @@ export function NecesitanAtencion({ filtros, nivel }: { filtros: ValorFiltros; n
         ) : inscripciones.isLoading || (cargandoRiesgos && filas.length === 0) ? (
           <Esqueleto filas={3} />
         ) : visibles.length === 0 ? (
-          <p className="rounded-lg bg-papel/50 p-4 text-sm">
+          <p className="rounded-lg bg-fondo/50 p-4 text-sm">
             {nivel ? `Nadie en ${titulo.toLowerCase()} con estos filtros.` : "Nadie en riesgo alto ni medio con estos filtros."}
           </p>
         ) : (

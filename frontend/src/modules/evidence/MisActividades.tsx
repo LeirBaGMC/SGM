@@ -226,11 +226,11 @@ function DialogoSubir({ inscripcionId, fila, alCerrar }: { inscripcionId: string
         )}
         <div className="flex flex-col gap-1">
           <label htmlFor="archivo-evidencia" className="text-sm font-medium">
-            Archivo<span aria-hidden className="text-monet"> *</span>
+            Archivo<span aria-hidden className="text-accion"> *</span>
           </label>
           <label
             className={cn(
-              "flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed p-6 text-center text-sm hover:bg-papel/50",
+              "flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed p-6 text-center text-sm hover:bg-fondo/50",
               intentado && error ? "border-riesgo-alto" : "border-tinta/30",
             )}
           >

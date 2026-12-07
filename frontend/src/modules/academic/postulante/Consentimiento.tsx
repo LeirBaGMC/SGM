@@ -29,9 +29,9 @@ export function AceptarConsentimiento() {
   );
 
   return (
-    <Tarjeta className="mb-6 border-l-4 border-bosque">
+    <Tarjeta className="mb-6 border-l-4 border-marca">
       <h2 className="mb-3 flex items-center gap-2 text-base font-semibold">
-        <ShieldCheck aria-hidden className="size-5 text-bosque" />
+        <ShieldCheck aria-hidden className="size-5 text-marca" />
         Tratamiento de tus datos personales
       </h2>
       {texto.isLoading ? (
@@ -44,7 +44,7 @@ export function AceptarConsentimiento() {
             <p className="text-sm whitespace-pre-line">{texto.data.texto}</p>
             <p className="mt-2 text-xs text-tinta/70">Versión {texto.data.version}</p>
             <label className="mt-4 flex items-start gap-2 text-sm">
-              <input type="checkbox" className="mt-0.5 size-4 accent-monet" checked={leido} onChange={(e) => setLeido(e.target.checked)} />
+              <input type="checkbox" className="mt-0.5 size-4 accent-accion" checked={leido} onChange={(e) => setLeido(e.target.checked)} />
               Leí el texto y autorizo el tratamiento de mis datos.
             </label>
             <div className="mt-4">

@@ -25,16 +25,16 @@ De la plantilla se toma **solo la estructura** (disposición, jerarquía, compon
 
 | En la plantilla | En este sistema |
 | --- | --- |
-| Botón principal naranja | Azul `monet` `#2B5A87` con texto blanco |
-| Fondo gris claro del contenido | `papel` `#F2ECDF` |
-| Barra lateral blanca | Verde `bosque` `#2D4535` con texto `papel` (contraste 8.9:1) |
-| Ítem activo naranja | Fondo `papel` completo (sin barra lateral) y texto `bosque` en negrita |
-| Encabezado de tabla gris | `salvia` con texto `tinta` |
+| Botón principal naranja | Azul pizarra `accion` `#34506E` con texto blanco |
+| Fondo gris claro del contenido | `fondo` `#F4F4F1` |
+| Barra lateral blanca | Grafito `marca` `#262E36` con texto `fondo` (contraste 12.5:1) |
+| Ítem activo naranja | Fondo `fondo` completo (sin barra lateral) y texto `marca` en negrita |
+| Encabezado de tabla gris | `suave` con texto `tinta` |
 | Botón secundario azul oscuro | Botón con borde Tinta y fondo blanco |
 | Etiquetas verdes "Active" | Etiquetas de estado con ícono y texto; para riesgo, el componente `Semaforo` |
-| Tarjetas de resumen de colores (naranja, azul, verde) | Tarjetas blancas con ícono `bosque`; las de riesgo usan el color del semáforo |
+| Tarjetas de resumen de colores (naranja, azul, verde) | Tarjetas blancas con ícono `marca`; las de riesgo usan el color del semáforo |
 | Botones Facebook, Google, Apple del login | Un solo botón "Entrar con Microsoft" (D-02) |
-| Foto del login | Panel `bosque` con flores de jazmín en SVG propio y tres puntos del sistema (D-28: sin imágenes de terceros) |
+| Foto del login | Panel `marca` liso con una frase y tres puntos del sistema (D-28: sin imágenes de terceros) |
 
 ### Hallazgo de accesibilidad en la paleta
 

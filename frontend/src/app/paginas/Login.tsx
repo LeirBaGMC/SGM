@@ -15,9 +15,9 @@ export function Login() {
   return (
     <div className="grid min-h-full lg:grid-cols-2">
       <div className="flex items-center justify-center p-6">
-        <div className="w-full max-w-[440px] animate-entrar rounded-tarjeta border border-bosque/10 bg-white p-8 shadow-[0_1px_2px_rgb(45_69_53/0.05),0_16px_40px_-20px_rgb(45_69_53/0.35)]">
+        <div className="w-full max-w-[440px] animate-entrar rounded-tarjeta border border-marca/10 bg-white p-8 shadow-[0_1px_2px_rgb(38_46_54/0.05),0_16px_40px_-20px_rgb(38_46_54/0.35)]">
           <div className="flex items-center gap-3">
-            <span aria-hidden className="grid size-11 place-items-center rounded-xl bg-bosque text-lg font-bold text-papel">
+            <span aria-hidden className="grid size-11 place-items-center rounded-xl bg-marca text-lg font-bold text-fondo">
               S
             </span>
             <p className="text-2xl font-bold tracking-wide">SGM</p>
@@ -48,18 +48,15 @@ const PUNTOS = [
   { Icono: FileBarChart2, texto: "Dashboard y reportes listos para coordinación." },
 ];
 
-/** Panel decorativo del login (D-28): verde bosque con flores de jazmín dibujadas en SVG propio. */
+/** Panel del login (D-28): grafito liso con el propósito del sistema; sin imágenes de terceros. */
 function PanelMarca() {
   return (
-    <div className="relative m-6 hidden overflow-hidden rounded-tarjeta bg-bosque text-papel lg:flex lg:items-center">
-      <Jazmin className="absolute -top-16 -right-16 size-80 opacity-20" />
-      <Jazmin className="absolute -bottom-24 -left-20 size-96 rotate-45 opacity-10" />
-      <Jazmin className="absolute right-12 bottom-14 size-20 -rotate-12 opacity-25" />
+    <div className="relative m-6 hidden overflow-hidden rounded-tarjeta bg-marca text-fondo lg:flex lg:items-center">
       <div className="relative max-w-md animate-entrar px-12 [animation-delay:120ms]">
         <p className="text-3xl leading-tight font-semibold text-balance">Acompañar a cada postulante hasta su maestría.</p>
         <ul className="mt-8 space-y-4">
           {PUNTOS.map(({ Icono, texto }) => (
-            <li key={texto} className="flex items-start gap-3 text-papel/90">
+            <li key={texto} className="flex items-start gap-3 text-fondo/90">
               <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-white/10">
                 <Icono aria-hidden className="size-4" />
               </span>
@@ -69,19 +66,5 @@ function PanelMarca() {
         </ul>
       </div>
     </div>
-  );
-}
-
-/** Flor de jazmín de cinco pétalos, en trazo; hereda el color del texto. */
-function Jazmin({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 200 200" aria-hidden className={className} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-      {[0, 72, 144, 216, 288].map((a) => (
-        <path key={a} transform={`rotate(${a} 100 100)`} d="M100 92 C 82 70, 84 30, 100 18 C 116 30, 118 70, 100 92 Z" />
-      ))}
-      <circle cx="100" cy="100" r="9" />
-      <path d="M100 109 C 104 140, 120 165, 150 185" />
-      <path d="M128 160 C 140 150, 158 150, 168 158 C 156 168, 140 168, 128 160 Z" />
-    </svg>
   );
 }

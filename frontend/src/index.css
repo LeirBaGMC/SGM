@@ -1,18 +1,18 @@
 @import "tailwindcss";
 
 /*
- * Paleta "Jazmín" (docs/diseno/tokens.md): papel crema, verde bosque y salvia del afiche de jazmín,
- * azul de los nenúfares de Monet para las acciones y el rojo del lirio solo para alertas.
- * Contraste AA verificado: tinta/papel 12.6, papel/bosque 8.9, blanco/monet 7.1, tinta/salvia 8.1.
+ * Paleta sobria "Grafito" (docs/diseno/tokens.md). Los tokens tienen nombre de función, no de color,
+ * para cambiar la paleta sin tocar componentes. Contraste AA verificado:
+ * tinta/fondo 14.7 · fondo/marca 12.5 · blanco/accion 8.3 · tinta/suave 12.8.
  */
 @theme {
-  --color-papel: #f2ecdf;
-  --color-white: #fffdf8;
-  --color-bosque: #2d4535;
-  --color-salvia: #b5c4aa;
-  --color-monet: #2b5a87;
-  --color-monet-oscuro: #21476b;
-  --color-tinta: #1f2a24;
+  --color-fondo: #f4f4f1;
+  --color-white: #ffffff;
+  --color-marca: #262e36;
+  --color-suave: #e3e5e1;
+  --color-accion: #34506e;
+  --color-accion-oscuro: #263d55;
+  --color-tinta: #1c2126;
   --color-riesgo-bajo: #2e7d32;
   --color-riesgo-medio: #b26a00;
   --color-riesgo-alto: #b3261e;
@@ -43,7 +43,7 @@ body,
 }
 
 body {
-  background: var(--color-papel);
+  background: var(--color-fondo);
   color: var(--color-tinta);
   font-family: system-ui, "Segoe UI", Roboto, sans-serif;
   font-size: clamp(14px, 0.85rem + 0.1vw, 16px);
@@ -52,18 +52,18 @@ body {
 }
 
 ::selection {
-  background: color-mix(in oklab, var(--color-salvia) 70%, white);
+  background: var(--color-suave);
   color: var(--color-tinta);
 }
 
 :focus-visible {
-  outline-color: var(--color-monet);
+  outline-color: var(--color-accion);
 }
 
 /* Barras de desplazamiento discretas, del color de la paleta. */
 * {
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in oklab, var(--color-bosque) 35%, transparent) transparent;
+  scrollbar-color: color-mix(in oklab, var(--color-marca) 35%, transparent) transparent;
 }
 
 /* Diálogo nativo: entra con escala suave y el fondo se oscurece con un velo verde. */
@@ -71,7 +71,7 @@ dialog[open] {
   animation: var(--animate-aparecer);
 }
 dialog::backdrop {
-  background: color-mix(in oklab, var(--color-bosque) 45%, transparent);
+  background: color-mix(in oklab, var(--color-marca) 45%, transparent);
   backdrop-filter: blur(2px);
   animation: fundido 200ms ease-out both;
 }

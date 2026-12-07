@@ -204,7 +204,7 @@ export function DialogoRevisar({ item, alCerrar }: { item: EvidenciaPorRevisar; 
           detalle.data && (
             <>
               {detalle.data.comentarioPostulante && (
-                <div className="rounded-lg bg-papel/60 p-3">
+                <div className="rounded-lg bg-fondo/60 p-3">
                   <p className="text-xs font-medium text-tinta/70">Comentario del postulante</p>
                   <p className="mt-1 whitespace-pre-line">{detalle.data.comentarioPostulante}</p>
                 </div>

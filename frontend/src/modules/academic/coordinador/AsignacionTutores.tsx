@@ -206,7 +206,7 @@ export function AsignacionTutores() {
           <label className="flex items-center gap-2 text-sm">
             <input
               type="checkbox"
-              className="size-4 accent-monet"
+              className="size-4 accent-accion"
               checked={filtros.sinAsignar}
               onChange={(e) => setFiltros((f) => ({ ...f, sinAsignar: e.target.checked, page: 1 }))}
             />

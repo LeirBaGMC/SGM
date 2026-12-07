@@ -139,10 +139,10 @@ function DialogoRoles({ usuario, alCerrar }: { usuario: Usuario; alCerrar: () =>
             const bloqueado = esYo && r === "admin";
             return (
               <li key={r}>
-                <label className="flex items-start gap-3 rounded-lg p-2 text-sm hover:bg-papel/60">
+                <label className="flex items-start gap-3 rounded-lg p-2 text-sm hover:bg-fondo/60">
                   <input
                     type="checkbox"
-                    className="mt-0.5 size-4 accent-monet"
+                    className="mt-0.5 size-4 accent-accion"
                     checked={roles.has(r)}
                     disabled={bloqueado}
                     onChange={() => alternar(r)}

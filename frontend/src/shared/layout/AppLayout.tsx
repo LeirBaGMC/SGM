@@ -57,7 +57,7 @@ export function AppLayout() {
     <div className="flex min-h-full">
       <div
         className={cn(
-          "fixed inset-0 z-30 bg-bosque/45 backdrop-blur-[2px] transition-opacity duration-300 lg:hidden",
+          "fixed inset-0 z-30 bg-marca/45 backdrop-blur-[2px] transition-opacity duration-300 lg:hidden",
           abierto ? "opacity-100" : "pointer-events-none opacity-0",
         )}
         onClick={() => setAbierto(false)}
@@ -67,7 +67,7 @@ export function AppLayout() {
         id="barra-lateral"
         aria-label="Menú principal"
         className={cn(
-          "fixed inset-y-0 left-0 z-40 flex w-64 flex-col overflow-hidden bg-bosque text-papel",
+          "fixed inset-y-0 left-0 z-40 flex w-64 flex-col overflow-hidden bg-marca text-fondo",
           "transition-[transform,width] duration-300 ease-(--ease-salida) lg:sticky lg:top-0 lg:h-screen lg:translate-x-0",
           abierto ? "translate-x-0 shadow-2xl" : "-translate-x-full",
           expandido ? "lg:w-64" : "lg:w-[4.5rem]",
@@ -75,18 +75,18 @@ export function AppLayout() {
       >
         <div className="flex h-14 shrink-0 items-center justify-between gap-2 px-4">
           <div className="flex items-center gap-2.5">
-            <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-papel text-sm font-bold text-bosque">
+            <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-fondo text-sm font-bold text-marca">
               S
             </span>
             <span className={cn("leading-tight", textoClase)}>
               <span className="block text-base font-bold tracking-wide">SGM</span>
-              <span className="block text-[11px] text-papel/75">Cursos preparatorios</span>
+              <span className="block text-[11px] text-fondo/75">Cursos preparatorios</span>
             </span>
           </div>
           <Boton
             variante="fantasma"
             tam="icono"
-            className="text-papel hover:bg-white/10 lg:hidden"
+            className="text-fondo hover:bg-white/10 lg:hidden"
             onClick={() => setAbierto(false)}
             aria-label="Cerrar menú"
           >
@@ -96,7 +96,7 @@ export function AppLayout() {
         <nav className="flex-1 overflow-x-hidden overflow-y-auto px-3 pt-2 pb-4">
           {grupos.map((g) => (
             <div key={g.rol} className="mb-5">
-              <p className={cn("px-2.5 pb-1.5 text-[11px] font-semibold tracking-wider text-papel/70 uppercase", textoClase)}>
+              <p className={cn("px-2.5 pb-1.5 text-[11px] font-semibold tracking-wider text-fondo/70 uppercase", textoClase)}>
                 {g.titulo}
               </p>
               <ul className="space-y-0.5">
@@ -111,8 +111,8 @@ export function AppLayout() {
                         aria-current={activo ? "page" : undefined}
                         className={cn(
                           "flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm transition-colors duration-150",
-                          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-papel",
-                          activo ? "bg-papel font-semibold text-bosque shadow-sm" : "text-papel/90 hover:bg-white/10 hover:text-papel",
+                          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fondo",
+                          activo ? "bg-fondo font-semibold text-marca shadow-sm" : "text-fondo/90 hover:bg-white/10 hover:text-fondo",
                         )}
                       >
                         <p.icono aria-hidden className="size-5 shrink-0" />
@@ -128,7 +128,7 @@ export function AppLayout() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-bosque/10 bg-white/85 px-3 backdrop-blur-md sm:px-4">
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-marca/10 bg-white/85 px-3 backdrop-blur-md sm:px-4">
           <Boton
             variante="fantasma"
             tam="icono"

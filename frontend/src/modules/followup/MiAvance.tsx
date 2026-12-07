@@ -99,7 +99,7 @@ function TarjetaAvance({ avance: a }: { avance: AvanceInscripcion }) {
           aria-valuemax={100}
           aria-valuenow={Math.round(a.avance)}
         >
-          <div className="h-full rounded-full bg-bosque transition-[width] duration-700 ease-(--ease-salida)" style={{ width: `${Math.min(100, a.avance)}%` }} />
+          <div className="h-full rounded-full bg-marca transition-[width] duration-700 ease-(--ease-salida)" style={{ width: `${Math.min(100, a.avance)}%` }} />
           <div
             aria-hidden
             title="Avance esperado"

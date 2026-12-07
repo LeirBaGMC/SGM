@@ -10,7 +10,7 @@ import { CLAVES } from "./consultas";
 import type { Programa } from "../tipos";
 
 export const claseEnlaceBoton =
-  "inline-flex items-center gap-2 rounded-lg border border-bosque/40 bg-white px-3 py-1.5 text-xs font-medium text-tinta hover:bg-papel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-monet";
+  "inline-flex items-center gap-2 rounded-lg border border-marca/40 bg-white px-3 py-1.5 text-xs font-medium text-tinta hover:bg-fondo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accion";
 
 const columnas: Columna<Programa>[] = [
   { clave: "nombre", titulo: "Programa", celda: (p) => p.nombre },

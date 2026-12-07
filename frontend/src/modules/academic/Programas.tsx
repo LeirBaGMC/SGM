@@ -208,8 +208,8 @@ function DialogoCoordinadores({ programa, alCerrar }: { programa: Programa; alCe
           <ul className="max-h-72 space-y-1 overflow-y-auto">
             {candidatos.data.items.map((u) => (
               <li key={u.id}>
-                <label className="flex items-center gap-3 rounded-lg p-2 text-sm hover:bg-papel/60">
-                  <input type="checkbox" className="size-4 accent-monet" checked={seleccion.has(u.id)} onChange={() => alternar(u.id)} />
+                <label className="flex items-center gap-3 rounded-lg p-2 text-sm hover:bg-fondo/60">
+                  <input type="checkbox" className="size-4 accent-accion" checked={seleccion.has(u.id)} onChange={() => alternar(u.id)} />
                   <span>
                     <span className="block font-medium">{nombreCompleto(u)}</span>
                     <span className="block text-xs text-tinta/70">{u.email}</span>
