@@ -18,6 +18,8 @@ import { cn } from "@/shared/ui/cn";
 import { ErrorEstado, Esqueleto } from "@/shared/ui/Estados";
 import { EncabezadoPagina, Tarjeta } from "@/shared/ui/Tarjeta";
 import { consultaFiltros, Filtros, FILTROS_VACIOS, type ValorFiltros } from "./Filtros";
+import { ActividadReciente } from "./ActividadReciente";
+import { CumplimientoPorCurso, DistribucionRiesgo } from "./Graficos";
 import { NecesitanAtencion, type NivelAtencion } from "./NecesitanAtencion";
 import type { Dashboard as DatosDashboard } from "./tipos";
 
@@ -126,7 +128,21 @@ export function Dashboard() {
             />
           </section>
 
-          <NecesitanAtencion filtros={filtros} nivel={nivel} />
+          <section aria-label="Gráficos" className="grid gap-4 lg:grid-cols-5">
+            <div className="lg:col-span-2">
+              <DistribucionRiesgo filtros={filtros} />
+            </div>
+            <div className="lg:col-span-3">
+              <CumplimientoPorCurso filtros={filtros} />
+            </div>
+          </section>
+
+          <div className="grid gap-4 xl:grid-cols-3">
+            <div className="xl:col-span-2">
+              <NecesitanAtencion filtros={filtros} nivel={nivel} />
+            </div>
+            <ActividadReciente />
+          </div>
 
           <p className="text-xs text-tinta/70" aria-live="polite">
             Actualizado {formatearFechaHora(d.generadoEn)} · se actualiza solo cada 30 segundos.
@@ -159,13 +175,18 @@ function Indicador({
     <>
       <div className="flex items-start justify-between gap-2">
         <p className="text-sm text-tinta/70">{titulo}</p>
-        <Icono
-          aria-hidden
+        <span
           className={cn(
-            "size-5",
-            tono === "alto" ? "text-riesgo-alto" : tono === "medio" ? "text-riesgo-medio" : "text-marca",
+            "grid size-9 shrink-0 place-items-center rounded-full",
+            tono === "alto" && valor > 0
+              ? "bg-riesgo-alto/10 text-riesgo-alto"
+              : tono === "medio" && valor > 0
+                ? "bg-riesgo-medio/12 text-riesgo-medio"
+                : "bg-menta text-marca",
           )}
-        />
+        >
+          <Icono aria-hidden className="size-[1.125rem]" />
+        </span>
       </div>
       <p className="mt-1 text-3xl font-semibold tabular-nums">{valor}</p>
       <p className="mt-2 text-xs text-tinta/70">{detalle}</p>
@@ -174,7 +195,8 @@ function Indicador({
       )}
     </>
   );
-  const borde = cn(tono === "alto" && valor > 0 && "border-l-4 border-riesgo-alto", tono === "medio" && valor > 0 && "border-l-4 border-riesgo-medio");
+  // Sin barra de color a un lado (tokens.md): el tono va en el círculo del ícono y, si hay casos, en un borde completo.
+  const borde = cn(tono === "alto" && valor > 0 && "border-riesgo-alto/35", tono === "medio" && valor > 0 && "border-riesgo-medio/40");
   if (!alPulsar || valor === 0) return <Tarjeta className={borde}>{contenido}</Tarjeta>;
   return (
     <button

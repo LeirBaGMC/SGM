@@ -1,3 +1,4 @@
+import { TONO } from "@/shared/ui/tonos";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Eye, Plus, Upload } from "lucide-react";
@@ -71,13 +72,13 @@ export function MisDocumentos() {
       celda: (f) =>
         f.documento ? (
           <span>
-            <span className="inline-flex rounded-full bg-riesgo-bajo px-2.5 py-0.5 text-xs font-medium text-white">Cargado</span>
+            <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${TONO.ok}`}>Cargado</span>
             <span className="mt-1 block max-w-xs truncate text-xs text-tinta/70" title={f.documento.archivo.nombreOriginal}>
               {f.documento.archivo.nombreOriginal}
             </span>
           </span>
         ) : (
-          <span className="inline-flex rounded-full bg-tinta/10 px-2.5 py-0.5 text-xs font-medium text-tinta">Sin cargar</span>
+          <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${TONO.neutro}`}>Sin cargar</span>
         ),
     },
     {

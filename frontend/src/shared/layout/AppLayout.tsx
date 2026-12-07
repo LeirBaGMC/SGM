@@ -87,25 +87,25 @@ export function AppLayout() {
         {/* Panel flotante: separado del borde y con esquinas redondeadas desde 1024 px. */}
         <div
           className={cn(
-            "flex w-full flex-col overflow-hidden bg-marca text-fondo lg:rounded-2xl",
-            "lg:shadow-[0_1px_2px_rgb(38_46_54/0.08),0_12px_32px_-16px_rgb(38_46_54/0.45)]",
+            "flex w-full flex-col overflow-hidden border-marca/10 bg-white text-tinta lg:rounded-2xl lg:border",
+            "lg:shadow-[0_1px_2px_rgb(27_58_92/0.05),0_12px_32px_-18px_rgb(27_58_92/0.25)]",
             abierto && "shadow-2xl",
           )}
         >
           <div className="flex h-16 shrink-0 items-center justify-between gap-2 px-4">
             <div className="flex items-center gap-2.5">
-              <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-fondo text-sm font-bold text-marca">
+              <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-marca text-sm font-bold text-white">
                 S
               </span>
               <span className={cn("leading-tight", textoClase)}>
                 <span className="block text-base font-bold tracking-wide">SGM</span>
-                <span className="block text-[11px] text-fondo/75">Cursos preparatorios</span>
+                <span className="block text-[11px] text-tinta/70">Cursos preparatorios</span>
               </span>
             </div>
             <Boton
               variante="fantasma"
               tam="icono"
-              className="text-fondo hover:bg-white/10 lg:hidden"
+              className="lg:hidden"
               onClick={() => setAbierto(false)}
               aria-label="Cerrar menú"
             >
@@ -113,23 +113,23 @@ export function AppLayout() {
             </Boton>
           </div>
 
-          <div className="mx-3 mb-3 flex items-center gap-3 rounded-xl bg-white/[0.06] p-2.5">
+          <div className="mx-3 mb-3 flex items-center gap-3 rounded-xl bg-fondo p-2.5">
             <span
               aria-hidden
-              className="grid size-9 shrink-0 place-items-center rounded-full bg-fondo/15 text-xs font-semibold tracking-wide text-fondo ring-1 ring-fondo/20"
+              className="grid size-9 shrink-0 place-items-center rounded-full bg-menta text-xs font-semibold tracking-wide text-marca"
             >
               {iniciales(nombreUsuario)}
             </span>
             <span className={cn("min-w-0 leading-tight", textoClase)}>
               <span className="block truncate text-sm font-medium">{nombreUsuario}</span>
-              <span className="block truncate text-xs text-fondo/70">{sesion.roles.map((r) => ROLES[r] ?? r).join(", ")}</span>
+              <span className="block truncate text-xs text-tinta/70">{sesion.roles.map((r) => ROLES[r] ?? r).join(", ")}</span>
             </span>
           </div>
 
           <nav className="flex-1 overflow-x-hidden overflow-y-auto px-3 pt-1 pb-4">
             {grupos.map((g) => (
               <div key={g.rol} className="mb-5">
-                <p className={cn("px-2.5 pb-1.5 text-[11px] font-semibold tracking-wider text-fondo/70 uppercase", textoClase)}>
+                <p className={cn("px-2.5 pb-1.5 text-[11px] font-semibold tracking-wider text-tinta/70 uppercase", textoClase)}>
                   {g.titulo}
                 </p>
                 <ul className="space-y-0.5">
@@ -144,8 +144,8 @@ export function AppLayout() {
                           aria-current={activo ? "page" : undefined}
                           className={cn(
                             "flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm transition-colors duration-150",
-                            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fondo",
-                            activo ? "bg-fondo font-semibold text-marca shadow-sm" : "text-fondo/90 hover:bg-white/10 hover:text-fondo",
+                            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accion",
+                            activo ? "bg-menta font-semibold text-marca" : "text-tinta/80 hover:bg-fondo hover:text-tinta",
                           )}
                         >
                           <p.icono aria-hidden className="size-5 shrink-0" />
@@ -159,13 +159,13 @@ export function AppLayout() {
             ))}
           </nav>
 
-          <div className="border-t border-fondo/10 p-3">
+          <div className="border-t border-marca/10 p-3">
             <button
               type="button"
               onClick={() => void sesion.cerrarSesion()}
               title={conTexto ? undefined : "Cerrar sesión"}
               aria-label="Cerrar sesión"
-              className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-sm text-fondo/90 transition-colors duration-150 hover:bg-white/10 hover:text-fondo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fondo"
+              className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-sm text-tinta/80 transition-colors duration-150 hover:bg-fondo hover:text-tinta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accion"
             >
               <LogOut aria-hidden className="size-5 shrink-0" />
               <span className={textoClase}>Cerrar sesión</span>

@@ -11,6 +11,8 @@ const { toast } = await import("sonner");
 const { Dashboard, porcentaje } = await import("./Dashboard");
 const { Reportes } = await import("./Reportes");
 const { filasAtencion } = await import("./NecesitanAtencion");
+const { contarRiesgos } = await import("./Graficos");
+const { hace } = await import("./ActividadReciente");
 
 const pagina = (items: unknown[]) => ({ items, total: items.length, page: 1, size: 100 });
 const dashboard = {
@@ -206,5 +208,25 @@ describe("Necesitan atención", () => {
     expect(filas[1]).toMatchObject({ postulante: "Andrés Vera", curso: "Fundamentos", tutor: "Tania Tutor", motivo: "Brecha de 40 puntos" });
     expect(filas[0].tutor).toBe("Sin tutor");
     expect(filas[2].postulante).toBe("Postulante");
+  });
+});
+
+describe("Gráficos y actividad", () => {
+  it("cuenta inscripciones por nivel y deja sin semáforo como sin riesgo", () => {
+    const riesgos = new Map([
+      ["a", { nivel: "ALTO" as const }],
+      ["b", { nivel: "MEDIO" as const }],
+      ["c", { nivel: "BAJO" as const }],
+      ["d", { nivel: "SIN_RIESGO" as const }],
+    ]);
+    expect(contarRiesgos(["a", "b", "c", "d", "e"], riesgos)).toEqual({ ALTO: 1, MEDIO: 1, BAJO: 1, SIN_RIESGO: 2 });
+  });
+
+  it("describe cuánto hace que pasó algo", () => {
+    const ahora = new Date("2026-12-07T15:00:00Z").getTime();
+    expect(hace("2026-12-07T14:59:40Z", ahora)).toBe("hace un momento");
+    expect(hace("2026-12-07T14:55:00Z", ahora)).toBe("hace 5 min");
+    expect(hace("2026-12-07T12:00:00Z", ahora)).toBe("hace 3 h");
+    expect(hace("2026-12-06T15:00:00Z", ahora)).toBe("hace 1 día");
   });
 });

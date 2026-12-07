@@ -1,3 +1,4 @@
+import { TONO } from "@/shared/ui/tonos";
 import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { FileSearch } from "lucide-react";
@@ -32,7 +33,7 @@ function Resultado({ r }: { r: RegistroAuditoria["resultado"] }) {
     <span
       className={cn(
         "inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium",
-        r === "EXITO" ? "bg-riesgo-bajo text-white" : "bg-riesgo-alto text-white",
+        r === "EXITO" ? TONO.ok : TONO.error,
       )}
     >
       {r === "EXITO" ? "Éxito" : "Fallo"}

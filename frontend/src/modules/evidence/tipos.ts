@@ -1,3 +1,4 @@
+import { TONO } from "@/shared/ui/tonos";
 /** Prefijo de las consultas de evidencias de una inscripción. */
 export const CLAVE_EVIDENCIAS = ["evidence", "evidencias"] as const;
 
@@ -23,11 +24,11 @@ export interface UrlDescarga {
 }
 
 export const ESTADO_EVIDENCIA: Record<EstadoEvidencia | "SIN_ENTREGA", { texto: string; clase: string }> = {
-  SIN_ENTREGA: { texto: "Sin entregar", clase: "bg-tinta/10 text-tinta" },
-  PENDIENTE: { texto: "Pendiente", clase: "bg-tinta/10 text-tinta" },
-  EN_REVISION: { texto: "En revisión", clase: "bg-riesgo-medio/25 text-tinta" },
-  APROBADA: { texto: "Aprobada", clase: "bg-riesgo-bajo text-white" },
-  RECHAZADA: { texto: "Rechazada", clase: "bg-riesgo-alto text-white" },
+  SIN_ENTREGA: { texto: "Sin entregar", clase: TONO.neutro },
+  PENDIENTE: { texto: "Pendiente", clase: TONO.neutro },
+  EN_REVISION: { texto: "En revisión", clase: TONO.aviso },
+  APROBADA: { texto: "Aprobada", clase: TONO.ok },
+  RECHAZADA: { texto: "Rechazada", clase: TONO.error },
 };
 
 export interface EvidenciaPorRevisar {

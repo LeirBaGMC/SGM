@@ -66,11 +66,8 @@ const columnas: Columna<FilaAtencion>[] = [
   { clave: "plazo", titulo: "Plazo", prioridad: "secundaria", celda: (f) => formatearFecha(f.plazo) },
 ];
 
-/**
- * Lista de quiénes están en riesgo alto o medio, debajo de los indicadores del dashboard.
- * Se arma con endpoints existentes (academic + followup); `nivel` viene de las tarjetas de riesgo.
- */
-export function NecesitanAtencion({ filtros, nivel }: { filtros: ValorFiltros; nivel: NivelAtencion | null }) {
+/** Inscripciones activas con su semáforo (academic + followup). La comparten la lista y los gráficos del dashboard. */
+export function useInscripcionesActivas(filtros: ValorFiltros) {
   const api = useApi();
   const inscripciones = useQuery({
     queryKey: ["academic", "inscripciones", "atencion", filtros.programaId, filtros.convocatoriaId, filtros.cursoId],
@@ -88,8 +85,7 @@ export function NecesitanAtencion({ filtros, nivel }: { filtros: ValorFiltros; n
     refetchInterval: 30_000,
   });
   const lista = useMemo(() => inscripciones.data?.items ?? [], [inscripciones.data]);
-
-  const riesgos = useQueries({
+  const consultas = useQueries({
     queries: lista.map((i) => ({
       queryKey: ["followup", "riesgo", i.id],
       queryFn: ({ signal }: { signal: AbortSignal }) => api.get<Riesgo>("followup", `/inscripciones/${i.id}/riesgo`, { signal }),
@@ -97,6 +93,32 @@ export function NecesitanAtencion({ filtros, nivel }: { filtros: ValorFiltros; n
       retry: false,
     })),
   });
+  const riesgos = new Map(consultas.flatMap((r) => (r.data ? [[r.data.inscripcionId, r.data] as const] : [])));
+  return { inscripciones, lista, riesgos, cargandoRiesgos: consultas.some((r) => r.isLoading) };
+}
+
+/** Nombre de cada curso presente en la lista (id → nombre). */
+export function useNombresCurso(lista: Inscripcion[]) {
+  const api = useApi();
+  const cursoIds = [...new Set(lista.map((i) => i.cursoId))];
+  const cursos = useQueries({
+    queries: cursoIds.map((id) => ({
+      queryKey: ["academic", "cursos", "uno", id],
+      queryFn: ({ signal }: { signal: AbortSignal }) => api.get<Curso>("academic", `/cursos/${id}`, { signal }),
+      staleTime: 60_000,
+    })),
+  });
+  return new Map(cursos.flatMap((c) => (c.data ? [[c.data.id, c.data.nombre] as const] : [])));
+}
+
+/**
+ * Lista de quiénes están en riesgo alto o medio, debajo de los indicadores del dashboard.
+ * Se arma con endpoints existentes (academic + followup); `nivel` viene de las tarjetas de riesgo.
+ */
+export function NecesitanAtencion({ filtros, nivel }: { filtros: ValorFiltros; nivel: NivelAtencion | null }) {
+  const api = useApi();
+  const { inscripciones, lista, riesgos, cargandoRiesgos } = useInscripcionesActivas(filtros);
+  const nombresCurso = useNombresCurso(lista);
 
   const programaIds = [...new Set(lista.map((i) => i.programaId))];
   const postulaciones = useQueries({
@@ -107,24 +129,15 @@ export function NecesitanAtencion({ filtros, nivel }: { filtros: ValorFiltros; n
       staleTime: 60_000,
     })),
   });
-  const cursoIds = [...new Set(lista.map((i) => i.cursoId))];
-  const cursos = useQueries({
-    queries: cursoIds.map((id) => ({
-      queryKey: ["academic", "cursos", "uno", id],
-      queryFn: ({ signal }: { signal: AbortSignal }) => api.get<Curso>("academic", `/cursos/${id}`, { signal }),
-      staleTime: 60_000,
-    })),
-  });
   const tutores = useQuery({
     queryKey: ["academic", "tutores"],
     queryFn: ({ signal }) => api.get<Pagina<UsuarioResumen>>("academic", "/tutores", { query: { size: 100 }, signal }),
     staleTime: 60_000,
   });
 
-  const cargandoRiesgos = riesgos.some((r) => r.isLoading);
   const filas = filasAtencion(
     lista,
-    new Map(riesgos.flatMap((r) => (r.data ? [[r.data.inscripcionId, r.data] as const] : []))),
+    riesgos,
     new Map(
       postulaciones.flatMap((p) =>
         (p.data?.items ?? []).flatMap((x) => {
@@ -133,7 +146,7 @@ export function NecesitanAtencion({ filtros, nivel }: { filtros: ValorFiltros; n
         }),
       ),
     ),
-    new Map(cursos.flatMap((c) => (c.data ? [[c.data.id, c.data.nombre] as const] : []))),
+    nombresCurso,
     new Map((tutores.data?.items ?? []).map((t) => [t.id, nombre(t) ?? t.email] as const)),
   );
   const visibles = nivel ? filas.filter((f) => f.nivel === nivel) : filas;

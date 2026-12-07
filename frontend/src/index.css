@@ -1,21 +1,26 @@
 @import "tailwindcss";
 
 /*
- * Paleta sobria "Grafito" (docs/diseno/tokens.md). Los tokens tienen nombre de función, no de color,
- * para cambiar la paleta sin tocar componentes. Contraste AA verificado:
- * tinta/fondo 14.7 · fondo/marca 12.5 · blanco/accion 8.3 · tinta/suave 12.8.
+ * Paleta "Marino y menta" (docs/diseno/tokens.md), sobria y clara. Los tokens tienen nombre de función,
+ * no de color, para cambiar la paleta sin tocar componentes. Contraste AA verificado:
+ * tinta/fondo 14.5 · blanco/marca 11.6 · marca/menta 9.6 · tinta/suave 13.8.
  */
 @theme {
-  --color-fondo: #f4f4f1;
+  --color-fondo: #f4f6f8;
   --color-white: #ffffff;
-  --color-marca: #262e36;
-  --color-suave: #e3e5e1;
-  --color-accion: #34506e;
-  --color-accion-oscuro: #263d55;
-  --color-tinta: #1c2126;
+  --color-marca: #1b3a5c;
+  --color-menta: #d4efeb;
+  --color-suave: #edf1f4;
+  --color-accion: #1b3a5c;
+  --color-accion-oscuro: #122a44;
+  --color-tinta: #172433;
   --color-riesgo-bajo: #2e7d32;
   --color-riesgo-medio: #b26a00;
   --color-riesgo-alto: #b3261e;
+  /* Texto sobre los fondos tenues de los chips (≥4.5:1). */
+  --color-texto-bajo: #1e6b26;
+  --color-texto-medio: #7a4600;
+  --color-texto-alto: #a11f18;
   --breakpoint-laptop: 1366px;
   --radius-tarjeta: 14px;
   --ease-salida: cubic-bezier(0.16, 1, 0.3, 1);
@@ -52,7 +57,7 @@ body {
 }
 
 ::selection {
-  background: var(--color-suave);
+  background: var(--color-menta);
   color: var(--color-tinta);
 }
 

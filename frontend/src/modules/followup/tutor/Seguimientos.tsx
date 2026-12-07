@@ -1,3 +1,4 @@
+import { TONO } from "@/shared/ui/tonos";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useFieldArray, useFormContext } from "react-hook-form";
@@ -157,7 +158,7 @@ export function Seguimientos({ inscripcionId }: { inscripcionId: string }) {
                       <span
                         className={cn(
                           "rounded-full px-2.5 py-0.5 text-xs font-medium",
-                          s.sinRespuesta ? "bg-riesgo-alto text-white" : "bg-riesgo-medio/25",
+                          s.sinRespuesta ? TONO.error : TONO.aviso,
                         )}
                       >
                         {s.sinRespuesta ? "Sin respuesta" : "Esperando respuesta"}

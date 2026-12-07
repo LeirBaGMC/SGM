@@ -27,7 +27,7 @@ export function Login() {
             Ingresa con tu cuenta institucional de Microsoft, con Google o con una cuenta de demostración.
           </p>
           {sesion.error && (
-            <p role="alert" className="mt-4 rounded-lg bg-riesgo-alto/10 p-3 text-sm text-riesgo-alto">
+            <p role="alert" className="mt-4 rounded-lg bg-riesgo-alto/10 p-3 text-sm text-texto-alto">
               No se pudo iniciar sesión. Intenta de nuevo.
             </p>
           )}
