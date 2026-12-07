@@ -1,0 +1,33 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: followup_test
+      POSTGRES_PASSWORD: followup_test_only
+      POSTGRES_DB: followup_test
+    ports: ["127.0.0.1:55435:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U followup_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  rabbitmq:
+    image: rabbitmq:3.13-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: followup_test
+      RABBITMQ_DEFAULT_PASS: followup_test_only
+  followup-service:
+    profiles: [smoke]
+    build:
+      context: ../..
+      dockerfile: services/followup-service/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://followup_test:followup_test_only@postgres:5432/followup_test
+      RABBITMQ_URL: amqp://followup_test:followup_test_only@rabbitmq:5672
+      COGNITO_USER_POOL_ID: us-east-1_example
+      COGNITO_CLIENT_IDS: example
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_started

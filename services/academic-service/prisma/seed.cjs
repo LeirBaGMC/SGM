@@ -13,6 +13,10 @@ async function main() {
   await db.$transaction(async (tx) => {
     const defaults = [
       ["AVANCE_MINIMO_APROBACION", "70", "DECIMAL"],
+      ["BRECHA_RIESGO_ALTO", "20", "DECIMAL"],
+      ["DIAS_INACTIVIDAD_RIESGO_ALTO", "7", "INT"],
+      ["SEGUIMIENTOS_SIN_RESPUESTA_RIESGO_ALTO", "2", "INT"],
+      ["HORAS_SEGUIMIENTO_SIN_RESPUESTA", "72", "INT"],
       ["DIAS_ALERTA", "15,10,5,3,1", "LISTA_INT"],
       ["LIMITE_DOCUMENTO_MB", "10", "INT"],
       ["LIMITE_PROYECTO_MB", "25", "INT"],

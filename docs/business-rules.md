@@ -30,7 +30,7 @@ Definiciones tomadas de la especificación aprobada por la autora (14/11/2026). 
 | 3 | Días sin actividad ≥ **7 (param)** | `ALTO` |
 | 4 | Seguimientos sin respuesta ≥ **2 (param)** | `ALTO` |
 | 5 | Pasó la mitad del plazo (punto medio entre inscripción y fecha límite efectiva) y no cargó ninguna evidencia | `ALTO` |
-| 6 | Tiene pendientes y `0 < brecha ≤ 20` | `MEDIO` |
+| 6 | Tiene pendientes y `0 < brecha ≤ 20 (param)` | `MEDIO` |
 | 7 | Ninguna de las anteriores | `BAJO` |
 
 - **Actividad del postulante** = subir o volver a subir una evidencia, o responder un seguimiento. **Iniciar sesión no cuenta.** Para la inactividad se cuenta desde `max(ultimaActividad, fechaInscripcion)`: un recién inscrito no se penaliza.

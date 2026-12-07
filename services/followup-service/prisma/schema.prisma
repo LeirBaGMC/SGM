@@ -1,6 +1,7 @@
 // Esquema de followup-service. Cada servicio usa SOLO su propia base de datos (DATABASE_URL).
 generator client {
   provider      = "prisma-client-js"
+  output = "../generated/client"
   binaryTargets = ["native", "linux-musl-openssl-3.0.x", "debian-openssl-3.0.x"]
 }
 
@@ -32,3 +33,70 @@ model ProcessedEvent {
 }
 
 // ---------- Modelos del dominio (debajo de esta línea) ----------
+
+model Proyeccion {
+  tipo String
+  id String
+  datos Json
+  version Int
+  @@id([tipo,id])
+}
+model Calculo {
+  id String @id @db.Uuid
+  avance Json
+  riesgo Json
+  version Int
+  evaluadoEn DateTime @db.Timestamptz(6)
+}
+model SecuenciaCaso {
+  anio Int @id
+  valor Int
+}
+model Caso {
+  id String @id @default(uuid()) @db.Uuid
+  numero String @unique
+  inscripcionId String @db.Uuid
+  postulanteId String @db.Uuid
+  tutorId String @db.Uuid
+  motivo String
+  estado String @default("ABIERTO")
+  abiertoEn DateTime @default(now()) @db.Timestamptz(6)
+  cerradoEn DateTime? @db.Timestamptz(6)
+  aggregateVersion Int @default(1)
+  seguimientos Seguimiento[]
+  @@index([inscripcionId])
+}
+model Seguimiento {
+  id String @id @default(uuid()) @db.Uuid
+  casoId String @db.Uuid
+  caso Caso @relation(fields:[casoId],references:[id])
+  inscripcionId String @db.Uuid
+  postulanteId String @db.Uuid
+  tutorId String @db.Uuid
+  fechaHora DateTime @db.Timestamptz(6)
+  tipoContacto String
+  accionRealizada String
+  resultado String?
+  observaciones String?
+  recomendaciones String?
+  proximaAccion String?
+  fechaProximaAccion DateTime? @db.Timestamptz(6)
+  evidenciaId String? @db.Uuid
+  requiereRespuesta Boolean @default(false)
+  respuestaPostulante String?
+  fechaRespuesta DateTime? @db.Timestamptz(6)
+  registradoEn DateTime @default(now()) @db.Timestamptz(6)
+  aggregateVersion Int @default(1)
+  compromisos Compromiso[]
+  @@index([inscripcionId])
+  @@index([postulanteId])
+}
+model Compromiso {
+  id String @id @default(uuid()) @db.Uuid
+  seguimientoId String @db.Uuid
+  seguimiento Seguimiento @relation(fields:[seguimientoId],references:[id])
+  descripcion String
+  fechaLimite DateTime? @db.Timestamptz(6)
+  cumplido Boolean @default(false)
+  @@index([seguimientoId])
+}

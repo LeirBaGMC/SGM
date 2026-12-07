@@ -36,6 +36,6 @@ export class ProblemFilter implements ExceptionFilter {
     res
       .status(status)
       .type('application/problem+json')
-      .json({ type: 'about:blank', title, status, detail, instance: req.url, ...(code ? { code } : {}) });
+      .json({ type: 'about:blank', title, status, detail, instance: req.url, code: code ?? ({400:"PETICION_INVALIDA",401:"NO_AUTENTICADO",403:"ACCESO_DENEGADO",404:"NO_ENCONTRADO",409:"CONFLICTO",422:"REGLA_INCUMPLIDA"} as Record<number,string>)[status] ?? "ERROR_INTERNO" });
   }
 }
