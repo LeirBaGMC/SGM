@@ -32,3 +32,44 @@ model ProcessedEvent {
 }
 
 // ---------- Modelos del dominio (debajo de esta línea) ----------
+
+model RegistroAuditoria {
+  id           String   @id @db.Uuid
+  tipoEvento   String
+  actorId      String
+  actorRol     String?
+  operacion    String
+  recurso      String
+  recursoId    String   @db.Uuid
+  postulanteId String?  @db.Uuid
+  resultado    String
+  ocurridoEn   DateTime @db.Timestamptz(6)
+  correlationId String  @db.Uuid
+  inscripcionId String? @db.Uuid
+  tipoHistorial String?
+  descripcion   String?
+  tipoContacto  String?
+
+  @@index([ocurridoEn, id])
+  @@index([postulanteId, ocurridoEn, id])
+}
+
+model PostulanteAuditoria {
+  id String @id @db.Uuid
+}
+
+model InscripcionAuditoria {
+  id           String @id @db.Uuid
+  postulanteId String @db.Uuid
+  programaId   String? @db.Uuid
+  tutorId      String? @db.Uuid
+  version      Int
+
+  @@index([postulanteId])
+}
+
+model ProgramaAuditoria {
+  id             String @id @db.Uuid
+  coordinadorIds String[] @db.Uuid
+  version        Int
+}

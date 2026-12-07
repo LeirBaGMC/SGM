@@ -55,3 +55,17 @@ def test_scope_and_indicators():
         "seguimientosRealizados": 2,
         "seguimientosSinRespuesta": 1,
     }
+
+
+def test_name_uses_email_when_names_are_empty():
+    data = Snapshot(
+        {
+            "user": {
+                "u1": {"nombres": "", "apellidos": None, "email": "alex@example.test"},
+                "u2": {"nombres": "Alex", "apellidos": "Carrion", "email": "alex@example.test"},
+            }
+        }
+    )
+    assert data.name("u1") == "alex@example.test"
+    assert data.name("u2") == "Alex Carrion"
+    assert data.name("missing") == "missing"

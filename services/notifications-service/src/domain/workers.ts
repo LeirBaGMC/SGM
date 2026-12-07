@@ -15,6 +15,46 @@ import { EventsService } from "../events/events.service";
 import { Notifications } from "./notifications";
 import { day } from "./recurrence";
 
+const MAIL_ERROR_MESSAGES = new Map([
+  ["AccessDeniedException", "El proveedor denegó el permiso de envío"],
+  ["AccountSuspendedException", "La cuenta de correo está suspendida"],
+  ["BadRequestException", "El proveedor rechazó la solicitud de envío"],
+  ["ConfigurationSetDoesNotExistException", "La configuración de envío no existe"],
+  ["MailFromDomainNotVerifiedException", "El dominio del remitente no está verificado"],
+  ["MessageRejected", "El proveedor rechazó el mensaje"],
+  ["NotFoundException", "El proveedor no encontró un recurso de envío"],
+  ["SendingPausedException", "El proveedor tiene los envíos en pausa"],
+  ["TooManyRequestsException", "Se excedió el límite de solicitudes del proveedor"],
+  ["ThrottlingException", "Se excedió el límite de solicitudes del proveedor"],
+  ["CredentialsProviderError", "No se pudieron obtener credenciales para el proveedor"],
+  ["EAUTH", "Falló la autenticación SMTP"],
+  ["ECONNECTION", "Falló la conexión SMTP"],
+  ["ECONNREFUSED", "El servidor SMTP rechazó la conexión"],
+  ["EDNS", "Falló la resolución DNS del servidor SMTP"],
+  ["EENVELOPE", "El servidor SMTP rechazó el sobre"],
+  ["EMESSAGE", "El servidor SMTP rechazó el mensaje"],
+  ["ESOCKET", "Falló el socket SMTP"],
+  ["ETIMEDOUT", "Se agotó el tiempo de espera del servidor SMTP"],
+]);
+
+function mailFailure(error: unknown): { code: string; message: string } {
+  const failure = error && typeof error === "object"
+    ? error as { code?: unknown; name?: unknown; message?: unknown }
+    : {};
+  const code = [failure.code, failure.name].find(
+    (key): key is string => typeof key === "string" && MAIL_ERROR_MESSAGES.has(key),
+  ) ?? "MAIL_SEND_FAILED";
+  // El proveedor puede incluir direcciones, contenido o credenciales en el mensaje.
+  const unverified = code === "MessageRejected" && typeof failure.message === "string"
+    && /email address is not verified|identities failed the check/i.test(failure.message);
+  return {
+    code,
+    message: unverified
+      ? "SES rechazó el envío porque hay una identidad sin verificar"
+      : MAIL_ERROR_MESSAGES.get(code) ?? "El proveedor no confirmó el envío",
+  };
+}
+
 export abstract class MailProvider {
   abstract send(
     to: string,
@@ -267,10 +307,12 @@ export class Workers implements OnApplicationBootstrap, OnModuleDestroy {
       });
       if (!claimed.count) continue;
       let providerId: string | undefined;
+      let failure: ReturnType<typeof mailFailure> | undefined;
       try {
         providerId = await this.mail.send(email, n.titulo, n.mensaje, n.id);
-      } catch {
-        /* El resultado se persiste abajo. */
+      } catch (error) {
+        failure = mailFailure(error);
+        this.logger.warn({ notificacionId: n.id, intento: job.intentos + 1, ...failure });
       }
       const tries = job.intentos + 1;
       const status = providerId ? "SENT" : tries < 3 ? "PENDING" : "FAILED";
@@ -300,7 +342,7 @@ export class Workers implements OnApplicationBootstrap, OnModuleDestroy {
             ? { ...base, asunto: n.titulo, proveedorMessageId: providerId }
             : {
                 ...base,
-                error: "El proveedor no confirmó el envío",
+                error: failure ? `${failure.code}: ${failure.message}` : "El proveedor no confirmó el envío",
                 intentos: tries,
               },
         });

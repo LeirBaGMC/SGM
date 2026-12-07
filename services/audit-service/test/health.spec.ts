@@ -19,7 +19,7 @@ describe('audit-service /health', () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(ACCESS_TOKEN_VERIFIER).useValue(auth.verifier)
       .overrideProvider(PrismaService).useValue({ $queryRawUnsafe: async () => { if (!dbOk) throw new Error('caída'); return [1]; } })
-      .overrideProvider(RabbitBus).useValue({ isConnected: () => true, close: async () => undefined, publish: async () => undefined })
+      .overrideProvider(RabbitBus).useValue({ subscribe: async () => undefined, isConnected: () => true, close: async () => undefined, publish: async () => undefined })
       .compile();
     app = moduleRef.createNestApplication({ bufferLogs: true });
     configureApp(app);

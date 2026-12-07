@@ -91,7 +91,8 @@ class Snapshot:
 
     def name(self, key: str | None) -> str:
         row = self.contact(key)
-        return " ".join(filter(None, (row.get("nombres"), row.get("apellidos")))) or key or ""
+        full_name = " ".join(filter(None, (row.get("nombres"), row.get("apellidos")))).strip()
+        return full_name or row.get("email") or key or ""
 
     def program(self, enrollment: Data) -> str:
         return self.get("call", enrollment["convocatoriaId"]).get("programaNombre") or enrollment["programaId"]

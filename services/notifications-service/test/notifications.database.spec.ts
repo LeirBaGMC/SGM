@@ -169,7 +169,9 @@ const url = process.env.TEST_DATABASE_URL;
       });
       const spy = jest
         .spyOn(app.get(MailProvider), "send")
-        .mockRejectedValue(Error("SMTP no disponible"));
+        .mockRejectedValue(Object.assign(Error("Email address is not verified: private@example.test"), {
+          name: "MessageRejected",
+        }));
       try {
         for (const delta of [1000, 20000, 40000])
           await workers.deliver(new Date(Date.now() + delta));
@@ -178,13 +180,16 @@ const url = process.env.TEST_DATABASE_URL;
           await db.correo.findUnique({ where: { id: n.id } }),
         ).toMatchObject({ estado: "FAILED", intentos: 3 });
         expect(
-          await db.outboxEvent.count({
+          await db.outboxEvent.findMany({
             where: {
               eventType: "correo.fallido.v1",
               payload: { path: ["aggregateId"], equals: n.id },
             },
+            select: { payload: true },
           }),
-        ).toBe(1);
+        ).toMatchObject([{
+          payload: { data: { error: "MessageRejected: SES rechazó el envío porque hay una identidad sin verificar" } },
+        }]);
       } finally {
         spy.mockRestore();
       }
