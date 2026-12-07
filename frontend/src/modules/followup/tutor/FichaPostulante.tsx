@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ClipboardCheck, Eye } from "lucide-react";
+import { ClipboardCheck, Eye, FileText } from "lucide-react";
 import { useApi } from "@/shared/api/useApi";
 import type { Pagina } from "@/shared/api/cliente";
 import { formatearFecha, formatearFechaHora } from "@/shared/fechas";
@@ -13,6 +13,7 @@ import { Semaforo } from "@/shared/ui/Semaforo";
 import { Tabla, type Columna } from "@/shared/ui/Tabla";
 import { EncabezadoPagina, Tarjeta } from "@/shared/ui/Tarjeta";
 import type { Actividad, Inscripcion, ListaActividades } from "@/modules/academic/tipos";
+import { useDescarga } from "@/modules/reports/Reportes";
 import { DialogoRevisar } from "@/modules/evidence/EvidenciasPorRevisar";
 import { useAbrirEvidencia } from "@/modules/evidence/descarga";
 import { CLAVE_EVIDENCIAS, ESTADO_EVIDENCIA, type Evidencia, type EvidenciaPorRevisar } from "@/modules/evidence/tipos";
@@ -30,6 +31,7 @@ export function FichaPostulante() {
   const { inscripcionId = "" } = useParams();
   const api = useApi();
   const [pestana, setPestana] = useState<Pestana>("actividades");
+  const { ocupado, descargar } = useDescarga();
 
   const postulantes = useMisPostulantes();
   const resumen = postulantes.data?.items.find((p) => p.inscripcionId === inscripcionId);
@@ -55,7 +57,23 @@ export function FichaPostulante() {
   return (
     <>
       <Migas items={[{ texto: "Mis postulantes", a: "/tutor/postulantes" }, { texto: nombre }]} />
-      <EncabezadoPagina titulo={nombre} />
+      <EncabezadoPagina
+        titulo={nombre}
+        acciones={
+          resumen && (
+            <Boton
+              variante="secundario"
+              disabled={ocupado !== null}
+              onClick={() =>
+                void descargar("individual", `/reportes/individual/${resumen.postulanteId}`, "reporte-individual.pdf", { inscripcionId })
+              }
+            >
+              <FileText aria-hidden className="size-4" />
+              {ocupado ? "Generando…" : "Reporte PDF"}
+            </Boton>
+          )
+        }
+      />
       {resumen && (
         <p className="-mt-3 mb-4 text-sm text-tinta/70">{[resumen.cursoNombre, resumen.programaNombre].filter(Boolean).join(" · ")}</p>
       )}
