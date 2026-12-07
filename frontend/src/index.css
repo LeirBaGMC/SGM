@@ -3,9 +3,9 @@
 
 /*
  * Paleta institucional UIDE (LINEAMIENTOS_MARCA_UIDE_24): granate Pantone 221 C (#910048),
- * azul Pantone 288 C (#002d72) y oro Pantone 124 C (#EAAA00). Granate = identidad; azul = acción y datos;
+ * azul Pantone 288 C (#002d72) y oro Pantone 124 C (#EAAA00). Granate = identidad y acción; azul = datos (barras);
  * oro = solo detalle decorativo (no llega a 3:1 sobre blanco, nunca para texto). Contraste AA verificado:
- * blanco/marca 9.1 · blanco/accion 13.0 · marca/realce 7.7 · tinta/fondo 15.1 · tinta/suave 13.9.
+ * blanco/marca 9.1 · blanco/accion 9.1 · blanco/dato 13.0 · marca/realce 7.7 · tinta/fondo 15.1 · tinta/suave 13.9.
  */
 @theme {
   --font-sans: "Source Sans 3 Variable", "Source Sans 3", system-ui, "Segoe UI", sans-serif;
@@ -15,8 +15,9 @@
   --color-realce: #f7e8ef;
   --color-oro: #eaaa00;
   --color-suave: #ebecf0;
-  --color-accion: #002d72;
-  --color-accion-oscuro: #001d4d;
+  --color-accion: #910048;
+  --color-accion-oscuro: #6e0036;
+  --color-dato: #002d72;
   --color-tinta: #1c1f2a;
   --color-riesgo-bajo: #2e7d32;
   --color-riesgo-medio: #b26a00;

@@ -23,12 +23,13 @@ Los tokens tienen nombre de función, no de color: cambiar la paleta es editar `
 | Superficie | `white` | #FFFFFF | Tarjetas y barra lateral |
 | Identidad | `marca` | #910048 (granate, Pantone 221 C) | Marca "S", ítem activo del menú, panel del login, íconos de estado vacío |
 | Resalte | `realce` | #F7E8EF | Fondo del ítem activo, círculos de íconos, selección de texto |
-| Acción y datos | `accion` | #002D72 (azul, Pantone 288 C; hover `accion-oscuro` #001D4D) | Botón principal, foco, enlaces, barras de los gráficos |
+| Acción | `accion` | #910048 (granate; hover `accion-oscuro` #6E0036) | Botón principal, foco, enlaces, casillas |
+| Datos | `dato` | #002D72 (azul, Pantone 288 C) | Barras de avance y de cumplimiento |
 | Detalle | `oro` | #EAAA00 (Pantone 124 C) | Solo decorativo (punto de la marca, trazo del login). Nunca texto: 2.0:1 sobre blanco |
 | Secundario claro | `suave` | #EBECF0 | Encabezados de tabla, fondo de barras y esqueletos |
 | Texto | `tinta` | #1C1F2A | Texto principal y bordes (`tinta/10`) |
 
-Contraste (WCAG): blanco/marca 9.1 · blanco/accion 13.0 · marca/realce 7.7 · tinta/fondo 15.1 · tinta/suave 13.9.
+Contraste (WCAG): blanco/marca 9.1 · blanco/accion 9.1 · blanco/dato 13.0 · marca/realce 7.7 · tinta/fondo 15.1 · tinta/suave 13.9.
 El texto secundario usa como mínimo `text-tinta/70`.
 
 Tipografía: Source Sans 3 (`@fontsource-variable/source-sans-3`, empaquetada, sin CDN), la del manual.

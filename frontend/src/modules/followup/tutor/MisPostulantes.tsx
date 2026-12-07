@@ -53,7 +53,7 @@ export function MisPostulantes() {
       celda: (p) => (
         <span className="flex min-w-24 items-center gap-2">
           <span className="h-2 flex-1 rounded-full bg-tinta/10" aria-hidden>
-            <span className="block h-full rounded-full bg-accion transition-[width] duration-700 ease-(--ease-salida)" style={{ width: `${Math.min(100, p.avance ?? 0)}%` }} />
+            <span className="block h-full rounded-full bg-dato transition-[width] duration-700 ease-(--ease-salida)" style={{ width: `${Math.min(100, p.avance ?? 0)}%` }} />
           </span>
           <span className="w-10 text-right tabular-nums">{Math.round(p.avance ?? 0)}%</span>
         </span>

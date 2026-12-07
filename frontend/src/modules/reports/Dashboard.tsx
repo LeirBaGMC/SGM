@@ -139,7 +139,7 @@ export function Dashboard() {
                     className="mt-3 h-2 rounded-full bg-tinta/10"
                   >
                     <div
-                      className="h-full rounded-full bg-accion transition-[width] duration-700 ease-(--ease-salida)"
+                      className="h-full rounded-full bg-dato transition-[width] duration-700 ease-(--ease-salida)"
                       style={{
                         width: `${Math.min(100, d.porcentajeCumplimiento)}%`,
                       }}

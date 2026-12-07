@@ -21,23 +21,28 @@ export function Login() {
     return <Navigate to={volver ?? rutaInicio(sesion.roles)} replace />;
 
   return (
-    <div className="grid min-h-full bg-fondo lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+    <div className="grid min-h-full bg-white lg:grid-cols-[minmax(0,1fr)_minmax(0,40rem)] 2xl:grid-cols-[minmax(0,1fr)_minmax(0,46rem)]">
       <PanelFotos />
-      <main className="flex items-center justify-center p-6 lg:order-first">
-        <div className="w-full max-w-[420px] animate-entrar">
+      <main className="relative flex items-center justify-center overflow-hidden p-6 sm:p-10 lg:order-first">
+        {/* Halo granate muy tenue (eco de la portada del manual UIDE). */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(60rem_40rem_at_0%_0%,var(--color-realce),transparent_70%)]"
+        />
+        <div className="relative w-full max-w-[460px] animate-entrar">
           <img
             src={logoGranate}
             alt="UIDE, Powered by Arizona State University"
-            className="hidden h-14 w-auto lg:block"
+            className="hidden h-[4.5rem] w-auto lg:block"
           />
-          <div className="lg:mt-10">
-            <p className="text-sm font-semibold tracking-wide text-marca">
+          <div className="lg:mt-12">
+            <p className="text-sm font-bold tracking-[0.12em] text-marca">
               SGM
             </p>
-            <h1 className="mt-1 text-3xl leading-tight font-bold text-balance">
+            <h1 className="mt-2 text-3xl leading-[1.1] font-bold text-balance sm:text-4xl">
               Cursos preparatorios de maestría
             </h1>
-            <p className="mt-3 text-tinta/75">
+            <p className="mt-4 text-lg text-tinta/75">
               Ingresa con tu cuenta institucional de Microsoft, con Google o con
               una cuenta de demostración.
             </p>
@@ -51,17 +56,17 @@ export function Login() {
             </p>
           )}
           <Boton
-            className="mt-8 w-full py-3 text-base"
+            className="mt-8 w-full rounded-xl py-3.5 text-base shadow-[0_10px_24px_-12px_var(--color-marca)]"
             onClick={() => void sesion.iniciarSesion(volver)}
           >
             <LogIn aria-hidden className="size-4" />
             Iniciar sesión
           </Boton>
-          <ul className="mt-10 space-y-3 border-t border-tinta/10 pt-6">
+          <ul className="mt-10 space-y-3.5 border-t border-tinta/10 pt-7">
             {PUNTOS.map(({ Icono, texto }) => (
               <li
                 key={texto}
-                className="flex items-center gap-3 text-sm text-tinta/75"
+                className="flex items-center gap-3 text-[0.95rem] text-tinta/80"
               >
                 <span className="grid size-8 shrink-0 place-items-center rounded-full bg-realce text-marca">
                   <Icono aria-hidden className="size-4" />
@@ -146,7 +151,7 @@ function PanelFotos() {
   return (
     <section
       aria-label="Fotos de la UIDE"
-      className="relative h-64 overflow-hidden bg-tinta sm:h-80 lg:m-4 lg:h-auto lg:rounded-[1.75rem]"
+      className="relative h-64 overflow-hidden bg-marca sm:h-80 lg:m-4 lg:h-auto lg:rounded-[1.75rem]"
       onMouseEnter={() => setPausa(true)}
       onMouseLeave={() => setPausa(false)}
       onFocus={() => setPausa(true)}
@@ -168,7 +173,7 @@ function PanelFotos() {
       {/* Velos para que el logo y el texto se lean sobre cualquier foto. */}
       <div
         aria-hidden
-        className="absolute inset-0 bg-gradient-to-b from-tinta/55 via-transparent to-tinta/80"
+        className="absolute inset-0 bg-gradient-to-t from-marca/90 via-marca/0 via-55% to-tinta/30"
       />
       <div aria-hidden className="absolute inset-x-0 bottom-0 h-1.5 bg-oro" />
 
