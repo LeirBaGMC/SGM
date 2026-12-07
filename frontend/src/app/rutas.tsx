@@ -13,13 +13,29 @@ import { NoEncontrada, Pendiente } from "./paginas/Pendiente";
 const Usuarios = lazy(() => import("@/modules/academic/Usuarios").then((m) => ({ default: m.Usuarios })));
 const Programas = lazy(() => import("@/modules/academic/Programas").then((m) => ({ default: m.Programas })));
 const Parametros = lazy(() => import("@/modules/academic/Parametros").then((m) => ({ default: m.Parametros })));
+const coord = () => import("@/modules/academic/coordinador");
+const MisProgramas = lazy(() => coord().then((m) => ({ default: m.MisProgramas })));
+const Convocatorias = lazy(() => coord().then((m) => ({ default: m.Convocatorias })));
+const Cursos = lazy(() => coord().then((m) => ({ default: m.Cursos })));
+const Actividades = lazy(() => coord().then((m) => ({ default: m.Actividades })));
+const AsignacionTutores = lazy(() => coord().then((m) => ({ default: m.AsignacionTutores })));
 
 /** Pantallas ya construidas; el resto muestra "Pendiente" hasta su entrega. */
 const CONSTRUIDAS: Record<string, ReactNode> = {
   "/admin/usuarios": <Usuarios />,
   "/admin/programas": <Programas />,
   "/admin/parametros": <Parametros />,
+  "/coordinador/programas": <MisProgramas />,
+  "/coordinador/inscripciones": <AsignacionTutores />,
 };
+
+/** Pantallas internas sin entrada en el menú (se llega desde "Mis programas"). */
+const SUBRUTAS: { ruta: string; elemento: ReactNode }[] = [
+  { ruta: "/coordinador/programas/:programaId/convocatorias", elemento: <Convocatorias /> },
+  { ruta: "/coordinador/convocatorias/:convocatoriaId/cursos", elemento: <Cursos /> },
+  { ruta: "/coordinador/cursos/:cursoId/actividades", elemento: <Actividades /> },
+];
+const ROLES_GESTION = ["admin", "coordinador"] as const;
 
 function Inicio() {
   return <Navigate to={rutaInicio(useSesion().roles)} replace />;
@@ -42,6 +58,14 @@ export const rutas: RouteObject[] = [
         element: <RequiereRol roles={p.roles}>
             <Suspense fallback={<Cargando />}>{CONSTRUIDAS[p.ruta] ?? <Pendiente titulo={p.etiqueta} />}</Suspense>
           </RequiereRol>,
+      })),
+      ...SUBRUTAS.map((r) => ({
+        path: r.ruta.slice(1),
+        element: (
+          <RequiereRol roles={ROLES_GESTION}>
+            <Suspense fallback={<Cargando />}>{r.elemento}</Suspense>
+          </RequiereRol>
+        ),
       })),
       { path: "*", element: <NoEncontrada /> },
     ],

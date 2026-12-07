@@ -1,0 +1,20 @@
+import { format } from "date-fns-tz";
+
+/** Zona horaria del negocio (business-rules §1). Ecuador no tiene horario de verano. */
+export const ZONA = "America/Guayaquil";
+const DESFASE = "-05:00";
+
+/** "dd/MM/yyyy" en hora de Ecuador. */
+export const formatearFecha = (iso: string | null | undefined) =>
+  iso ? format(new Date(iso), "dd/MM/yyyy", { timeZone: ZONA }) : "—";
+
+/** ISO → valor de <input type="date"> ("yyyy-MM-dd") en hora de Ecuador. */
+export const aCampoFecha = (iso: string | null | undefined) =>
+  iso ? format(new Date(iso), "yyyy-MM-dd", { timeZone: ZONA }) : "";
+
+/**
+ * Valor de <input type="date"> → ISO con desfase de Ecuador.
+ * Las fechas de inicio empiezan a las 00:00 y las de cierre o límite terminan a las 23:59:59.
+ */
+export const deCampoFecha = (dia: string, limite: "inicio" | "fin") =>
+  `${dia}T${limite === "inicio" ? "00:00:00" : "23:59:59"}${DESFASE}`;
