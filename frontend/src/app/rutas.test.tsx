@@ -14,7 +14,7 @@ function sesion(grupos: string[] | null) {
   auth.estado = {
     isLoading: false,
     isAuthenticated: grupos !== null,
-    user: grupos === null ? null : { access_token: tokenFalso({ "cognito:groups": grupos }), profile: { name: "Ana Demo" } },
+    user: grupos === null ? null : { access_token: tokenFalso({ "cognito:groups": grupos }), profile: { sub: "u-1", name: "Ana Demo" } },
     signinRedirect: vi.fn(),
     removeUser: vi.fn(),
   };
@@ -23,7 +23,12 @@ function sesion(grupos: string[] | null) {
 function abrir(ruta: string) {
   const router = createMemoryRouter(rutas, { initialEntries: [ruta] });
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ items: [], total: 0, page: 1, size: 20 }), { status: 200 })));
+  const me = { usuario: { id: "u-1", email: "ana@demo.ec", nombres: "Ana", apellidos: "Demo", roles: [], activo: true, perfilCompleto: true }, perfil: null };
+  const pagina = { items: [], total: 0, page: 1, size: 20 };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((url: string) => Promise.resolve(new Response(JSON.stringify(url.endsWith("/me") ? me : pagina), { status: 200 }))),
+  );
   render(
     <QueryClientProvider client={qc}>
       <RouterProvider router={router} />
@@ -62,7 +67,22 @@ describe("rutas", () => {
     expect(await screen.findByRole("heading", { name: "Usuarios y roles" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Parámetros" })).toBeInTheDocument();
     expect(await screen.findByText("No hay usuarios con esos filtros.")).toBeInTheDocument();
-    expect(vi.mocked(fetch).mock.calls[0][0]).toBe("/api/v1/academic/usuarios?page=1&size=20");
+    const urls = vi.mocked(fetch).mock.calls.map((c) => c[0]);
+    expect(urls[0]).toBe("/api/v1/academic/me");
+    expect(urls).toContain("/api/v1/academic/usuarios?page=1&size=20");
+  });
+
+  it("si /me falla no muestra la pantalla y ofrece reintentar", async () => {
+    sesion(["admin"]);
+    const router = createMemoryRouter(rutas, { initialEntries: ["/admin/usuarios"] });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ detail: "El usuario está desactivado." }), { status: 403 })));
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText("El usuario está desactivado.")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Usuarios y roles" })).not.toBeInTheDocument();
   });
 
   it("con sesión, /login redirige al inicio", async () => {

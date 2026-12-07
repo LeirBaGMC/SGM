@@ -13,6 +13,7 @@ export function useSesion() {
     autenticado: auth.isAuthenticated,
     error: auth.error,
     token,
+    sub: perfil?.sub,
     roles,
     tieneRol: (...r: Rol[]) => r.some((x) => roles.includes(x)),
     nombre: String(perfil?.name ?? perfil?.given_name ?? perfil?.email ?? "Usuario"),

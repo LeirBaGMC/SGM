@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { LogOut, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { useSesion } from "@/shared/auth/useSesion";
+import { useMe } from "@/shared/auth/useMe";
+import { Cargando, ErrorEstado } from "@/shared/ui/Estados";
 import { Boton } from "@/shared/ui/Boton";
 import { cn } from "@/shared/ui/cn";
 import { menuPara, PANTALLAS } from "./menu";
@@ -15,6 +17,7 @@ export function AppLayout() {
   const ubicacion = useLocation();
   const [abierto, setAbierto] = useState(false);
   const [expandido, setExpandido] = useState(false);
+  const me = useMe(sesion.sub);
   const grupos = menuPara(sesion.roles);
   const actual = PANTALLAS.find((p) => ubicacion.pathname.startsWith(p.ruta));
 
@@ -98,7 +101,7 @@ export function AppLayout() {
           <p className="truncate font-medium">{actual?.etiqueta ?? "Inicio"}</p>
           <div className="ml-auto flex items-center gap-3">
             <div className="hidden text-right text-sm leading-tight sm:block">
-              <p className="font-medium">{sesion.nombre}</p>
+              <p className="font-medium">{`${me.data?.usuario?.nombres ?? ""} ${me.data?.usuario?.apellidos ?? ""}`.trim() || sesion.nombre}</p>
               <p className="text-xs text-tinta/70">{sesion.roles.join(", ")}</p>
             </div>
             <Boton variante="secundario" tam="chico" onClick={() => void sesion.cerrarSesion()}>
@@ -108,7 +111,13 @@ export function AppLayout() {
           </div>
         </header>
         <main className="mx-auto w-full max-w-screen-2xl flex-1 p-4 sm:p-6">
-          <Outlet />
+          {me.isSuccess ? (
+            <Outlet />
+          ) : me.isError ? (
+            <ErrorEstado mensaje={me.error.message} reintentar={() => void me.refetch()} />
+          ) : (
+            <Cargando texto="Preparando tu cuenta…" />
+          )}
         </main>
       </div>
     </div>
