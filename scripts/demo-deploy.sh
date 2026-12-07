@@ -124,6 +124,57 @@ ENV
   ejecutar_ssm "$TMP/remoto.sh" "SGM ${TAG}" "Puede tardar 5-10 minutos la primera vez."
 fi
 
+# Los manifiestos incluyen módulos de carga diferida que index.html no referencia directamente.
+publicar_frontend() {
+  local bucket="$1" actual anterior publicado previo existe
+  local prefijo="s3://$bucket/.sgm-deploy"
+  (cd frontend/dist && find assets -type f | LC_ALL=C sort) > "$TMP/assets-nuevos"
+  actual="$(sha256sum "$TMP/assets-nuevos" | cut -d ' ' -f 1)"
+
+  AWS s3api list-objects-v2 --region "$REGION" --bucket "$bucket" --prefix assets/ --output json |
+    python -c 'import json,sys; print("".join(o["Key"] + "\n" for o in json.load(sys.stdin).get("Contents", [])), end="")' |
+    tr -d '\r' | LC_ALL=C sort > "$TMP/assets-publicados"
+  existe="$(AWS s3api list-objects-v2 --region "$REGION" --bucket "$bucket" --prefix index.html \
+    --query 'Contents[].Key' --output json |
+    python -c 'import json,sys; print(int("index.html" in (json.load(sys.stdin) or [])))')"
+
+  publicado=""
+  previo=""
+  if [ "$existe" = 1 ]; then
+    AWS s3api head-object --region "$REGION" --bucket "$bucket" --key index.html --query Metadata --output json |
+      python -c 'import json,sys; m=json.load(sys.stdin) or {}; print(m.get("assets-actual", ""), m.get("assets-anterior", ""))' \
+      | tr -d '\r' > "$TMP/metadatos-assets"
+    read -r publicado previo < "$TMP/metadatos-assets"
+  fi
+
+  if [ -z "$publicado" ]; then
+    # La primera publicación con manifiestos conserva todos los assets de la versión antigua.
+    anterior="$(sha256sum "$TMP/assets-publicados" | cut -d ' ' -f 1)"
+    cp "$TMP/assets-publicados" "$TMP/assets-anteriores"
+  else
+    anterior="$publicado"
+    # Un reintento con los mismos assets conserva el mismo predecesor.
+    if [ "$publicado" = "$actual" ]; then anterior="$previo"; fi
+    AWS s3 cp "$prefijo/$anterior.txt" - --region "$REGION" --only-show-errors > "$TMP/assets-anteriores"
+  fi
+
+  AWS s3 sync frontend/dist/assets "s3://$bucket/assets/" --region "$REGION" --only-show-errors \
+    --cache-control 'public,max-age=31536000,immutable'
+  if [ -z "$publicado" ]; then
+    AWS s3 cp - "$prefijo/$anterior.txt" --region "$REGION" --only-show-errors < "$TMP/assets-anteriores"
+  fi
+  AWS s3 cp - "$prefijo/$actual.txt" --region "$REGION" --only-show-errors < "$TMP/assets-nuevos"
+  AWS s3 cp frontend/dist/index.html "s3://$bucket/index.html" --region "$REGION" --only-show-errors \
+    --cache-control 'no-cache' --content-type 'text/html; charset=utf-8' \
+    --metadata "assets-actual=$actual,assets-anterior=$anterior"
+
+  LC_ALL=C sort -u "$TMP/assets-nuevos" "$TMP/assets-anteriores" > "$TMP/assets-conservar"
+  LC_ALL=C comm -23 "$TMP/assets-publicados" "$TMP/assets-conservar" > "$TMP/assets-obsoletos"
+  while IFS= read -r asset; do
+    AWS s3 rm "s3://$bucket/$asset" --region "$REGION" --only-show-errors
+  done < "$TMP/assets-obsoletos"
+}
+
 if [ "$SOLO" = todo ] || [ "$SOLO" = frontend ]; then
   paso "Compilando el frontend para ${URL}"
   POOL="$(salida cognito_user_pool_id)"
@@ -137,11 +188,7 @@ if [ "$SOLO" = todo ] || [ "$SOLO" = frontend ]; then
   )
   BUCKET="$(salida frontend_bucket)"
   paso "Subiendo a s3://${BUCKET}"
-  # Los assets llevan hash en el nombre: caché larga. index.html siempre se revalida.
-  AWS s3 sync frontend/dist "s3://${BUCKET}" --region "$REGION" --delete --only-show-errors \
-    --exclude index.html --cache-control 'public,max-age=31536000,immutable'
-  AWS s3 cp frontend/dist/index.html "s3://${BUCKET}/index.html" --region "$REGION" --only-show-errors \
-    --cache-control 'no-cache' --content-type 'text/html; charset=utf-8'
+  publicar_frontend "$BUCKET"
   INVALIDACION="$(AWS cloudfront create-invalidation --distribution-id "$(salida cloudfront_distribution_id)" --paths '/*' --query Invalidation.Id --output text)"
   echo "Invalidación de CloudFront ${INVALIDACION} en curso."
 fi
