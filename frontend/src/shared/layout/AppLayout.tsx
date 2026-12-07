@@ -58,11 +58,30 @@ export function AppLayout() {
   const nombreUsuario =
     `${me.data?.usuario?.nombres ?? ""} ${me.data?.usuario?.apellidos ?? ""}`.trim() || sesion.nombre || "Usuario";
 
-  const conTexto = abierto || expandido;
+  /** Solo en escritorio con el menú reducido a íconos. */
+  const rail = !expandido;
   const textoClase = cn(
-    "whitespace-nowrap transition-[opacity,transform] duration-200 ease-(--ease-salida)",
-    !conTexto && "lg:pointer-events-none lg:-translate-x-1 lg:opacity-0",
+    "overflow-hidden whitespace-nowrap transition-[opacity,max-width,transform] duration-200 ease-(--ease-salida) max-w-52",
+    rail && "lg:pointer-events-none lg:max-w-0 lg:-translate-x-1 lg:opacity-0",
   );
+  const [pista, setPista] = useState<{ texto: string; y: number } | null>(null);
+  /** Etiqueta flotante a la derecha del ícono cuando el menú está reducido (el panel recorta lo que sale de él). */
+  const conPista = (texto: string) =>
+    rail
+      ? {
+          onMouseEnter: (e: React.MouseEvent<HTMLElement>) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            setPista({ texto, y: r.top + r.height / 2 });
+          },
+          onMouseLeave: () => setPista(null),
+          onFocus: (e: React.FocusEvent<HTMLElement>) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            setPista({ texto, y: r.top + r.height / 2 });
+          },
+          onBlur: () => setPista(null),
+        }
+      : {};
+  useEffect(() => setPista(null), [expandido, ubicacion.pathname]);
 
   return (
     <div className="flex min-h-full">
@@ -92,8 +111,8 @@ export function AppLayout() {
             abierto && "shadow-2xl",
           )}
         >
-          <div className="flex h-16 shrink-0 items-center justify-between gap-2 px-4">
-            <div className="flex items-center gap-2.5">
+          <div className={cn("flex h-16 shrink-0 items-center justify-between gap-2 px-4", rail && "lg:justify-center lg:px-0")}>
+            <div className={cn("flex items-center gap-2.5", rail && "lg:gap-0")}>
               <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-marca text-sm font-bold text-white">
                 S
               </span>
@@ -113,7 +132,13 @@ export function AppLayout() {
             </Boton>
           </div>
 
-          <div className="mx-3 mb-3 flex items-center gap-3 rounded-xl bg-fondo p-2.5">
+          <div
+            className={cn(
+              "mx-3 mb-3 flex items-center gap-3 rounded-xl bg-fondo p-2.5 transition-[background-color,padding] duration-200",
+              rail && "lg:justify-center lg:gap-0 lg:bg-transparent lg:p-0",
+            )}
+            {...conPista(nombreUsuario)}
+          >
             <span
               aria-hidden
               className="grid size-9 shrink-0 place-items-center rounded-full bg-menta text-xs font-semibold tracking-wide text-marca"
@@ -128,10 +153,11 @@ export function AppLayout() {
 
           <nav className="flex-1 overflow-x-hidden overflow-y-auto px-3 pt-1 pb-4">
             {grupos.map((g) => (
-              <div key={g.rol} className="mb-5">
-                <p className={cn("px-2.5 pb-1.5 text-[11px] font-semibold tracking-wider text-tinta/70 uppercase", textoClase)}>
+              <div key={g.rol} className={cn("mb-5", rail && "lg:mb-3")}>
+                <p className={cn("px-2.5 pb-1.5 text-[11px] font-semibold tracking-wider text-tinta/70 uppercase", rail && "lg:hidden")}>
                   {g.titulo}
                 </p>
+                {rail && <hr aria-hidden className="mx-auto mb-2 hidden w-6 border-marca/15 lg:block" />}
                 <ul className="space-y-0.5">
                   {g.items.map((p) => {
                     const activo = actual?.ruta === p.ruta;
@@ -139,11 +165,12 @@ export function AppLayout() {
                       <li key={p.ruta}>
                         <NavLink
                           to={p.ruta}
-                          title={conTexto ? undefined : p.etiqueta}
                           aria-label={p.etiqueta}
+                          {...conPista(p.etiqueta)}
                           aria-current={activo ? "page" : undefined}
                           className={cn(
-                            "flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm transition-colors duration-150",
+                            "flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm transition-[background-color,color,transform] duration-150 active:scale-[0.97]",
+                            rail && "lg:justify-center lg:gap-0 lg:px-0 lg:py-2.5",
                             "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accion",
                             activo ? "bg-menta font-semibold text-marca" : "text-tinta/80 hover:bg-fondo hover:text-tinta",
                           )}
@@ -163,9 +190,13 @@ export function AppLayout() {
             <button
               type="button"
               onClick={() => void sesion.cerrarSesion()}
-              title={conTexto ? undefined : "Cerrar sesión"}
               aria-label="Cerrar sesión"
-              className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-sm text-tinta/80 transition-colors duration-150 hover:bg-fondo hover:text-tinta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accion"
+              {...conPista("Cerrar sesión")}
+              className={cn(
+                "flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-sm text-tinta/80 transition-colors duration-150",
+                "hover:bg-fondo hover:text-tinta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accion",
+                rail && "lg:justify-center lg:gap-0 lg:px-0",
+              )}
             >
               <LogOut aria-hidden className="size-5 shrink-0" />
               <span className={textoClase}>Cerrar sesión</span>
@@ -190,6 +221,16 @@ export function AppLayout() {
           <ChevronLeft aria-hidden className={cn("size-4 transition-transform duration-300", !expandido && "rotate-180")} />
         </button>
       </aside>
+
+      {pista && (
+        <div
+          role="tooltip"
+          className="pointer-events-none fixed left-[5.75rem] z-50 hidden -translate-y-1/2 animate-aparecer rounded-lg bg-marca px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-white shadow-lg lg:block"
+          style={{ top: pista.y }}
+        >
+          {pista.texto}
+        </div>
+      )}
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-marca/10 bg-fondo/85 px-3 backdrop-blur-md sm:px-6 lg:h-16">

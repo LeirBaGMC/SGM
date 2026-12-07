@@ -26,11 +26,22 @@
   --ease-salida: cubic-bezier(0.16, 1, 0.3, 1);
   --animate-entrar: entrar 320ms var(--ease-salida) both;
   --animate-aparecer: aparecer 200ms var(--ease-salida) both;
+  --animate-flotar: flotar 6s ease-in-out infinite;
 
   @keyframes entrar {
     from {
       opacity: 0;
       transform: translateY(6px);
+    }
+  }
+  /* Flotación 3D: cada tarjeta define su profundidad en --z. */
+  @keyframes flotar {
+    0%,
+    100% {
+      transform: translateZ(var(--z, 0)) translateY(0);
+    }
+    50% {
+      transform: translateZ(var(--z, 0)) translateY(-10px);
     }
   }
   @keyframes aparecer {
@@ -94,5 +105,9 @@ dialog::backdrop {
     animation-duration: 1ms !important;
     transition-duration: 1ms !important;
     scroll-behavior: auto !important;
+  }
+  .animate-flotar {
+    animation: none !important;
+    transform: translateZ(var(--z, 0));
   }
 }
