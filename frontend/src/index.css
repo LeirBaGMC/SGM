@@ -49,6 +49,15 @@
       transform: translateZ(var(--z, 0)) translateY(-10px);
     }
   }
+  /* Acercamiento muy lento de la foto del login. */
+  @keyframes acercar {
+    from {
+      transform: scale(1);
+    }
+    to {
+      transform: scale(1.06);
+    }
+  }
   @keyframes aparecer {
     from {
       opacity: 0;

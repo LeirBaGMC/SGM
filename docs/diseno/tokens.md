@@ -33,12 +33,12 @@ Contraste (WCAG): blanco/marca 9.1 · blanco/accion 9.1 · blanco/dato 13.0 · m
 El texto secundario usa como mínimo `text-tinta/70`.
 
 Tipografía: Source Sans 3 (`@fontsource-variable/source-sans-3`, empaquetada, sin CDN), la del manual.
-Logo UIDE (`src/assets/uide/logo-granate.png` y `logo-blanco.png`): extraído en alta resolución de material
-oficial entregado por la autora; granate sobre fondo claro (login en escritorio), blanco sobre foto (login en
-móvil). Sin deformar, inclinar ni cambiar colores; el relieve 3D nunca se aplica al logo. Si Marketing entrega
-el SVG oficial, reemplazar estos PNG con el mismo nombre.
-Fotos del login (`src/assets/uide/*.webp`): material institucional entregado por la autora, en carrusel con
-fundido y acercamiento lento; se pausa con el mouse o foco y no avanza con "reducir movimiento".
+Logo UIDE (`src/assets/uide/logo-granate.png`): extraído en alta resolución de material oficial entregado por
+la autora; versión blanca y otras fotos guardadas en `docs/diseno/fotos-uide/`. Sin deformar, inclinar ni cambiar
+colores; el relieve 3D nunca se aplica al logo. Si Marketing entrega el SVG oficial, reemplazar el PNG.
+Login: una sola foto institucional (`src/assets/uide/estudiante.webp`) de fondo, a la derecha, fundida hacia el
+blanco con máscara y velo granate abajo; acercamiento muy lento (se detiene con "reducir movimiento"). En móvil
+queda tenue (25 %) detrás del contenido. Contenido en tarjetas de vidrio (blanco 75-80 % con desenfoque).
 
 ## Chips de estado (`src/shared/ui/tonos.ts`)
 Fondo tenue al 10 %, borde fino y texto oscuro del mismo tono: `ok` (#1E6B26), `aviso` (#7A4600), `error` (#A11F18),

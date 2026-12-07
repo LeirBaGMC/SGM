@@ -1,18 +1,35 @@
-import { useEffect, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { Activity, FileBarChart2, LogIn, MessagesSquare } from "lucide-react";
 import { useSesion } from "@/shared/auth/useSesion";
 import { rutaInicio } from "@/shared/layout/menu";
 import { Boton } from "@/shared/ui/Boton";
 import { Cargando } from "@/shared/ui/Estados";
-import { cn } from "@/shared/ui/cn";
 import logoGranate from "@/assets/uide/logo-granate.png";
-import logoBlanco from "@/assets/uide/logo-blanco.png";
 import fotoEstudiante from "@/assets/uide/estudiante.webp";
-import fotoVida from "@/assets/uide/vida-universitaria.webp";
-import fotoCampana from "@/assets/uide/campana.webp";
 
-/** REF-LOGIN: el formulario real es el managed login de Cognito (Microsoft, Google, cuentas demo). */
+const PUNTOS = [
+  {
+    Icono: Activity,
+    titulo: "Avance y riesgo",
+    texto: "Semáforo de cada postulante, al día.",
+  },
+  {
+    Icono: MessagesSquare,
+    titulo: "Seguimiento",
+    texto: "El tutor registra y el postulante responde.",
+  },
+  {
+    Icono: FileBarChart2,
+    titulo: "Reportes",
+    texto: "Dashboard listo para coordinación.",
+  },
+];
+
+/**
+ * REF-LOGIN: el formulario real es el managed login de Cognito (Microsoft, Google, cuentas demo).
+ * Una sola foto institucional de fondo, difuminada hacia la izquierda y con velo granate suave;
+ * el contenido va en tarjetas de vidrio para que la foto se sienta sin competir con el texto.
+ */
 export function Login() {
   const sesion = useSesion();
   const volver = (useLocation().state as { volver?: string } | null)?.volver;
@@ -21,32 +38,26 @@ export function Login() {
     return <Navigate to={volver ?? rutaInicio(sesion.roles)} replace />;
 
   return (
-    <div className="grid min-h-full bg-white lg:grid-cols-[minmax(0,1fr)_minmax(0,40rem)] 2xl:grid-cols-[minmax(0,1fr)_minmax(0,46rem)]">
-      <PanelFotos />
-      <main className="relative flex items-center justify-center overflow-hidden p-6 sm:p-10 lg:order-first">
-        {/* Halo granate muy tenue (eco de la portada del manual UIDE). */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(60rem_40rem_at_0%_0%,var(--color-realce),transparent_70%)]"
-        />
-        <div className="relative w-full max-w-[460px] animate-entrar">
+    <div className="relative isolate min-h-dvh overflow-hidden bg-white">
+      <FondoFoto />
+
+      <div className="mx-auto grid min-h-dvh max-w-[1440px] items-center gap-10 px-5 py-10 sm:px-10 lg:grid-cols-[minmax(0,30rem)_minmax(0,1fr)] lg:gap-16 lg:px-16 xl:px-24">
+        <main className="animate-entrar rounded-[1.75rem] border border-white/70 bg-white/80 p-8 shadow-[0_24px_60px_-30px_rgb(145_0_72/0.45)] backdrop-blur-xl sm:p-10">
           <img
             src={logoGranate}
             alt="UIDE, Powered by Arizona State University"
-            className="hidden h-[4.5rem] w-auto lg:block"
+            className="h-16 w-auto sm:h-[4.5rem]"
           />
-          <div className="lg:mt-12">
-            <p className="text-sm font-bold tracking-[0.12em] text-marca">
-              SGM
-            </p>
-            <h1 className="mt-2 text-3xl leading-[1.1] font-bold text-balance sm:text-4xl">
-              Cursos preparatorios de maestría
-            </h1>
-            <p className="mt-4 text-lg text-tinta/75">
-              Ingresa con tu cuenta institucional de Microsoft, con Google o con
-              una cuenta de demostración.
-            </p>
-          </div>
+          <p className="mt-10 text-sm font-bold tracking-[0.12em] text-marca">
+            SGM
+          </p>
+          <h1 className="mt-2 text-3xl leading-[1.1] font-bold text-balance sm:text-4xl">
+            Cursos preparatorios de maestría
+          </h1>
+          <p className="mt-4 text-lg text-tinta/75">
+            Ingresa con tu cuenta institucional de Microsoft, con Google o con
+            una cuenta de demostración.
+          </p>
           {sesion.error && (
             <p
               role="alert"
@@ -62,153 +73,50 @@ export function Login() {
             <LogIn aria-hidden className="size-4" />
             Iniciar sesión
           </Boton>
-          <ul className="mt-10 space-y-3.5 border-t border-tinta/10 pt-7">
-            {PUNTOS.map(({ Icono, texto }) => (
+        </main>
+
+        <section
+          aria-label="Qué ofrece SGM"
+          className="flex flex-col gap-6 self-end lg:items-end lg:pb-6"
+        >
+          <p className="max-w-md animate-entrar text-3xl leading-tight font-bold text-balance text-white [animation-delay:120ms] [text-shadow:0_2px_18px_rgb(60_0_30/0.55)] max-lg:text-marca max-lg:[text-shadow:none] lg:text-right lg:text-4xl">
+            Acompañar a cada postulante hasta su maestría.
+          </p>
+          <ul className="grid gap-3 sm:grid-cols-3 lg:hidden xl:grid xl:w-full xl:max-w-2xl">
+            {PUNTOS.map(({ Icono, titulo, texto }, i) => (
               <li
-                key={texto}
-                className="flex items-center gap-3 text-[0.95rem] text-tinta/80"
+                key={titulo}
+                style={{ animationDelay: `${200 + i * 80}ms` }}
+                className="animate-entrar rounded-2xl border border-white/60 bg-white/75 p-4 shadow-[0_12px_30px_-20px_rgb(28_31_42/0.5)] backdrop-blur-lg transition-transform duration-300 ease-(--ease-salida) hover:-translate-y-1"
               >
-                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-realce text-marca">
+                <span className="grid size-9 place-items-center rounded-full bg-marca text-white">
                   <Icono aria-hidden className="size-4" />
                 </span>
-                {texto}
+                <p className="mt-3 font-semibold">{titulo}</p>
+                <p className="mt-0.5 text-sm text-tinta/75">{texto}</p>
               </li>
             ))}
           </ul>
-        </div>
-      </main>
+        </section>
+      </div>
+
+      <div aria-hidden className="absolute inset-x-0 bottom-0 h-1.5 bg-oro" />
     </div>
   );
 }
 
-const PUNTOS = [
-  {
-    Icono: Activity,
-    texto: "Avance y semáforo de riesgo de cada postulante, al día.",
-  },
-  {
-    Icono: MessagesSquare,
-    texto: "Seguimientos del tutor con respuesta y trazabilidad.",
-  },
-  {
-    Icono: FileBarChart2,
-    texto: "Dashboard y reportes listos para coordinación.",
-  },
-];
-
-/** Fotos institucionales UIDE (material entregado por la autora). Posición elegida para no cortar caras ni textos. */
-const FOTOS = [
-  {
-    src: fotoEstudiante,
-    alt: "Estudiante de la UIDE sonriendo frente al campus",
-    posicion: "50% 30%",
-  },
-  {
-    src: fotoVida,
-    alt: "Estudiantes de la UIDE en una actividad del campus",
-    posicion: "50% 40%",
-  },
-  {
-    src: fotoCampana,
-    alt: "Campaña UIDE: Reinventemos el futuro",
-    traeTexto: true,
-    posicion: "50% 45%",
-  },
-];
-const INTERVALO_MS = 6000;
-
-function useMovimientoReducido() {
-  const [reducido, setReducido] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-    if (!mq) return;
-    setReducido(mq.matches);
-    const cambio = () => setReducido(mq.matches);
-    mq.addEventListener("change", cambio);
-    return () => mq.removeEventListener("change", cambio);
-  }, []);
-  return reducido;
-}
-
-/**
- * Carrusel de fotos con fundido y acercamiento lento. Se pausa al pasar el mouse o con foco,
- * y no avanza solo si el sistema pide reducir movimiento. Los puntos permiten cambiar de foto a mano.
- */
-function PanelFotos() {
-  const [actual, setActual] = useState(0);
-  const [pausa, setPausa] = useState(false);
-  const reducido = useMovimientoReducido();
-
-  useEffect(() => {
-    if (pausa || reducido) return;
-    const id = window.setInterval(
-      () => setActual((i) => (i + 1) % FOTOS.length),
-      INTERVALO_MS,
-    );
-    return () => window.clearInterval(id);
-  }, [pausa, reducido]);
-
+/** Foto de fondo: ocupa la derecha y se funde hacia el blanco; en móvil queda tenue detrás de todo. */
+function FondoFoto() {
   return (
-    <section
-      aria-label="Fotos de la UIDE"
-      className="relative h-64 overflow-hidden bg-marca sm:h-80 lg:m-4 lg:h-auto lg:rounded-[1.75rem]"
-      onMouseEnter={() => setPausa(true)}
-      onMouseLeave={() => setPausa(false)}
-      onFocus={() => setPausa(true)}
-      onBlur={() => setPausa(false)}
-    >
-      {FOTOS.map((f, i) => (
-        <img
-          key={f.src}
-          src={f.src}
-          alt={i === actual ? f.alt : ""}
-          aria-hidden={i !== actual}
-          style={{ objectPosition: f.posicion }}
-          className={cn(
-            "absolute inset-0 size-full object-cover transition-[opacity,transform] duration-[1200ms,7000ms] ease-out motion-reduce:transition-none",
-            i === actual ? "scale-105 opacity-100" : "scale-100 opacity-0",
-          )}
-        />
-      ))}
-      {/* Velos para que el logo y el texto se lean sobre cualquier foto. */}
-      <div
-        aria-hidden
-        className="absolute inset-0 bg-gradient-to-t from-marca/90 via-marca/0 via-55% to-tinta/30"
-      />
-      <div aria-hidden className="absolute inset-x-0 bottom-0 h-1.5 bg-oro" />
-
+    <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
       <img
-        src={logoBlanco}
-        alt="UIDE, Powered by Arizona State University"
-        className="absolute top-6 left-6 h-12 w-auto sm:h-14 lg:hidden"
+        src={fotoEstudiante}
+        alt=""
+        className="absolute inset-y-0 right-0 h-full w-full origin-right object-cover object-[60%_20%] opacity-25 motion-safe:animate-[acercar_24s_ease-in-out_infinite_alternate] lg:w-auto lg:max-w-none lg:opacity-100 lg:[mask-image:linear-gradient(to_right,transparent,black_40%)]"
       />
-
-      <div className="absolute inset-x-6 bottom-8 flex items-end justify-between gap-6 text-white lg:inset-x-10 lg:bottom-10">
-        <p
-          className={cn(
-            "max-w-sm text-2xl leading-tight font-bold text-balance drop-shadow transition-opacity duration-500 lg:text-3xl",
-            "traeTexto" in FOTOS[actual] && "opacity-0",
-          )}
-          aria-hidden={"traeTexto" in FOTOS[actual]}
-        >
-          Acompañar a cada postulante hasta su maestría.
-        </p>
-        <div className="flex shrink-0 gap-2">
-          {FOTOS.map((f, i) => (
-            <button
-              key={f.src}
-              type="button"
-              aria-label={`Ver foto ${i + 1} de ${FOTOS.length}`}
-              aria-current={i === actual}
-              onClick={() => setActual(i)}
-              className={cn(
-                "h-2 rounded-full transition-[width,background-color] duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
-                i === actual ? "w-7 bg-oro" : "w-2 bg-white/60 hover:bg-white",
-              )}
-            />
-          ))}
-        </div>
-      </div>
-    </section>
+      {/* Velo granate abajo y halo claro arriba a la izquierda: unen la foto con la paleta UIDE. */}
+      <div className="absolute inset-0 bg-gradient-to-t from-marca/40 via-marca/0 via-40% to-transparent" />
+      <div className="absolute inset-0 bg-[radial-gradient(55rem_40rem_at_0%_0%,var(--color-realce),transparent_70%)] opacity-80" />
+    </div>
   );
 }
