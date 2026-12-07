@@ -1,6 +1,8 @@
 data "aws_cloudfront_cache_policy" "disabled" { name = "Managed-CachingDisabled" }
 data "aws_cloudfront_cache_policy" "static" { name = "Managed-CachingOptimized" }
 data "aws_cloudfront_origin_request_policy" "api" { name = "Managed-AllViewerExceptHostHeader" }
+# HSTS, nosniff, X-Frame-Options y Referrer-Policy para el frontend (S3 no envía cabeceras de seguridad).
+data "aws_cloudfront_response_headers_policy" "seguridad" { name = "Managed-SecurityHeadersPolicy" }
 resource "aws_cloudfront_origin_access_control" "frontend" {
   name                              = "${var.name}-frontend"
   origin_access_control_origin_type = "s3"
@@ -17,7 +19,9 @@ resource "aws_cloudfront_distribution" "demo" {
   enabled             = true
   default_root_object = "index.html"
   price_class         = "PriceClass_100"
-  wait_for_deployment = true
+  # No esperar la propagación global (5-15 min): el apply termina con RDS y demo-deploy.sh
+  # espera "Deployed" justo antes de la prueba de humo, mientras arrancan los servicios.
+  wait_for_deployment = false
   origin {
     origin_id                = "frontend"
     domain_name              = aws_s3_bucket.demo["frontend"].bucket_regional_domain_name
@@ -38,12 +42,13 @@ resource "aws_cloudfront_distribution" "demo" {
     }
   }
   default_cache_behavior {
-    target_origin_id       = "frontend"
-    viewer_protocol_policy = "redirect-to-https"
-    allowed_methods        = ["GET", "HEAD", "OPTIONS"]
-    cached_methods         = ["GET", "HEAD"]
-    cache_policy_id        = data.aws_cloudfront_cache_policy.static.id
-    compress               = true
+    target_origin_id           = "frontend"
+    viewer_protocol_policy     = "redirect-to-https"
+    allowed_methods            = ["GET", "HEAD", "OPTIONS"]
+    cached_methods             = ["GET", "HEAD"]
+    cache_policy_id            = data.aws_cloudfront_cache_policy.static.id
+    response_headers_policy_id = data.aws_cloudfront_response_headers_policy.seguridad.id
+    compress                   = true
     function_association {
       event_type   = "viewer-request"
       function_arn = aws_cloudfront_function.spa.arn

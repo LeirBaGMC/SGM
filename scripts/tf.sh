@@ -26,5 +26,10 @@ tf() {
   fi
 }
 
-tf init -input=false -reconfigure -backend-config="bucket=${BUCKET}" >/dev/null
+# init solo cuando hace falta (primera vez, otro bucket o lock file cambiado): ahorra 10-20 s por llamada.
+# TF_INIT=1 lo fuerza.
+estado_init="$DIR/.terraform/terraform.tfstate"
+if [ "${TF_INIT:-}" = 1 ] || ! grep -q "\"${BUCKET}\"" "$estado_init" 2>/dev/null || [ "$DIR/.terraform.lock.hcl" -nt "$estado_init" ]; then
+  tf init -input=false -reconfigure -backend-config="bucket=${BUCKET}" >/dev/null
+fi
 tf "$ACCION" "$@"

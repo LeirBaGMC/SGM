@@ -2,10 +2,10 @@ name: Terraform
 
 on:
   pull_request:
-    paths: ["infrastructure/terraform/**", ".github/workflows/terraform.yml"]
+    paths: ["infrastructure/terraform/**", "scripts/**", ".github/workflows/terraform.yml"]
   push:
     branches: [main]
-    paths: ["infrastructure/terraform/**"]
+    paths: ["infrastructure/terraform/**", "scripts/**"]
   workflow_dispatch:
 
 permissions:
@@ -31,3 +31,14 @@ jobs:
         run: |
           terraform init -backend=false -input=false
           terraform validate
+      - name: Pruebas del plan (proveedores simulados, sin AWS)
+        run: terraform test
+
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sintaxis de los scripts
+        run: for f in scripts/*.sh; do bash -n "$f"; done
+      - name: Pruebas de demo-up y demo-down con dobles locales
+        run: bash infrastructure/terraform/demo/tests/scripts.test.sh
