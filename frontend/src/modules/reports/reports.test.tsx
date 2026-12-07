@@ -108,7 +108,7 @@ describe("Reportes", () => {
       ...academic,
       "/api/v1/reports/reportes/matriz": (url) => {
         pedidas.push(url);
-        return new Response(new Blob(["x"]), { status: 200, headers: { "Content-Disposition": 'attachment; filename="matriz-sgm.xlsx"' } });
+        return new Response("x", { status: 200, headers: { "Content-Disposition": 'attachment; filename="matriz-sgm.xlsx"' } });
       },
     });
     renderConQuery(<Reportes />);
@@ -133,7 +133,7 @@ describe("Reportes", () => {
       ...academic,
       "/api/v1/reports/reportes/individual/u-2": (url) => {
         pedidas.push(url.pathname);
-        return new Response(new Blob(["%PDF"]), { status: 200 });
+        return new Response("%PDF", { status: 200 });
       },
     });
     renderConQuery(<Reportes />);
@@ -145,6 +145,7 @@ describe("Reportes", () => {
     await userEvent.selectOptions(within(individual).getByLabelText("Postulante"), await within(individual).findByRole("option", { name: "Alex Carrión" }));
     await userEvent.click(within(individual).getByRole("button", { name: "PDF" }));
     await waitFor(() => expect(pedidas).toEqual(["/api/v1/reports/reportes/individual/u-2"]));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Reporte descargado."));
     clic.mockRestore();
   });
 
