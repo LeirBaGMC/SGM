@@ -36,9 +36,12 @@ Tipografía: Source Sans 3 (`@fontsource-variable/source-sans-3`, empaquetada, s
 Logo UIDE (`src/assets/uide/logo-granate.png`): extraído en alta resolución de material oficial entregado por
 la autora; versión blanca y otras fotos guardadas en `docs/diseno/fotos-uide/`. Sin deformar, inclinar ni cambiar
 colores; el relieve 3D nunca se aplica al logo. Si Marketing entrega el SVG oficial, reemplazar el PNG.
-Login: una sola foto institucional (`src/assets/uide/estudiante.webp`) de fondo, a la derecha, fundida hacia el
-blanco con máscara y velo granate abajo; acercamiento muy lento (se detiene con "reducir movimiento"). En móvil
-queda tenue (25 %) detrás del contenido. Contenido en tarjetas de vidrio (blanco 75-80 % con desenfoque).
+Login: una sola foto institucional HD (`src/assets/uide/laboratorio.webp`, 2752×1536, fuente: uide.edu.ec,
+`innovacion_uide.webp`) de fondo a la derecha, fundida hacia el blanco con máscara y velo granate abajo;
+acercamiento muy lento (se detiene con "reducir movimiento"). Todo el contenido va a la izquierda en tarjetas de
+vidrio para no tapar a la persona de la foto. En móvil la foto queda tenue (25 %) detrás del contenido.
+Otras fotos HD de uide.edu.ec (`uide-matriz`, `internacionalizacion-uide`, `calidad-uide`) y las entregadas por
+la autora quedan en `docs/diseno/fotos-uide/` para uso futuro.
 
 ## Chips de estado (`src/shared/ui/tonos.ts`)
 Fondo tenue al 10 %, borde fino y texto oscuro del mismo tono: `ok` (#1E6B26), `aviso` (#7A4600), `error` (#A11F18),
