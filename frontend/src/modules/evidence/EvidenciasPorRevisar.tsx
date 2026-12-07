@@ -11,6 +11,7 @@ import { Dialogo } from "@/shared/ui/Dialogo";
 import { ErrorEstado, Esqueleto, Vacio } from "@/shared/ui/Estados";
 import { Tabla, type Columna } from "@/shared/ui/Tabla";
 import { EncabezadoPagina, Tarjeta } from "@/shared/ui/Tarjeta";
+import { useMisPostulantes } from "@/modules/followup/consultas";
 import { useAbrirEvidencia } from "./descarga";
 import { tamano } from "./archivo";
 import type { Evidencia, EvidenciaPorRevisar } from "./tipos";
@@ -35,7 +36,19 @@ export function EvidenciasPorRevisar() {
       api.get<Pagina<EvidenciaPorRevisar>>("evidence", "/tutor/evidencias-por-revisar", { query: { size: 100 }, signal }),
   });
 
-  const items = bandeja.data?.items ?? [];
+  // evidence no siempre trae los nombres: se completan con los postulantes asignados (followup).
+  const postulantes = useMisPostulantes();
+  const items = useMemo(() => {
+    const porInscripcion = new Map((postulantes.data?.items ?? []).map((p) => [p.inscripcionId, p]));
+    return (bandeja.data?.items ?? []).map((e) => {
+      const p = porInscripcion.get(e.inscripcionId);
+      return {
+        ...e,
+        postulanteNombre: e.postulanteNombre || p?.postulanteNombre || undefined,
+        cursoNombre: e.cursoNombre || p?.cursoNombre || undefined,
+      };
+    });
+  }, [bandeja.data, postulantes.data]);
   const cursos = useMemo(() => {
     const m = new Map<string, string>();
     items.forEach((e) => e.cursoId && m.set(e.cursoId, e.cursoNombre ?? "Curso"));

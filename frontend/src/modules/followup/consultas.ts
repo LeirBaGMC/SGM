@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useApi } from "@/shared/api/useApi";
 import type { Pagina } from "@/shared/api/cliente";
-import type { AvanceInscripcion, Riesgo } from "./tipos";
+import type { AvanceInscripcion, PostulanteDelTutor, Riesgo } from "./tipos";
 
 export const CLAVE_AVANCES = ["followup", "me", "avances"] as const;
 
@@ -19,5 +19,16 @@ export function useRiesgo(inscripcionId: string) {
   return useQuery({
     queryKey: ["followup", "riesgo", inscripcionId],
     queryFn: ({ signal }) => api.get<Riesgo>("followup", `/inscripciones/${inscripcionId}/riesgo`, { signal }),
+  });
+}
+
+export const CLAVE_MIS_POSTULANTES = ["followup", "tutor", "postulantes"] as const;
+
+/** Postulantes asignados al tutor, con nombres de postulante y curso (followup). */
+export function useMisPostulantes() {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...CLAVE_MIS_POSTULANTES],
+    queryFn: ({ signal }) => api.get<Pagina<PostulanteDelTutor>>("followup", "/tutor/postulantes", { query: { size: 100 }, signal }),
   });
 }
