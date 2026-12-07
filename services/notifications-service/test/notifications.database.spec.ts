@@ -118,6 +118,46 @@ const url = process.env.TEST_DATABASE_URL;
       );
       expect(await result.json()).toMatchObject({ messages_count: 1 });
     });
+    it("conserva el contacto actualizado ante un registro tardío y un duplicado", async () => {
+      const id = randomUUID();
+      const make = (type: string, version: number, nombres: string) =>
+        createEvent({
+          eventType: type,
+          aggregateId: id,
+          aggregateVersion: version,
+          producer: "academic-service",
+          data: {
+            usuarioId: id,
+            nombres,
+            apellidos: "Carrion",
+            email: "alex@example.test",
+            roles: ["postulante"],
+          },
+        });
+      const apply = (e: ReturnType<typeof make>) =>
+        processWithInbox(
+          JSON.stringify(e),
+          db,
+          (incoming, tx) => app.get(Notifications).consume(incoming, tx),
+          { maxAttempts: 1 },
+        );
+      const update = make("usuario.actualizado.v1", 2, "Alex");
+      expect(await apply(update)).toBe("ack");
+      expect(await apply(update)).toBe("duplicate");
+      expect(await apply(make("usuario.registrado.v1", 1, ""))).toBe("ack");
+      expect(
+        await db.proyeccion.findUnique({
+          where: { tipo_id: { tipo: "usuario", id } },
+        }),
+      ).toMatchObject({
+        version: 2,
+        datos: { nombres: "Alex", apellidos: "Carrion" },
+      });
+      expect(
+        await db.notificacion.count({ where: { destinatarioId: id } }),
+      ).toBe(0);
+    });
+
     it("persiste FAILED y publica el resultado al agotar intentos", async () => {
       const n = await queue(db, {
         origen: randomUUID(),

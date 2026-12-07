@@ -5,6 +5,7 @@ import { ACCESS_TOKEN_VERIFIER, Rol } from "@sgm/auth";
 import { createTestAuth } from "@sgm/auth/testing";
 import { addToOutbox, createEvent, RabbitBus } from "@sgm/events";
 import request from "supertest";
+import { writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { AppModule } from "../src/app.module";
@@ -142,6 +143,52 @@ suite("Flujo HTTP con PostgreSQL real y outbox transaccional", () => {
       roles: ["tutor"],
     });
   });
+  it("emite el contacto completo únicamente cuando cambia el perfil", async () => {
+    const id = ids.otro;
+    const consent = await call("otro", "get", "/consentimiento/vigente").expect(
+      200,
+    );
+    await call("otro", "post", "/me/consentimiento", {
+      version: consent.body.version,
+    }).expect(201);
+    const body = {
+      nombres: "Alex",
+      apellidos: "Carrion",
+      perfil: {
+        tipoIdentificacion: "PASAPORTE",
+        numeroIdentificacion:
+          "AX" + randomUUID().replaceAll("-", "").slice(0, 12),
+      },
+    };
+    const changed = await call("otro", "put", "/me/perfil", body).expect(200);
+    const where = {
+      eventType: "usuario.actualizado.v1",
+      payload: { path: ["aggregateId"], equals: id },
+    };
+    const rows = await db.outboxEvent.findMany({ where });
+    expect(rows).toHaveLength(1);
+    const current = await db.usuario.findUniqueOrThrow({ where: { id } });
+    expect(current.version).toBeGreaterThan(1);
+    expect(rows[0].payload).toMatchObject({
+      aggregateId: id,
+      aggregateVersion: current.version,
+      data: {
+        usuarioId: id,
+        email: changed.body.usuario.email,
+        nombres: "Alex",
+        apellidos: "Carrion",
+        roles: ["postulante"],
+      },
+    });
+    if (process.env.TEST_USER_UPDATE_EVENT_FILE)
+      writeFileSync(
+        process.env.TEST_USER_UPDATE_EVENT_FILE,
+        JSON.stringify(rows[0].payload),
+      );
+    await call("otro", "put", "/me/perfil", body).expect(200);
+    expect(await db.outboxEvent.count({ where })).toBe(1);
+  });
+
   it("crea el catálogo, impide gestionar programas ajenos y exige ponderaciones", async () => {
     programaId = (
       await call("admin", "post", "/programas", {

@@ -63,3 +63,15 @@ Las llamadas externas a Cognito se sustituyen en las pruebas.
   administrativas de grupos y de habilitación/deshabilitación sobre el pool.
 - Los parámetros iniciales cubren aprobación, alertas y archivos. Las claves y
   umbrales adicionales de seguimiento deben acordarse con el módulo consumidor.
+
+## Comprobar la actualizacion de nombres
+
+En un entorno local con los servicios actualizados, el postulante abre su perfil
+y guarda un cambio de nombres o apellidos. Para una cuenta de ejemplo, guarda
+Alex como nombre y Carrion como apellido. El tutor asignado recarga su bandeja
+o consulta con su sesion `GET /api/v1/followup/tutor/postulantes`. Tras procesar
+el evento, la fila de la inscripcion muestra `"postulanteNombre": "Alex Carrion"`.
+
+Si el perfil ya tiene ese valor y la proyeccion sigue vacia, primero guarda un
+nombre diferente y luego restablece el nombre correcto. Guardar exactamente
+los mismos nombres no publica un evento de contacto.

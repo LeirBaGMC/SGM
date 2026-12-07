@@ -5,6 +5,7 @@ Exchange `cursos.events` (topic). Routing key = `eventType`. Esquemas en `contra
 | Evento | Productor | aggregateId |
 |---|---|---|
 | `usuario.registrado.v1` | academic-service | `usuarioId` |
+| `usuario.actualizado.v1` | academic-service | `usuarioId` |
 | `postulante.registrado.v1` | academic-service | `postulanteId` |
 | `inscripcion.creada.v1` | academic-service | `inscripcionId` |
 | `inscripcion.cancelada.v1` | academic-service | `inscripcionId` |
@@ -36,14 +37,16 @@ Exchange `cursos.events` (topic). Routing key = `eventType`. Esquemas en `contra
 |---|---|
 | academic-service | — |
 | evidence-service | `tutor.*`, `inscripcion.*`, `actividad.actualizada.v1`, `programa.coordinadores.actualizados.v1` |
-| followup-service | `inscripcion.*`, `tutor.*`, `actividad.actualizada.v1`, `curso.actualizado.v1`, `plazo.prorrogado.v1`, `evidencia.*`, `revision.diaria.solicitada.v1`, `programa.coordinadores.actualizados.v1` |
-| notifications-service | `usuario.registrado.v1`, `programa.coordinadores.actualizados.v1`, `postulante.registrado.v1`, `inscripcion.creada.v1`, `documento.cargado.v1`, `evidencia.cargada.v1`, `evidencia.aprobada.v1`, `evidencia.rechazada.v1`, `riesgo.cambiado.v1`, `revision.diaria.solicitada.v1`, `inscripcion.*`, `tutor.*`, `actividad.actualizada.v1`, `plazo.prorrogado.v1`, `avance.actualizado.v1`, `faq.aprobada.v1` |
+| followup-service | `usuario.registrado.v1`, `usuario.actualizado.v1`, `inscripcion.*`, `tutor.*`, `actividad.actualizada.v1`, `curso.actualizado.v1`, `plazo.prorrogado.v1`, `evidencia.*`, `revision.diaria.solicitada.v1`, `programa.coordinadores.actualizados.v1` |
+| notifications-service | `usuario.registrado.v1`, `usuario.actualizado.v1`, `programa.coordinadores.actualizados.v1`, `postulante.registrado.v1`, `inscripcion.creada.v1`, `documento.cargado.v1`, `evidencia.cargada.v1`, `evidencia.aprobada.v1`, `evidencia.rechazada.v1`, `riesgo.cambiado.v1`, `revision.diaria.solicitada.v1`, `inscripcion.*`, `tutor.*`, `actividad.actualizada.v1`, `plazo.prorrogado.v1`, `avance.actualizado.v1`, `faq.aprobada.v1` |
 | audit-service | `#` |
-| reports-service | `usuario.registrado.v1` (nombres de tutores y responsables), `postulante.registrado.v1`, `inscripcion.*`, `tutor.*`, `curso.actualizado.v1`, `convocatoria.publicada.v1`, `actividad.actualizada.v1`, `evidencia.*`, `seguimiento.*`, `caso.actualizado.v1`, `avance.actualizado.v1`, `riesgo.cambiado.v1`, `programa.coordinadores.actualizados.v1` |
+| reports-service | `usuario.registrado.v1`, `usuario.actualizado.v1`, `postulante.registrado.v1`, `inscripcion.*`, `tutor.*`, `curso.actualizado.v1`, `convocatoria.publicada.v1`, `actividad.actualizada.v1`, `evidencia.*`, `seguimiento.*`, `caso.actualizado.v1`, `avance.actualizado.v1`, `riesgo.cambiado.v1`, `programa.coordinadores.actualizados.v1` |
 | chatbot-service | `convocatoria.publicada.v1`, `curso.actualizado.v1`, `actividad.actualizada.v1` |
 
 `programa.coordinadores.actualizados.v1` lleva la lista **completa** de coordinadores del programa: la proyección reemplaza la lista anterior, no la combina. Agregado el 2026-12-06 para que los servicios apliquen el permiso "coordinador: solo sus programas" sin llamadas síncronas a academic.
 
-`usuario.registrado.v1` se publica en el primer ingreso de **cualquier** usuario, junto con `postulante.registrado.v1` si es postulante (ambos con `aggregateVersion` 1 del mismo usuario: describen el mismo cambio). La proyección de contacto (correo y nombres) se alimenta **solo** de `usuario.registrado.v1`; `postulante.registrado.v1` sigue sirviendo para el correo de bienvenida y los indicadores. Agregado el 2026-12-06 para el correo al tutor por riesgo alto.
+`usuario.registrado.v1` se publica en el primer ingreso de **cualquier** usuario, junto con `postulante.registrado.v1` si es postulante (ambos con `aggregateVersion` 1 del mismo usuario: describen el mismo cambio). La proyección de contacto (correo y nombres) se alimenta de `usuario.registrado.v1` y `usuario.actualizado.v1`; `postulante.registrado.v1` sigue sirviendo para el correo de bienvenida y los indicadores. Agregado el 2026-12-06 para el correo al tutor por riesgo alto.
+
+`usuario.actualizado.v1` lleva el contacto y los roles completos tras un cambio. Usa `Usuario.version` después de la escritura (mayor que 1) y comparte la proyección de usuario con el registro. Si llega primero, un registro tardío no lo sobrescribe. Aprobado por Katty el 2026-12-07.
 
 Reglas: `aggregateVersion` sube en 1 por cada cambio de la entidad (MASTER_PLAN §6). Un cambio de contrato crea `.v2`; `.v1` se mantiene hasta que nadie lo consuma.

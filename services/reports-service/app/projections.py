@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 KINDS = {
     "usuario.registrado.v1": "user",
+    "usuario.actualizado.v1": "user",
     "postulante.registrado.v1": "applicant",
     "inscripcion.creada.v1": "enrollment",
     "inscripcion.cancelada.v1": "cancelled",

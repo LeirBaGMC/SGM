@@ -266,6 +266,31 @@ export class AcademicService {
     };
   }
 
+  private async publishUserUpdate(
+    tx: Tx,
+    actor: AuthUser,
+    before: Usuario,
+    after: Usuario,
+  ) {
+    const rolesChanged =
+      before.roles.length !== after.roles.length ||
+      before.roles.some((role) => !after.roles.includes(role));
+    if (
+      before.email === after.email &&
+      before.nombres === after.nombres &&
+      before.apellidos === after.apellidos &&
+      !rolesChanged
+    )
+      return;
+    await this.emit(tx, actor, "usuario.actualizado.v1", after, {
+      usuarioId: after.id,
+      email: after.email,
+      nombres: after.nombres,
+      apellidos: after.apellidos,
+      roles: after.roles,
+    });
+  }
+
   async completarPerfil(user: AuthUser, body: D.ActualizarPerfilDto) {
     validateIdentification(
       body.perfil.tipoIdentificacion,
@@ -292,7 +317,7 @@ export class AcademicService {
       });
       const nombres = body.nombres ?? old.nombres,
         apellidos = body.apellidos ?? old.apellidos;
-      await tx.usuario.update({
+      const updated = await tx.usuario.update({
         where: { id: user.sub },
         data: {
           nombres,
@@ -302,6 +327,7 @@ export class AcademicService {
           version: { increment: 1 },
         },
       });
+      await this.publishUserUpdate(tx, user, old, updated);
       return this.meView(user, tx);
     });
   }
@@ -402,6 +428,7 @@ export class AcademicService {
         data: { roles: body.roles, version: { increment: 1 } },
       });
       await this.identity.replaceRoles(target.username, body.roles);
+      await this.publishUserUpdate(tx, user, target, updated);
       return publicUser(updated);
     });
   }

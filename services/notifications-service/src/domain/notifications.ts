@@ -53,6 +53,7 @@ export class Notifications implements OnModuleInit {
       [
         ...Object.keys(notices),
         "usuario.registrado.v1",
+        "usuario.actualizado.v1",
         "programa.coordinadores.actualizados.v1",
         "inscripcion.cancelada.v1",
         "tutor.asignado.v1",
@@ -73,7 +74,7 @@ export class Notifications implements OnModuleInit {
       v = e.aggregateVersion,
       t = e.eventType;
     let accepted = 1;
-    if (t === "usuario.registrado.v1")
+    if (t === "usuario.registrado.v1" || t === "usuario.actualizado.v1")
       accepted = await project(tx, "usuario", id, v, d);
     if (t === "postulante.registrado.v1")
       accepted = await project(tx, "postulante", id, v, d);
