@@ -25,6 +25,8 @@ const Inscripcion = lazy(() => post().then((m) => ({ default: m.Inscripcion })))
 const Perfil = lazy(() => post().then((m) => ({ default: m.Perfil })));
 const MiAvance = lazy(() => import("@/modules/followup/MiAvance").then((m) => ({ default: m.MiAvance })));
 const MisActividades = lazy(() => import("@/modules/evidence/MisActividades").then((m) => ({ default: m.MisActividades })));
+const Dashboard = lazy(() => import("@/modules/reports/Dashboard").then((m) => ({ default: m.Dashboard })));
+const Reportes = lazy(() => import("@/modules/reports/Reportes").then((m) => ({ default: m.Reportes })));
 const tutor = () => import("@/modules/followup/tutor");
 const MisPostulantes = lazy(() => tutor().then((m) => ({ default: m.MisPostulantes })));
 const FichaPostulante = lazy(() => tutor().then((m) => ({ default: m.FichaPostulante })));
@@ -45,6 +47,8 @@ const CONSTRUIDAS: Record<string, ReactNode> = {
   "/postulante/actividades": <MisActividades />,
   "/tutor/evidencias": <EvidenciasPorRevisar />,
   "/tutor/postulantes": <MisPostulantes />,
+  "/dashboard": <Dashboard />,
+  "/reportes": <Reportes />,
 };
 
 /** Pantallas internas sin entrada en el menú (se llega desde "Mis programas"). */

@@ -1,0 +1,155 @@
+import { useState, type ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import {
+  AlertOctagon,
+  AlertTriangle,
+  BookOpen,
+  CheckCircle2,
+  ClipboardList,
+  MessageSquare,
+  MessageSquareWarning,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+import { useApi } from "@/shared/api/useApi";
+import { formatearFechaHora } from "@/shared/fechas";
+import { cn } from "@/shared/ui/cn";
+import { ErrorEstado, Esqueleto } from "@/shared/ui/Estados";
+import { EncabezadoPagina, Tarjeta } from "@/shared/ui/Tarjeta";
+import { consultaFiltros, Filtros, FILTROS_VACIOS, type ValorFiltros } from "./Filtros";
+import type { Dashboard as DatosDashboard } from "./tipos";
+
+/** El contrato pide refrescar cada 30 s. */
+const REFRESCO_MS = 30_000;
+
+/** Porcentaje de `parte` sobre `total`, sin dividir entre cero. */
+export const porcentaje = (parte: number, total: number) => (total > 0 ? Math.round((parte / total) * 100) : 0);
+
+/** Dashboard ejecutivo (RF-28, RF-31, RF-32): los 8 indicadores de business-rules §8, con filtros. */
+export function Dashboard() {
+  const api = useApi();
+  const [filtros, setFiltros] = useState<ValorFiltros>(FILTROS_VACIOS);
+  const consulta = consultaFiltros(filtros);
+
+  const datos = useQuery({
+    queryKey: ["reports", "dashboard", consulta],
+    queryFn: ({ signal }) => api.get<DatosDashboard>("reports", "/dashboard", { query: consulta, signal }),
+    refetchInterval: REFRESCO_MS,
+    placeholderData: keepPreviousData,
+  });
+
+  const d = datos.data;
+
+  return (
+    <>
+      <EncabezadoPagina
+        titulo="Dashboard"
+        acciones={
+          <Link to="/reportes" className="rounded-lg border border-tinta bg-white px-4 py-2 text-sm font-medium hover:bg-coco">
+            Descargar reportes
+          </Link>
+        }
+      />
+      <Filtros valor={filtros} cambiar={setFiltros} />
+
+      {datos.isLoading ? (
+        <Esqueleto filas={4} />
+      ) : datos.isError || !d ? (
+        <ErrorEstado mensaje={datos.error?.message ?? "No se pudo cargar el dashboard."} reintentar={() => void datos.refetch()} />
+      ) : (
+        <div className={cn("space-y-4 transition-opacity", datos.isFetching && datos.isPlaceholderData && "opacity-60")}>
+          <section aria-label="Resumen" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <Indicador icono={Users} titulo="Postulantes activos" valor={d.totalPostulantes} detalle="Con al menos una inscripción activa" />
+            <Indicador icono={BookOpen} titulo="Cursos activos" valor={d.cursosActivos} detalle="Iniciados y dentro de su plazo" />
+            <Indicador
+              icono={CheckCircle2}
+              titulo="Aprobados"
+              valor={d.postulantesAprobados}
+              detalle={`${porcentaje(d.postulantesAprobados, d.totalPostulantes)} % de los postulantes activos`}
+            />
+            <Tarjeta>
+              <p className="text-sm text-tinta/70">Cumplimiento promedio</p>
+              <p className="mt-1 text-3xl font-semibold tabular-nums">{Math.round(d.porcentajeCumplimiento)} %</p>
+              <div
+                role="meter"
+                aria-label="Cumplimiento promedio"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(d.porcentajeCumplimiento)}
+                className="mt-3 h-2 rounded-full bg-tinta/10"
+              >
+                <div className="h-full rounded-full bg-denim" style={{ width: `${Math.min(100, d.porcentajeCumplimiento)}%` }} />
+              </div>
+              <p className="mt-2 text-xs text-tinta/70">Promedio del avance de las inscripciones activas</p>
+            </Tarjeta>
+          </section>
+
+          <section aria-label="Atención" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <Indicador
+              icono={AlertOctagon}
+              titulo="Riesgo alto"
+              valor={d.postulantesEnRiesgo.alto}
+              detalle="Inscripciones que necesitan contacto"
+              tono="alto"
+            />
+            <Indicador
+              icono={AlertTriangle}
+              titulo="Riesgo medio"
+              valor={d.postulantesEnRiesgo.medio}
+              detalle="Inscripciones por vigilar"
+              tono="medio"
+            />
+            <Indicador icono={ClipboardList} titulo="Actividades pendientes" valor={d.actividadesPendientes} detalle="Sin evidencia aprobada" />
+            <Indicador
+              icono={d.seguimientosSinRespuesta > 0 ? MessageSquareWarning : MessageSquare}
+              titulo="Seguimientos"
+              valor={d.seguimientosRealizados}
+              detalle={
+                d.seguimientosSinRespuesta > 0
+                  ? `${d.seguimientosSinRespuesta} sin respuesta después de 72 h`
+                  : "Todos respondidos a tiempo"
+              }
+              tono={d.seguimientosSinRespuesta > 0 ? "medio" : undefined}
+            />
+          </section>
+
+          <p className="text-xs text-tinta/70" aria-live="polite">
+            Actualizado {formatearFechaHora(d.generadoEn)} · se actualiza solo cada 30 segundos.
+          </p>
+        </div>
+      )}
+    </>
+  );
+}
+
+function Indicador({
+  icono: Icono,
+  titulo,
+  valor,
+  detalle,
+  tono,
+}: {
+  icono: LucideIcon;
+  titulo: string;
+  valor: number;
+  detalle: ReactNode;
+  tono?: "alto" | "medio";
+}) {
+  return (
+    <Tarjeta className={cn(tono === "alto" && valor > 0 && "border-l-4 border-riesgo-alto", tono === "medio" && valor > 0 && "border-l-4 border-riesgo-medio")}>
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-sm text-tinta/70">{titulo}</p>
+        <Icono
+          aria-hidden
+          className={cn(
+            "size-5",
+            tono === "alto" ? "text-riesgo-alto" : tono === "medio" ? "text-riesgo-medio" : "text-denim",
+          )}
+        />
+      </div>
+      <p className="mt-1 text-3xl font-semibold tabular-nums">{valor}</p>
+      <p className="mt-2 text-xs text-tinta/70">{detalle}</p>
+    </Tarjeta>
+  );
+}

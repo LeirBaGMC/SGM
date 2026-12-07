@@ -1,5 +1,8 @@
 import { Link } from "react-router-dom";
-import { CalendarClock, CheckCircle2 } from "lucide-react";
+import { CalendarClock, CheckCircle2, FileText } from "lucide-react";
+import { useSesion } from "@/shared/auth/useSesion";
+import { Boton } from "@/shared/ui/Boton";
+import { useDescarga } from "@/modules/reports/Reportes";
 import { formatearFecha } from "@/shared/fechas";
 import { ErrorEstado, Esqueleto, Vacio } from "@/shared/ui/Estados";
 import { EncabezadoPagina, Tarjeta } from "@/shared/ui/Tarjeta";
@@ -58,6 +61,8 @@ export function MiAvance() {
 
 function TarjetaAvance({ avance: a }: { avance: AvanceInscripcion }) {
   const atraso = Math.round(a.avanceEsperado - a.avance);
+  const { sub } = useSesion();
+  const { ocupado, descargar } = useDescarga();
 
   return (
     <Tarjeta>
@@ -139,9 +144,24 @@ function TarjetaAvance({ avance: a }: { avance: AvanceInscripcion }) {
         </p>
       )}
 
-      <Link to="/postulante/actividades" className="mt-4 inline-block text-sm font-medium underline underline-offset-2">
-        Ver mis actividades
-      </Link>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <Link to="/postulante/actividades" className="text-sm font-medium underline underline-offset-2">
+          Ver mis actividades
+        </Link>
+        {sub && (
+          <Boton
+            variante="secundario"
+            tam="chico"
+            disabled={ocupado !== null}
+            onClick={() =>
+              void descargar("individual", `/reportes/individual/${sub}`, "mi-reporte.pdf", { inscripcionId: a.inscripcionId })
+            }
+          >
+            <FileText aria-hidden className="size-3.5" />
+            {ocupado ? "Generando…" : "Descargar mi reporte"}
+          </Boton>
+        )}
+      </div>
     </Tarjeta>
   );
 }
