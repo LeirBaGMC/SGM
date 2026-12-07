@@ -77,13 +77,20 @@ export function MisActividades() {
     },
     { clave: "ponderacion", titulo: "Ponderación", prioridad: "secundaria", celda: (f) => `${f.ponderacion} %` },
     { clave: "fecha", titulo: "Fecha límite", celda: (f) => formatearFecha(f.fechaLimite) },
-    { clave: "estado", titulo: "Estado", celda: (f) => <Estado e={f.evidencia} /> },
     {
-      clave: "observacion",
-      titulo: "Observación",
-      prioridad: "secundaria",
+      clave: "estado",
+      titulo: "Estado",
       className: "max-w-xs",
-      celda: (f) => f.evidencia?.observacion || <span className="text-tinta/50">—</span>,
+      celda: (f) => (
+        <span>
+          <Estado e={f.evidencia} />
+          {f.evidencia?.observacion && (
+            <span className="mt-1 block text-xs text-tinta/80">
+              <span className="font-medium">Observación:</span> {f.evidencia.observacion}
+            </span>
+          )}
+        </span>
+      ),
     },
   ];
 

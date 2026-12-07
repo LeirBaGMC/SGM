@@ -21,8 +21,15 @@ const estilos = cva(
 export interface BotonProps extends ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof estilos> {}
 
 export const Boton = forwardRef<HTMLButtonElement, BotonProps>(
-  ({ className, variante, tam, type = "button", ...props }, ref) => (
-    <button ref={ref} type={type} className={cn(estilos({ variante, tam }), className)} {...props} />
+  // Si el botón solo muestra un ícono en pantallas medianas, el aria-label sirve también de descripción al pasar el mouse.
+  ({ className, variante, tam, type = "button", title, ...props }, ref) => (
+    <button
+      ref={ref}
+      type={type}
+      title={title ?? props["aria-label"]}
+      className={cn(estilos({ variante, tam }), className)}
+      {...props}
+    />
   ),
 );
 Boton.displayName = "Boton";
