@@ -31,3 +31,20 @@ describe("menuPara", () => {
     expect(rutaInicio([])).toBe("/postulante/avance");
   });
 });
+
+describe("pantallaDe", () => {
+  it("las subrutas del coordinador pertenecen a «Mis programas»", async () => {
+    const { pantallaDe } = await import("./menu");
+    expect(pantallaDe("/coordinador/programas")?.etiqueta).toBe("Mis programas");
+    expect(pantallaDe("/coordinador/programas/p-1/convocatorias")?.etiqueta).toBe("Mis programas");
+    expect(pantallaDe("/coordinador/convocatorias/c-1/cursos")?.etiqueta).toBe("Mis programas");
+    expect(pantallaDe("/coordinador/cursos/c-1/actividades")?.etiqueta).toBe("Mis programas");
+  });
+
+  it("no confunde rutas que solo comparten el inicio del texto", async () => {
+    const { pantallaDe } = await import("./menu");
+    expect(pantallaDe("/reportes")?.etiqueta).toBe("Reportes");
+    expect(pantallaDe("/admin/programasx")).toBeUndefined();
+    expect(pantallaDe("/otra")).toBeUndefined();
+  });
+});

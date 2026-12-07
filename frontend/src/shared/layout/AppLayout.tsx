@@ -6,7 +6,7 @@ import { useMe } from "@/shared/auth/useMe";
 import { Cargando, ErrorEstado } from "@/shared/ui/Estados";
 import { Boton } from "@/shared/ui/Boton";
 import { cn } from "@/shared/ui/cn";
-import { menuPara, PANTALLAS } from "./menu";
+import { menuPara, pantallaDe } from "./menu";
 
 /**
  * Barra lateral: oculta con hamburguesa (<1024), colapsable a íconos (1024–1365),
@@ -19,7 +19,7 @@ export function AppLayout() {
   const [expandido, setExpandido] = useState(false);
   const me = useMe(sesion.sub);
   const grupos = menuPara(sesion.roles);
-  const actual = PANTALLAS.find((p) => ubicacion.pathname.startsWith(p.ruta));
+  const actual = pantallaDe(ubicacion.pathname);
 
   useEffect(() => setAbierto(false), [ubicacion.pathname]);
 
@@ -55,10 +55,10 @@ export function AppLayout() {
                       to={p.ruta}
                       title={p.etiqueta}
                       aria-label={p.etiqueta}
-                      className={({ isActive }) =>
+                      className={() =>
                         cn(
                           "flex items-center gap-3 rounded-lg border-l-4 px-2 py-2 text-sm",
-                          isActive ? "border-laca bg-coco font-semibold" : "border-transparent hover:bg-coco/40",
+                          actual?.ruta === p.ruta ? "border-laca bg-coco font-semibold" : "border-transparent hover:bg-coco/40",
                         )
                       }
                     >

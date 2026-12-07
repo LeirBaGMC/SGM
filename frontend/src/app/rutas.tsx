@@ -19,6 +19,9 @@ const Convocatorias = lazy(() => coord().then((m) => ({ default: m.Convocatorias
 const Cursos = lazy(() => coord().then((m) => ({ default: m.Cursos })));
 const Actividades = lazy(() => coord().then((m) => ({ default: m.Actividades })));
 const AsignacionTutores = lazy(() => coord().then((m) => ({ default: m.AsignacionTutores })));
+const post = () => import("@/modules/academic/postulante");
+const Inscripcion = lazy(() => post().then((m) => ({ default: m.Inscripcion })));
+const Perfil = lazy(() => post().then((m) => ({ default: m.Perfil })));
 
 /** Pantallas ya construidas; el resto muestra "Pendiente" hasta su entrega. */
 const CONSTRUIDAS: Record<string, ReactNode> = {
@@ -27,6 +30,8 @@ const CONSTRUIDAS: Record<string, ReactNode> = {
   "/admin/parametros": <Parametros />,
   "/coordinador/programas": <MisProgramas />,
   "/coordinador/inscripciones": <AsignacionTutores />,
+  "/postulante/inscripcion": <Inscripcion />,
+  "/postulante/perfil": <Perfil />,
 };
 
 /** Pantallas internas sin entrada en el menú (se llega desde "Mis programas"). */
