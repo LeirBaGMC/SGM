@@ -2,6 +2,25 @@ import { useQuery } from "@tanstack/react-query";
 import { useApi } from "@/shared/api/useApi";
 import type { Rol } from "./roles";
 
+export interface PerfilPostulante {
+  tipoIdentificacion: "CEDULA" | "PASAPORTE";
+  numeroIdentificacion: string;
+  fechaNacimiento?: string | null;
+  tituloTercerNivel?: string | null;
+  institucionTitulo?: string | null;
+  aniosExperiencia?: number | null;
+  ciudad?: string | null;
+  telefono?: string | null;
+}
+
+export interface EstadoConsentimiento {
+  vigente: boolean;
+  requiereAceptacion: boolean;
+  version?: string | null;
+  aceptadoEn?: string | null;
+  revocadoEn?: string | null;
+}
+
 export interface Me {
   usuario: {
     id: string;
@@ -12,8 +31,8 @@ export interface Me {
     activo: boolean;
     perfilCompleto: boolean;
   };
-  perfil: unknown;
-  consentimiento?: unknown;
+  perfil: PerfilPostulante | null;
+  consentimiento: EstadoConsentimiento;
 }
 
 /**

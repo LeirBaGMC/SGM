@@ -71,6 +71,18 @@ export function menuPara(roles: readonly Rol[]): GrupoMenu[] {
     .filter((g) => g.items.length > 0);
 }
 
+/** Subrutas que pertenecen a una pantalla del menú (para el título y el resaltado). */
+const PADRES: [prefijo: string, ruta: string][] = [
+  ["/coordinador/convocatorias/", "/coordinador/programas"],
+  ["/coordinador/cursos/", "/coordinador/programas"],
+];
+
+/** Pantalla del menú a la que pertenece una ruta, incluidas las subrutas. */
+export function pantallaDe(pathname: string): Pantalla | undefined {
+  const ruta = PADRES.find(([prefijo]) => pathname.startsWith(prefijo))?.[1] ?? pathname;
+  return PANTALLAS.find((p) => ruta === p.ruta || ruta.startsWith(`${p.ruta}/`));
+}
+
 export function rutaInicio(roles: readonly Rol[]): string {
   return menuPara(roles)[0]?.items[0]?.ruta ?? "/postulante/avance";
 }
