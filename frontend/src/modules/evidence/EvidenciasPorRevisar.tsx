@@ -14,7 +14,7 @@ import { EncabezadoPagina, Tarjeta } from "@/shared/ui/Tarjeta";
 import { useMisPostulantes } from "@/modules/followup/consultas";
 import { useAbrirEvidencia } from "./descarga";
 import { tamano } from "./archivo";
-import type { Evidencia, EvidenciaPorRevisar } from "./tipos";
+import { CLAVE_EVIDENCIAS, type Evidencia, type EvidenciaPorRevisar } from "./tipos";
 
 export const CLAVE_BANDEJA = ["evidence", "tutor", "por-revisar"] as const;
 /** Días de espera desde los que la evidencia se resalta. */
@@ -154,7 +154,8 @@ export function EvidenciasPorRevisar() {
   );
 }
 
-function DialogoRevisar({ item, alCerrar }: { item: EvidenciaPorRevisar; alCerrar: () => void }) {
+/** Diálogo de revisión (aprobar o rechazar). También se usa desde la ficha del postulante. */
+export function DialogoRevisar({ item, alCerrar }: { item: EvidenciaPorRevisar; alCerrar: () => void }) {
   const api = useApi();
   const abrir = useAbrirEvidencia();
   const [observacion, setObservacion] = useState("");
@@ -165,7 +166,7 @@ function DialogoRevisar({ item, alCerrar }: { item: EvidenciaPorRevisar; alCerra
     queryFn: ({ signal }) => api.get<Evidencia>("evidence", `/evidencias/${item.evidenciaId}`, { signal }),
   });
 
-  const opciones = { invalidar: [CLAVE_BANDEJA], alTerminar: alCerrar };
+  const opciones = { invalidar: [CLAVE_BANDEJA, CLAVE_EVIDENCIAS, ["followup"]], alTerminar: alCerrar };
   const aprobar = useMutacion(
     () => api.post<Evidencia>("evidence", `/evidencias/${item.evidenciaId}/aprobacion`, observacion.trim() ? { observacion: observacion.trim() } : {}),
     { ...opciones, exito: "Evidencia aprobada. El avance del postulante se actualiza en unos segundos." },

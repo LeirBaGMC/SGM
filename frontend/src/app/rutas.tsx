@@ -1,6 +1,7 @@
 import { lazy, Suspense, type ReactNode } from "react";
 import { createBrowserRouter, Navigate, type RouteObject } from "react-router-dom";
 import { RequiereRol, RequiereSesion } from "@/shared/auth/Guardias";
+import type { Rol } from "@/shared/auth/roles";
 import { useSesion } from "@/shared/auth/useSesion";
 import { AppLayout } from "@/shared/layout/AppLayout";
 import { PANTALLAS, rutaInicio } from "@/shared/layout/menu";
@@ -24,6 +25,9 @@ const Inscripcion = lazy(() => post().then((m) => ({ default: m.Inscripcion })))
 const Perfil = lazy(() => post().then((m) => ({ default: m.Perfil })));
 const MiAvance = lazy(() => import("@/modules/followup/MiAvance").then((m) => ({ default: m.MiAvance })));
 const MisActividades = lazy(() => import("@/modules/evidence/MisActividades").then((m) => ({ default: m.MisActividades })));
+const tutor = () => import("@/modules/followup/tutor");
+const MisPostulantes = lazy(() => tutor().then((m) => ({ default: m.MisPostulantes })));
+const FichaPostulante = lazy(() => tutor().then((m) => ({ default: m.FichaPostulante })));
 const EvidenciasPorRevisar = lazy(() =>
   import("@/modules/evidence/EvidenciasPorRevisar").then((m) => ({ default: m.EvidenciasPorRevisar })),
 );
@@ -40,15 +44,17 @@ const CONSTRUIDAS: Record<string, ReactNode> = {
   "/postulante/avance": <MiAvance />,
   "/postulante/actividades": <MisActividades />,
   "/tutor/evidencias": <EvidenciasPorRevisar />,
+  "/tutor/postulantes": <MisPostulantes />,
 };
 
 /** Pantallas internas sin entrada en el menú (se llega desde "Mis programas"). */
-const SUBRUTAS: { ruta: string; elemento: ReactNode }[] = [
-  { ruta: "/coordinador/programas/:programaId/convocatorias", elemento: <Convocatorias /> },
-  { ruta: "/coordinador/convocatorias/:convocatoriaId/cursos", elemento: <Cursos /> },
-  { ruta: "/coordinador/cursos/:cursoId/actividades", elemento: <Actividades /> },
-];
 const ROLES_GESTION = ["admin", "coordinador"] as const;
+const SUBRUTAS: { ruta: string; elemento: ReactNode; roles: readonly Rol[] }[] = [
+  { ruta: "/coordinador/programas/:programaId/convocatorias", elemento: <Convocatorias />, roles: ROLES_GESTION },
+  { ruta: "/coordinador/convocatorias/:convocatoriaId/cursos", elemento: <Cursos />, roles: ROLES_GESTION },
+  { ruta: "/coordinador/cursos/:cursoId/actividades", elemento: <Actividades />, roles: ROLES_GESTION },
+  { ruta: "/tutor/postulantes/:inscripcionId", elemento: <FichaPostulante />, roles: ["tutor"] },
+];
 
 function Inicio() {
   return <Navigate to={rutaInicio(useSesion().roles)} replace />;
@@ -75,7 +81,7 @@ export const rutas: RouteObject[] = [
       ...SUBRUTAS.map((r) => ({
         path: r.ruta.slice(1),
         element: (
-          <RequiereRol roles={ROLES_GESTION}>
+          <RequiereRol roles={r.roles}>
             <Suspense fallback={<Cargando />}>{r.elemento}</Suspense>
           </RequiereRol>
         ),

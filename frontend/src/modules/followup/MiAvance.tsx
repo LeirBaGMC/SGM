@@ -4,6 +4,7 @@ import { formatearFecha } from "@/shared/fechas";
 import { ErrorEstado, Esqueleto, Vacio } from "@/shared/ui/Estados";
 import { EncabezadoPagina, Tarjeta } from "@/shared/ui/Tarjeta";
 import { useMisAvances } from "./consultas";
+import { MensajesTutor } from "./MensajesTutor";
 import { ESTADO_PROCESO, type AvanceInscripcion } from "./tipos";
 
 /** "Faltan 12 días", "Vence hoy", "Venció hace 3 días". */
@@ -30,6 +31,7 @@ export function MiAvance() {
   return (
     <>
       <EncabezadoPagina titulo="Mi avance" />
+      <MensajesTutor />
       {avances.isLoading ? (
         <Esqueleto filas={3} />
       ) : avances.isError ? (
