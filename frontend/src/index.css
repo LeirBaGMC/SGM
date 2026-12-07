@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+/* Paleta 60/30/10 de docs/diseno/tokens.md */
+@theme {
+  --color-coco: #f2ece1;
+  --color-denim: #7c93b0;
+  --color-laca: #e5262a;
+  --color-laca-oscuro: #c41f23;
+  --color-tinta: #1f2937;
+  --color-riesgo-bajo: #2e7d32;
+  --color-riesgo-medio: #b26a00;
+  --color-riesgo-alto: #c62828;
+  --breakpoint-laptop: 1366px;
+  --radius-tarjeta: 14px;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: var(--color-coco);
+  color: var(--color-tinta);
+  font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+  font-size: clamp(14px, 0.85rem + 0.1vw, 16px);
+}
