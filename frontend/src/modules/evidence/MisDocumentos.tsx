@@ -180,21 +180,21 @@ function DialogoDocumento({ fila, alCerrar }: { fila: Fila; alCerrar: () => void
         }}
       >
         {fila.documento && (
-          <p className="rounded-lg border border-tinta/20 bg-coco/50 p-3 text-sm">
+          <p className="rounded-lg border border-tinta/20 bg-papel/50 p-3 text-sm">
             El archivo actual ({fila.documento.archivo.nombreOriginal}) se reemplazará por el nuevo.
           </p>
         )}
         <div className="flex flex-col gap-1">
           <label htmlFor="archivo-documento" className="text-sm font-medium">
-            Archivo<span aria-hidden className="text-laca"> *</span>
+            Archivo<span aria-hidden className="text-monet"> *</span>
           </label>
           <label
             className={cn(
-              "flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed p-6 text-center text-sm hover:bg-coco/50",
+              "flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed p-6 text-center text-sm hover:bg-papel/50",
               intentado && error ? "border-riesgo-alto" : "border-tinta/30",
             )}
           >
-            <Upload aria-hidden className="size-6 text-tinta/60" />
+            <Upload aria-hidden className="size-6 text-tinta/70" />
             {archivo ? (
               <span>
                 <span className="block font-medium">{archivo.name}</span>

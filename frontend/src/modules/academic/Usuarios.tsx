@@ -37,7 +37,7 @@ const columnas: Columna<Usuario>[] = [
     clave: "estado",
     titulo: "Estado",
     celda: (u) => (
-      <span className={u.activo ? "text-riesgo-bajo" : "text-tinta/60"}>{u.activo ? "Activo" : "Inactivo"}</span>
+      <span className={u.activo ? "text-riesgo-bajo" : "text-tinta/70"}>{u.activo ? "Activo" : "Inactivo"}</span>
     ),
   },
 ];
@@ -60,7 +60,7 @@ export function Usuarios() {
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <label className="relative sm:w-72">
             <span className="sr-only">Buscar por nombre o correo</span>
-            <Search aria-hidden className="absolute top-2.5 left-3 size-4 text-tinta/60" />
+            <Search aria-hidden className="absolute top-2.5 left-3 size-4 text-tinta/70" />
             <input
               type="search"
               placeholder="Buscar por nombre o correo"
@@ -139,10 +139,10 @@ function DialogoRoles({ usuario, alCerrar }: { usuario: Usuario; alCerrar: () =>
             const bloqueado = esYo && r === "admin";
             return (
               <li key={r}>
-                <label className="flex items-start gap-3 rounded-lg p-2 text-sm hover:bg-coco/60">
+                <label className="flex items-start gap-3 rounded-lg p-2 text-sm hover:bg-papel/60">
                   <input
                     type="checkbox"
-                    className="mt-0.5 size-4 accent-laca"
+                    className="mt-0.5 size-4 accent-monet"
                     checked={roles.has(r)}
                     disabled={bloqueado}
                     onChange={() => alternar(r)}

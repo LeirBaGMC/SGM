@@ -193,7 +193,7 @@ function DialogoDetalle({ registro: r, alCerrar }: { registro: RegistroAuditoria
   return (
     <Dialogo abierto alCerrar={alCerrar} titulo="Detalle del registro" ancho="amplio">
       <Lista filas={filas} className="text-sm" />
-      <details className="mt-4 rounded-lg bg-coco/50 p-3 text-xs">
+      <details className="mt-4 rounded-lg bg-papel/50 p-3 text-xs">
         <summary className="cursor-pointer text-sm font-semibold">Datos técnicos (para soporte)</summary>
         <Lista filas={tecnicos} className="mt-3 gap-y-1" />
       </details>

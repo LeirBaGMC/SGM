@@ -113,7 +113,7 @@ function EditorValor({ parametro: p, valor, error, alCambiar }: {
   const modificado = valor.trim() !== p.valor;
   const clase = cn(
     "w-full min-w-28 rounded-lg border bg-white px-3 py-1.5 text-sm",
-    error ? "border-riesgo-alto" : modificado ? "border-laca" : "border-tinta/30",
+    error ? "border-riesgo-alto" : modificado ? "border-monet" : "border-tinta/30",
   );
   const aria = { "aria-label": `Valor de ${p.clave}`, "aria-invalid": error ? true : undefined, "aria-describedby": error ? `${id}-error` : undefined };
   return (

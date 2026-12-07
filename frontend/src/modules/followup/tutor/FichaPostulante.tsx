@@ -138,8 +138,8 @@ export function FichaPostulante() {
             aria-controls={`panel-${id}`}
             onClick={() => setPestana(id)}
             className={cn(
-              "-mb-px border-b-2 px-4 py-2 text-sm font-medium",
-              pestana === id ? "border-laca text-tinta" : "border-transparent text-tinta/70 hover:text-tinta",
+              "-mb-px border-b-2 px-4 py-2 text-sm font-medium transition-colors duration-150",
+              pestana === id ? "border-monet text-tinta" : "border-transparent text-tinta/70 hover:text-tinta",
             )}
           >
             {texto}

@@ -20,7 +20,7 @@ import type { Convocatoria, EstadoConvocatoria } from "../tipos";
 const ESTADO: Record<EstadoConvocatoria, { texto: string; clase: string }> = {
   BORRADOR: { texto: "Borrador", clase: "text-tinta/70" },
   PUBLICADA: { texto: "Publicada", clase: "text-riesgo-bajo" },
-  CERRADA: { texto: "Cerrada", clase: "text-tinta/60" },
+  CERRADA: { texto: "Cerrada", clase: "text-tinta/70" },
 };
 
 export const esquemaConvocatoria = z
@@ -55,7 +55,7 @@ const columnas: Columna<Convocatoria>[] = [
     celda: (c) => (
       <span className="inline-flex items-center gap-1">
         <span className={ESTADO[c.estado].clase}>{ESTADO[c.estado].texto}</span>
-        {c.bloqueada && <Lock aria-label="Bloqueada: ya tiene inscritos" className="size-3.5 text-tinta/60" />}
+        {c.bloqueada && <Lock aria-label="Bloqueada: ya tiene inscritos" className="size-3.5 text-tinta/70" />}
       </span>
     ),
   },

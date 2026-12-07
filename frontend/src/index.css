@@ -1,17 +1,39 @@
 @import "tailwindcss";
 
-/* Paleta 60/30/10 de docs/diseno/tokens.md */
+/*
+ * Paleta "Jazmín" (docs/diseno/tokens.md): papel crema, verde bosque y salvia del afiche de jazmín,
+ * azul de los nenúfares de Monet para las acciones y el rojo del lirio solo para alertas.
+ * Contraste AA verificado: tinta/papel 12.6, papel/bosque 8.9, blanco/monet 7.1, tinta/salvia 8.1.
+ */
 @theme {
-  --color-coco: #f2ece1;
-  --color-denim: #7c93b0;
-  --color-laca: #e5262a;
-  --color-laca-oscuro: #c41f23;
-  --color-tinta: #1f2937;
+  --color-papel: #f2ecdf;
+  --color-white: #fffdf8;
+  --color-bosque: #2d4535;
+  --color-salvia: #b5c4aa;
+  --color-monet: #2b5a87;
+  --color-monet-oscuro: #21476b;
+  --color-tinta: #1f2a24;
   --color-riesgo-bajo: #2e7d32;
   --color-riesgo-medio: #b26a00;
-  --color-riesgo-alto: #c62828;
+  --color-riesgo-alto: #b3261e;
   --breakpoint-laptop: 1366px;
   --radius-tarjeta: 14px;
+  --ease-salida: cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-entrar: entrar 320ms var(--ease-salida) both;
+  --animate-aparecer: aparecer 200ms var(--ease-salida) both;
+
+  @keyframes entrar {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  @keyframes aparecer {
+    from {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+  }
 }
 
 html,
@@ -21,8 +43,51 @@ body,
 }
 
 body {
-  background: var(--color-coco);
+  background: var(--color-papel);
   color: var(--color-tinta);
   font-family: system-ui, "Segoe UI", Roboto, sans-serif;
   font-size: clamp(14px, 0.85rem + 0.1vw, 16px);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--color-salvia) 70%, white);
+  color: var(--color-tinta);
+}
+
+:focus-visible {
+  outline-color: var(--color-monet);
+}
+
+/* Barras de desplazamiento discretas, del color de la paleta. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--color-bosque) 35%, transparent) transparent;
+}
+
+/* Diálogo nativo: entra con escala suave y el fondo se oscurece con un velo verde. */
+dialog[open] {
+  animation: var(--animate-aparecer);
+}
+dialog::backdrop {
+  background: color-mix(in oklab, var(--color-bosque) 45%, transparent);
+  backdrop-filter: blur(2px);
+  animation: fundido 200ms ease-out both;
+}
+@keyframes fundido {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::backdrop {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
 }

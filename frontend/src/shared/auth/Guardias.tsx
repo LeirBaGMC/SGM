@@ -19,7 +19,7 @@ export function RequiereRol({ roles, children }: { roles: readonly Rol[]; childr
   if (!tieneRol(...roles))
     return (
       <div role="alert" className="mx-auto mt-16 max-w-md rounded-tarjeta bg-white p-8 text-center shadow-sm">
-        <ShieldAlert aria-hidden className="mx-auto mb-3 size-10 text-laca" />
+        <ShieldAlert aria-hidden className="mx-auto mb-3 size-10 text-monet" />
         <h1 className="text-lg font-semibold">No tienes permiso para ver esta pantalla</h1>
         <p className="mt-2 text-sm text-tinta/80">Si crees que es un error, pide al administrador que revise tus roles.</p>
       </div>

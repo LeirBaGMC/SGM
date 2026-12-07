@@ -54,7 +54,7 @@ export function Dashboard() {
       <EncabezadoPagina
         titulo="Dashboard"
         acciones={
-          <Link to="/reportes" className="rounded-lg border border-tinta bg-white px-4 py-2 text-sm font-medium hover:bg-coco">
+          <Link to="/reportes" className="rounded-lg border border-bosque/40 bg-white px-4 py-2 text-sm font-medium hover:bg-papel">
             Descargar reportes
           </Link>
         }
@@ -87,7 +87,7 @@ export function Dashboard() {
                 aria-valuenow={Math.round(d.porcentajeCumplimiento)}
                 className="mt-3 h-2 rounded-full bg-tinta/10"
               >
-                <div className="h-full rounded-full bg-denim" style={{ width: `${Math.min(100, d.porcentajeCumplimiento)}%` }} />
+                <div className="h-full rounded-full bg-bosque transition-[width] duration-700 ease-(--ease-salida)" style={{ width: `${Math.min(100, d.porcentajeCumplimiento)}%` }} />
               </div>
               <p className="mt-2 text-xs text-tinta/70">Promedio del avance de las inscripciones activas</p>
             </Tarjeta>
@@ -163,7 +163,7 @@ function Indicador({
           aria-hidden
           className={cn(
             "size-5",
-            tono === "alto" ? "text-riesgo-alto" : tono === "medio" ? "text-riesgo-medio" : "text-denim",
+            tono === "alto" ? "text-riesgo-alto" : tono === "medio" ? "text-riesgo-medio" : "text-bosque",
           )}
         />
       </div>
@@ -183,7 +183,7 @@ function Indicador({
       aria-pressed={activo}
       aria-controls="necesitan-atencion"
       className={cn(
-        "rounded-tarjeta text-left transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tinta",
+        "rounded-tarjeta text-left transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-monet",
         activo && "ring-2 ring-tinta/40",
       )}
     >

@@ -39,7 +39,7 @@ type Modal = { tipo: "asignar" | "tutor" | "inscribir" | "quitar"; postulacion: 
 
 /** Estado de la fila según D-20: asignación → inscripción del postulante → tutor. */
 function estadoFila(p: Postulacion, ins: Inscripcion | undefined) {
-  if (ins) return ins.estado === "ACTIVA" ? { texto: "Inscrito", clase: "text-riesgo-bajo" } : { texto: "Inscripción cancelada", clase: "text-tinta/60" };
+  if (ins) return ins.estado === "ACTIVA" ? { texto: "Inscrito", clase: "text-riesgo-bajo" } : { texto: "Inscripción cancelada", clase: "text-tinta/70" };
   if (p.asignacion) return { texto: "Asignado, falta inscribirse", clase: "text-riesgo-medio" };
   return { texto: "Sin asignar", clase: "text-riesgo-alto" };
 }
@@ -150,7 +150,7 @@ export function AsignacionTutores() {
       titulo: "Curso",
       celda: (p) => {
         const id = cursoDe(p);
-        return id ? (cursos.get(id)?.nombre ?? "Curso no disponible") : <span className="text-tinta/60">—</span>;
+        return id ? (cursos.get(id)?.nombre ?? "Curso no disponible") : <span className="text-tinta/70">—</span>;
       },
     },
     {
@@ -158,7 +158,7 @@ export function AsignacionTutores() {
       titulo: "Tutor",
       celda: (p) => {
         const id = tutorDe(p);
-        return id ? (nombreTutor.get(id) ?? "Tutor inactivo") : <span className="text-tinta/60">—</span>;
+        return id ? (nombreTutor.get(id) ?? "Tutor inactivo") : <span className="text-tinta/70">—</span>;
       },
     },
     {
@@ -206,7 +206,7 @@ export function AsignacionTutores() {
           <label className="flex items-center gap-2 text-sm">
             <input
               type="checkbox"
-              className="size-4 accent-laca"
+              className="size-4 accent-monet"
               checked={filtros.sinAsignar}
               onChange={(e) => setFiltros((f) => ({ ...f, sinAsignar: e.target.checked, page: 1 }))}
             />

@@ -81,7 +81,7 @@ export function Historial({ postulanteId, inscripcionId }: { postulanteId?: stri
               const Icono = ICONOS[e.tipo] ?? RefreshCw;
               return (
                 <li key={e.id} className="mb-5 ml-6 last:mb-0">
-                  <span className="absolute -left-3 flex size-6 items-center justify-center rounded-full bg-denim ring-4 ring-white">
+                  <span className="absolute -left-3 flex size-6 items-center justify-center rounded-full bg-bosque ring-4 ring-white">
                     <Icono aria-hidden className="size-3.5" />
                   </span>
                   <p className="text-xs text-tinta/70">
