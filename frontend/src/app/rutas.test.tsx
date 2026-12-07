@@ -43,7 +43,7 @@ describe("rutas", () => {
   it("sin sesión manda al login", async () => {
     sesion(null);
     const router = abrir("/admin/usuarios");
-    expect(await screen.findByRole("button", { name: /Iniciar sesión/ })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /Iniciar sesión con Microsoft/ })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/login");
   });
 
