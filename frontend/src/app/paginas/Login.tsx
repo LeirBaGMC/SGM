@@ -97,7 +97,6 @@ export function Login() {
         </div>
       </div>
 
-      <div aria-hidden className="absolute inset-x-0 bottom-0 h-1.5 bg-oro" />
     </div>
   );
 }
