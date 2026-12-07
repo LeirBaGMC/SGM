@@ -16,7 +16,7 @@
 | evidence-service | Codex | `feature/evidence` | ✅ Implementado | Contrato HTTP, proyecciones por inbox, outbox transaccional y almacenamiento MinIO/S3. Tipos, build y 9 pruebas en verde con PostgreSQL y MinIO reales. Compose healthy con PostgreSQL y RabbitMQ. PR #10. Ver services/evidence-service/README.md. S3 AWS y Cognito real no probados. |
 | followup-service (pruebas TDD) | Claude | `feature/followup` | ⏳ Pendiente | |
 | followup-service (implementación) | Codex | `feature/followup` | ⏳ Pendiente | |
-| notifications-service | Codex | `feature/notifications` | ⏳ Pendiente | |
+| notifications-service | Codex | `feature/notifications` | ✅ Implementado | Proyecciones, API, SMTP/SES, cron/SQS, revisión diaria y outbox. Tipos, build y 10 pruebas en verde con PostgreSQL y Mailpit reales. Ver services/notifications-service/README.md. SES, SQS y Cognito reales no probados. |
 | audit-service | Claude | `feature/audit` | ⏳ Pendiente | |
 | reports-service | Codex | `feature/reports` | ⏳ Pendiente | |
 | chatbot-service | Codex | `feature/chatbot` | ⏳ Pendiente | Solo si el núcleo está listo |

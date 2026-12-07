@@ -1,6 +1,7 @@
 // Esquema de notifications-service. Cada servicio usa SOLO su propia base de datos (DATABASE_URL).
 generator client {
   provider      = "prisma-client-js"
+  output = "../generated/client"
   binaryTargets = ["native", "linux-musl-openssl-3.0.x", "debian-openssl-3.0.x"]
 }
 
@@ -32,3 +33,56 @@ model ProcessedEvent {
 }
 
 // ---------- Modelos del dominio (debajo de esta línea) ----------
+
+model Proyeccion {
+  tipo String
+  id String @db.Uuid
+  version Int
+  datos Json
+  @@id([tipo,id])
+}
+
+model Notificacion {
+  id String @id @default(uuid()) @db.Uuid
+  origen String
+  destinatarioId String @db.Uuid
+  postulanteId String @db.Uuid
+  inscripcionId String? @db.Uuid
+  programaId String? @db.Uuid
+  tipo String
+  titulo String
+  mensaje String
+  leida Boolean @default(false)
+  creadaEn DateTime @default(now()) @db.Timestamptz(6)
+  leidaEn DateTime? @db.Timestamptz(6)
+  correo Correo?
+  @@unique([origen,destinatarioId])
+  @@index([destinatarioId,leida])
+}
+
+model Correo {
+  id String @id @db.Uuid
+  notificacion Notificacion @relation(fields:[id],references:[id])
+  estado String @default("PENDING")
+  intentos Int @default(0)
+  version Int @default(1)
+  idMensajeProveedor String?
+  diasRestantes Int?
+  creadoEn DateTime @default(now()) @db.Timestamptz(6)
+  enviadoEn DateTime? @db.Timestamptz(6)
+  siguiente DateTime @default(now()) @db.Timestamptz(6)
+  @@index([estado,siguiente])
+}
+
+model RevisionDiaria {
+  fecha String @id
+  id String @unique @default(uuid()) @db.Uuid
+}
+
+model Recordatorio {
+  inscripcionId String @db.Uuid
+  actividadId String @db.Uuid
+  umbral Int
+  fechaLimiteEfectiva DateTime @db.Timestamptz(6)
+  @@id([inscripcionId,actividadId,umbral,fechaLimiteEfectiva])
+}
