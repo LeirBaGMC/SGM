@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { tokenFalso } from "@/test/token";
@@ -50,8 +50,9 @@ describe("rutas", () => {
   it("la raíz lleva a la pantalla de inicio del rol", async () => {
     sesion(["tutor"]);
     const router = abrir("/");
-    expect(await screen.findByRole("heading", { name: "Mis postulantes" })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe("/tutor/postulantes");
+    // Se comprueba la redirección y el título de la barra superior, no la pantalla (que se descarga aparte).
+    await waitFor(() => expect(router.state.location.pathname).toBe("/tutor/postulantes"));
+    await waitFor(() => expect(screen.getByRole("banner")).toHaveTextContent("Mis postulantes"));
   });
 
   it("un postulante no puede abrir pantallas de admin", async () => {

@@ -1,3 +1,6 @@
+/** Prefijo de las consultas de evidencias de una inscripción. */
+export const CLAVE_EVIDENCIAS = ["evidence", "evidencias"] as const;
+
 export type EstadoEvidencia = "PENDIENTE" | "EN_REVISION" | "APROBADA" | "RECHAZADA";
 
 export interface Evidencia {

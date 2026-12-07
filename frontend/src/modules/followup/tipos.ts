@@ -57,8 +57,80 @@ export interface PostulanteDelTutor {
   avance?: number;
   brecha?: number;
   diasRestantes?: number;
-  estadoProceso?: string;
-  riesgo?: string;
+  estadoProceso?: EstadoProceso;
+  riesgo?: NivelRiesgo;
+  motivos?: MotivoRiesgo[];
+  /** Fecha y hora del último seguimiento. */
+  ultimoSeguimiento?: string | null;
   ultimaActividad?: string | null;
   seguimientosSinRespuesta?: number;
 }
+
+export type EstadoCaso = "ABIERTO" | "EN_SEGUIMIENTO" | "CON_COMPROMISO" | "CERRADO_RESUELTO" | "CERRADO_SIN_RESPUESTA";
+export type TipoContacto = "LLAMADA" | "CORREO" | "WHATSAPP" | "VIDEOCONFERENCIA" | "PRESENCIAL";
+
+export interface Caso {
+  id: string;
+  numero: string;
+  inscripcionId: string;
+  motivo: string;
+  estado: EstadoCaso;
+  abiertoEn: string;
+  cerradoEn?: string | null;
+  totalSeguimientos?: number;
+}
+
+export interface Compromiso {
+  id: string;
+  descripcion: string;
+  fechaLimite?: string | null;
+  cumplido: boolean;
+}
+
+export interface Seguimiento {
+  id: string;
+  casoId: string;
+  numeroCaso: string;
+  inscripcionId: string;
+  fechaHora: string;
+  tipoContacto: TipoContacto;
+  accionRealizada: string;
+  resultado?: string | null;
+  compromisos?: Compromiso[];
+  observaciones?: string | null;
+  recomendaciones?: string | null;
+  proximaAccion?: string | null;
+  fechaProximaAccion?: string | null;
+  requiereRespuesta: boolean;
+  respuestaPostulante?: string | null;
+  fechaRespuesta?: string | null;
+  sinRespuesta: boolean;
+  registradoEn: string;
+}
+
+export const ESTADO_CASO: Record<EstadoCaso, string> = {
+  ABIERTO: "Abierto",
+  EN_SEGUIMIENTO: "En seguimiento",
+  CON_COMPROMISO: "Con compromiso",
+  CERRADO_RESUELTO: "Cerrado: resuelto",
+  CERRADO_SIN_RESPUESTA: "Cerrado: sin respuesta",
+};
+
+/** Transiciones que acepta followup (business-rules §4): ABIERTO → EN_SEGUIMIENTO → CON_COMPROMISO → CERRADO_*. */
+export const SIGUIENTES_ESTADOS: Record<EstadoCaso, EstadoCaso[]> = {
+  ABIERTO: ["EN_SEGUIMIENTO"],
+  EN_SEGUIMIENTO: ["CON_COMPROMISO"],
+  CON_COMPROMISO: ["CERRADO_RESUELTO", "CERRADO_SIN_RESPUESTA"],
+  CERRADO_RESUELTO: [],
+  CERRADO_SIN_RESPUESTA: [],
+};
+
+export const casoCerrado = (e: EstadoCaso) => e.startsWith("CERRADO");
+
+export const TIPO_CONTACTO: Record<TipoContacto, string> = {
+  LLAMADA: "Llamada",
+  CORREO: "Correo",
+  WHATSAPP: "WhatsApp",
+  VIDEOCONFERENCIA: "Videoconferencia",
+  PRESENCIAL: "Presencial",
+};

@@ -16,11 +16,10 @@ import type { Actividad, ListaActividades } from "@/modules/academic/tipos";
 import { CLAVE_AVANCES, useMisAvances } from "@/modules/followup/consultas";
 import { errorArchivo, REGLAS_ARCHIVO, tamano } from "./archivo";
 import { useAbrirEvidencia } from "./descarga";
-import { ESTADO_EVIDENCIA, type Evidencia } from "./tipos";
+import { CLAVE_EVIDENCIAS, ESTADO_EVIDENCIA, type Evidencia } from "./tipos";
 
 type Fila = Actividad & { evidencia?: Evidencia };
 
-const CLAVE_EVIDENCIAS = ["evidence", "evidencias"] as const;
 
 function Estado({ e }: { e?: Evidencia }) {
   const { texto, clase } = ESTADO_EVIDENCIA[e?.estado ?? "SIN_ENTREGA"];
