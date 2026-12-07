@@ -11,6 +11,7 @@ import { ACCESS_TOKEN_VERIFIER, Rol } from "@sgm/auth";
 import { createTestAuth } from "@sgm/auth/testing";
 import { createEvent, processWithInbox, RabbitBus } from "@sgm/events";
 import request from "supertest";
+import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { createServer, Server } from "node:http";
@@ -194,7 +195,50 @@ const enDias = (n: number) => new Date(Date.now() + n * DIA).toISOString();
 
   const inscripcion = randomUUID();
 
-  it("E01: un evento más antiguo que llega después no sobrescribe al más nuevo", async () => {
+  it("muestra el nombre actualizado y conserva la versión mayor", async () => {
+      const replay = process.env.TEST_USER_UPDATE_EVENT_FILE;
+      const update = replay
+        ? (JSON.parse(readFileSync(replay, "utf8")) as ReturnType<typeof event>)
+        : event("usuario.actualizado.v1", users.postulante, 3, {
+            usuarioId: users.postulante,
+            nombres: "Alex",
+            apellidos: "Carrion",
+            email: "alex@example.test",
+            roles: ["postulante"],
+          });
+      const enrollment = randomUUID();
+      const created = inscribir(enrollment, {
+        inscripcion: -1,
+        inicio: -2,
+        limite: 15,
+      });
+      expect(
+        await consume({
+          ...created,
+          data: { ...created.data, postulanteId: update.aggregateId },
+        }),
+      ).toBe("ack");
+      expect(await consume(update)).toBe("ack");
+      expect(await consume(update)).toBe("duplicate");
+      expect(
+        await consume(
+          event("usuario.registrado.v1", update.aggregateId, 1, {
+            usuarioId: update.aggregateId,
+            nombres: "",
+            apellidos: "",
+          }),
+        ),
+      ).toBe("ack");
+      const response = await get("tutor1", "/tutor/postulantes").expect(200);
+      expect(response.body.items).toContainEqual(
+        expect.objectContaining({
+          inscripcionId: enrollment,
+          postulanteNombre: "Alex Carrion",
+        }),
+      );
+    });
+
+    it("E01: un evento más antiguo que llega después no sobrescribe al más nuevo", async () => {
     expect(await consume(inscribir(inscripcion, { inscripcion: -5, inicio: -10, limite: 95 }))).toBe("ack");
     expect(await consume(actividad(a1, 2, 60, true))).toBe("ack");
     expect(await consume(actividad(a1, 1, 10))).toBe("ack"); // versión vieja: se ignora

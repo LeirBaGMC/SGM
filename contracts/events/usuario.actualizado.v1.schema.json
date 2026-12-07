@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "usuario.actualizado.v1.schema.json",
+  "title": "usuario.actualizado.v1",
+  "description": "Estado completo del contacto y roles de un usuario después de un cambio en academic.",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "usuario.actualizado.v1"
+    },
+    "producer": {
+      "const": "academic-service"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "usuarioId",
+        "email",
+        "nombres",
+        "apellidos",
+        "roles"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "usuarioId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "email": {
+          "type": "string",
+          "format": "email"
+        },
+        "nombres": {
+          "type": "string"
+        },
+        "apellidos": {
+          "type": "string"
+        },
+        "roles": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "admin",
+              "coordinador",
+              "tutor",
+              "postulante"
+            ]
+          }
+        }
+      }
+    },
+    "aggregateVersion": {
+      "type": "integer",
+      "minimum": 2
+    }
+  }
+}

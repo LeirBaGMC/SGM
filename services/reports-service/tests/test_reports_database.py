@@ -50,7 +50,21 @@ async def test_reports_with_postgres(monkeypatch, tmp_path):
         return await process_with_inbox(e.model_dump_json().encode(), engine.begin, apply, max_attempts=1)
 
     try:
-        for key, name in [(user, "Ana Reportes"), (tutor, "Tutor Visible"), (old, "Tutor Viejo")]:
+        update = event(
+            "usuario.actualizado",
+            user,
+            2,
+            {
+                "usuarioId": user,
+                "nombres": "Ana",
+                "apellidos": "Reportes",
+                "email": "x@example.test",
+                "roles": ["postulante"],
+            },
+        )
+        assert await put(update) == "ack"
+        assert await put(update) == "duplicate"
+        for key, name in [(user, "Nombre anterior"), (tutor, "Tutor Visible"), (old, "Tutor Viejo")]:
             assert await put(event("usuario.registrado", key, 1, {"nombres": name, "email": "x@example.test"})) == "ack"
         assert (
             await put(event("programa.coordinadores.actualizados", program, 2, {"coordinadorIds": [coordinator]}))
@@ -179,6 +193,8 @@ async def test_reports_with_postgres(monkeypatch, tmp_path):
                     sheet = load_workbook(BytesIO(result.content)).active
                     assert sheet.max_row == count
                     assert tuple(c.value for c in sheet[1]) == headers
+                    if endpoint == "matriz" and count == 2:
+                        assert sheet["A2"].value == "Ana Reportes"
                     if endpoint == "trazabilidad" and count == 2:
                         assert sheet["E2"].data_type == "s" and sheet["E2"].value == "=Texto"
                         assert sheet["I2"].value == "CERRADO_RESUELTO"
