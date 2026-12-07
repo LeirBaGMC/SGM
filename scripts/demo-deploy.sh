@@ -5,14 +5,15 @@
 #   2. Por SSM: bases en RDS, compose, arranque ordenado y semilla (scripts/demo-remoto.sh).
 #   3. Compila el frontend con el cliente Cognito de la demo, lo sube a S3 e invalida CloudFront.
 #   4. Prueba de humo a través de CloudFront.
-# Uso: bash scripts/demo-deploy.sh            (o SOLO=api | SOLO=frontend | SOLO=humo)
+# Uso: bash scripts/demo-deploy.sh            (o SOLO=api | SOLO=frontend | SOLO=humo | SOLO=datos)
+#   SOLO=datos carga los datos de la exposición (scripts/demo-datos.sh) en la EC2; no va incluido en "todo".
 # Variables opcionales: IMAGE_TAG (por defecto el commit actual), MAIL_FROM (por defecto la primera identidad SES).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 AWS() { bash scripts/aws.sh "$@" | tr -d '\r'; }
 paso() { printf '\n==> %s\n' "$*"; }
 SOLO="${SOLO:-todo}"
-case "$SOLO" in todo|api|frontend|humo) ;; *) echo "SOLO debe ser api, frontend o humo" >&2; exit 1 ;; esac
+case "$SOLO" in todo|api|frontend|humo|datos) ;; *) echo "SOLO debe ser api, frontend, humo o datos" >&2; exit 1 ;; esac
 
 paso "Leyendo los outputs de Terraform (capa demo)"
 SALIDAS="$(bash scripts/tf.sh demo output -json | tr -d '\r')"
@@ -23,6 +24,60 @@ URL="$(salida frontend_url)"
 REGISTRO="$(salida ecr_registry)"
 export AWS_REGION="$REGION"
 echo "Instancia ${INSTANCIA} · ${URL}"
+
+TMP="$(mktemp -d)"; trap 'rm -rf -- "$TMP"' EXIT
+
+# Ejecuta un script bash en la EC2 por SSM y espera el resultado.
+ejecutar_ssm() { # archivo, comentario, aviso
+  python - "$1" "$TMP/parametros.json" <<'PY'
+import base64, gzip, json, sys
+script = open(sys.argv[1], "rb").read()
+# Un solo comando corto: el script va comprimido (SSM limita el tamaño de los parámetros).
+carga = base64.b64encode(gzip.compress(script, 9)).decode()
+cmd = ("umask 077; printf '%s' '" + carga + "' | base64 -d | gunzip > /tmp/sgm-deploy.sh"
+       " && bash /tmp/sgm-deploy.sh; s=$?; rm -f /tmp/sgm-deploy.sh; exit $s")
+print(f"Comando SSM: {len(cmd)} bytes", file=sys.stderr)
+json.dump({"commands": [cmd], "executionTimeout": ["1800"]}, open(sys.argv[2], "w"))
+PY
+  local ruta="$TMP/parametros.json" comando estado
+  command -v cygpath >/dev/null 2>&1 && ruta="$(cygpath -m "$ruta")"
+  comando="$(AWS ssm send-command --region "$REGION" --instance-ids "$INSTANCIA" \
+    --document-name AWS-RunShellScript --comment "$2" \
+    --parameters "file://${ruta}" --query Command.CommandId --output text)"
+  echo "Comando SSM ${comando}. $3"
+  while :; do
+    sleep 15
+    estado="$(AWS ssm get-command-invocation --region "$REGION" --command-id "$comando" --instance-id "$INSTANCIA" --query Status --output text 2>/dev/null || echo Pending)"
+    case "$estado" in Pending|InProgress|Delayed) printf '.' ;; *) break ;; esac
+  done
+  echo
+  AWS ssm get-command-invocation --region "$REGION" --command-id "$comando" --instance-id "$INSTANCIA" --query StandardOutputContent --output text
+  if [ "$estado" != Success ]; then
+    echo "--- Errores ---" >&2
+    AWS ssm get-command-invocation --region "$REGION" --command-id "$comando" --instance-id "$INSTANCIA" --query StandardErrorContent --output text >&2
+    echo "El comando terminó en estado ${estado}. Revisa los logs en CloudWatch (/sgm/...)." >&2
+    exit 1
+  fi
+}
+
+if [ "$SOLO" = datos ]; then
+  paso "Cargando los datos de la exposición en la EC2"
+  # Un comando SSM por archivo (cada uno queda en ~3 KB) y al final uno que ejecuta.
+  DESTINO=/opt/sgm/demo-datos
+  for f in scripts/demo-datos.sh scripts/demo-datos/*.cjs; do
+    {
+      echo "set -euo pipefail; mkdir -p $DESTINO/scripts/demo-datos"
+      printf "cat > %s/%s <<'FIN_SGM_DATOS'\n" "$DESTINO" "$f"
+      tr -d '\r' < "$f"
+      printf 'FIN_SGM_DATOS\n'
+    } > "$TMP/archivo.sh"
+    ejecutar_ssm "$TMP/archivo.sh" "SGM datos: $(basename "$f")" "Copiando $(basename "$f")."
+  done
+  printf 'cd %s && bash scripts/demo-datos.sh\n' "$DESTINO" > "$TMP/datos.sh"
+  ejecutar_ssm "$TMP/datos.sh" "SGM datos de demo" "Tarda 1-3 minutos."
+  echo "Listo. Abre ${URL} y entra como tutor o coordinador."
+  exit 0
+fi
 
 if [ "$SOLO" = todo ] || [ "$SOLO" = api ]; then
   # Etiqueta = último commit que cambió el código de las imágenes (un commit solo de scripts no obliga a reconstruir).
@@ -59,7 +114,6 @@ ENV
 )"
 
   paso "Enviando el despliegue a la EC2 por SSM"
-  TMP="$(mktemp -d)"; trap 'rm -rf -- "$TMP"' EXIT
   {
     printf 'export COMPOSE_TXT=%q\n' "$(tr -d '\r' < infrastructure/aws/docker-compose.aws.yml)"
     printf 'export DEPLOY_ENV_TXT=%q\n' "$DEPLOY_ENV"
@@ -67,36 +121,7 @@ ENV
       "$(salida rds_secret_arn)" "$REGISTRO" "$REGION" "$(salida rds_endpoint)"
     tr -d '\r' < scripts/demo-remoto.sh
   } > "$TMP/remoto.sh"
-  python - "$TMP/remoto.sh" "$TMP/parametros.json" <<'PY'
-import base64, gzip, json, sys
-script = open(sys.argv[1], "rb").read()
-# Un solo comando corto: el script va comprimido (SSM limita el tamaño de los parámetros).
-carga = base64.b64encode(gzip.compress(script, 9)).decode()
-cmd = ("umask 077; printf '%s' '" + carga + "' | base64 -d | gunzip > /tmp/sgm-deploy.sh"
-       " && bash /tmp/sgm-deploy.sh; s=$?; rm -f /tmp/sgm-deploy.sh; exit $s")
-print(f"Comando SSM: {len(cmd)} bytes", file=sys.stderr)
-json.dump({"commands": [cmd], "executionTimeout": ["1800"]}, open(sys.argv[2], "w"))
-PY
-  RUTA_PARAMS="$TMP/parametros.json"
-  command -v cygpath >/dev/null 2>&1 && RUTA_PARAMS="$(cygpath -m "$RUTA_PARAMS")"
-  COMANDO="$(AWS ssm send-command --region "$REGION" --instance-ids "$INSTANCIA" \
-    --document-name AWS-RunShellScript --comment "SGM ${TAG}" \
-    --parameters "file://${RUTA_PARAMS}" --query Command.CommandId --output text)"
-  echo "Comando SSM ${COMANDO}. Puede tardar 5-10 minutos la primera vez."
-
-  while :; do
-    sleep 15
-    ESTADO="$(AWS ssm get-command-invocation --region "$REGION" --command-id "$COMANDO" --instance-id "$INSTANCIA" --query Status --output text 2>/dev/null || echo Pending)"
-    case "$ESTADO" in Pending|InProgress|Delayed) printf '.' ;; *) break ;; esac
-  done
-  echo
-  AWS ssm get-command-invocation --region "$REGION" --command-id "$COMANDO" --instance-id "$INSTANCIA" --query StandardOutputContent --output text
-  if [ "$ESTADO" != Success ]; then
-    echo "--- Errores ---" >&2
-    AWS ssm get-command-invocation --region "$REGION" --command-id "$COMANDO" --instance-id "$INSTANCIA" --query StandardErrorContent --output text >&2
-    echo "El despliegue terminó en estado ${ESTADO}. Revisa los logs en CloudWatch (/sgm/...)." >&2
-    exit 1
-  fi
+  ejecutar_ssm "$TMP/remoto.sh" "SGM ${TAG}" "Puede tardar 5-10 minutos la primera vez."
 fi
 
 if [ "$SOLO" = todo ] || [ "$SOLO" = frontend ]; then

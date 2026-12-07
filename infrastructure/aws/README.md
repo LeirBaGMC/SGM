@@ -18,10 +18,29 @@ Terraform      Docker + ECR       SSM + S3 + CloudFront                Terraform
 | 2 | `bash scripts/demo-images.sh` | Construye las 7 APIs y NGINX y las sube a ECR con el commit como etiqueta. Exige no tener cambios sin commit. | 10-15 min la primera vez |
 | 3 | `bash scripts/demo-deploy.sh` | Comprueba las imágenes; por SSM crea las bases, arranca RabbitMQ y luego los servicios, verifica las colas y carga la semilla; compila y publica el frontend; prueba de humo. | 5-10 min |
 | 4 | Abrir la URL que imprime el paso 3 e iniciar sesión | Prueba manual de login con Cognito | — |
+| 4b | `SOLO=datos bash scripts/demo-deploy.sh` | Carga los datos de la exposición (6 postulantes en riesgo bajo, medio y alto, entregas, revisiones y seguimientos). Antes deben entrar una vez las cuentas admin, coordinador y tutor. Se puede repetir. | 2-4 min |
 | 5 | `bash scripts/demo-down.sh` | Destruye la capa demo y verifica que no quede nada cobrando | 10-15 min |
 
 Los pasos 2 y 3 se pueden repetir para publicar una versión nueva (mismos recursos, sin costo extra).
 Partes sueltas del paso 3: `SOLO=api`, `SOLO=frontend` o `SOLO=humo bash scripts/demo-deploy.sh`.
+
+### Datos de la exposición
+
+`scripts/demo-datos.sh` (local) o `SOLO=datos` (AWS) crea el programa "Maestría en Ingeniería de Software" con un curso
+de 4 actividades y 6 postulantes asignados al tutor demo. Usa el código de cada servicio dentro de su contenedor, así que
+los datos y los eventos son los reales; solo el reloj se mueve para que las fechas queden en el pasado. Al final recalcula
+el semáforo con la fecha real e imprime el riesgo de cada postulante. Los postulantes no tienen cuenta en Cognito
+(correos `@example.com`): solo sirven para mostrar datos. Variables opcionales: `DEMO_ADMIN_EMAIL`,
+`DEMO_COORDINADOR_EMAIL`, `DEMO_TUTOR_EMAIL` (por defecto, el primer usuario activo con cada rol).
+
+| Postulante | Avance | Riesgo | Para mostrar |
+|---|---|---|---|
+| Valeria Andrade | 75 % | Bajo | Va adelantada |
+| Martín Cedeño | 50 % | Medio | Una evidencia esperando revisión en la bandeja del tutor |
+| Lucía Paredes | 50 % | Medio | Ensayo rechazado y vuelto a subir; caso con seguimiento respondido |
+| Andrés Vera | 25 % | Alto | Inactividad y caso con 2 seguimientos sin respuesta |
+| Camila Ruiz | 0 % | Alto | Pasó la mitad del plazo sin entregas |
+| Diego Salazar | 100 % | Bajo | Curso completado |
 
 ## Qué hay en la EC2
 
