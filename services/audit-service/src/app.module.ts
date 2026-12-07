@@ -5,6 +5,9 @@ import { PrismaModule } from './prisma/prisma.module';
 import { EventsModule } from './events/events.module';
 import { HealthController } from './health/health.controller';
 
+import { AuditController } from './audit/controller';
+import { Recorder } from './audit/recorder';
+
 @Module({
   imports: [
     LoggerModule.forRoot({
@@ -17,8 +20,8 @@ import { HealthController } from './health/health.controller';
     AuthModule.forRoot(),
     PrismaModule,
     EventsModule,
-    // Aquí se agregan los módulos del dominio (por ejemplo ProgramasModule).
   ],
-  controllers: [HealthController],
+  controllers: [HealthController, AuditController],
+  providers: [Recorder],
 })
 export class AppModule {}

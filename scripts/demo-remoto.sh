@@ -61,7 +61,7 @@ paso "Arrancando RabbitMQ y luego los servicios (aplican sus migraciones al arra
 
 paso "Comprobando que cada consumidor declaró su cola antes de cargar datos"
 # Un evento publicado antes de que exista la cola de un consumidor se pierde para ese consumidor.
-COLAS=(evidence-service.academic followup-service.academico notifications-service.proyecciones reports-service.proyecciones)
+COLAS=(evidence-service.academic followup-service.academico notifications-service.proyecciones reports-service.proyecciones audit-service.bitacora)
 for intento in $(seq 1 24); do
   existentes="$("${C[@]}" exec -T rabbitmq rabbitmqctl list_queues -q name)"
   faltan=()

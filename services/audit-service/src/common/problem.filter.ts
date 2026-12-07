@@ -3,6 +3,13 @@ import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logge
 /** Código de negocio opcional: throw new ConflictException({ code: 'PERFIL_INCOMPLETO', detail: '...' }). */
 interface BusinessError { code?: string; detail?: string; message?: string | string[] }
 
+const problemCodes: Partial<Record<number, string>> = {
+  400: 'PETICION_INVALIDA',
+  401: 'NO_AUTENTICADO',
+  403: 'ACCESO_DENEGADO',
+  404: 'NO_ENCONTRADO',
+};
+
 /** Todas las respuestas de error en formato application/problem+json (RFC 7807). */
 @Catch()
 export class ProblemFilter implements ExceptionFilter {
@@ -20,13 +27,14 @@ export class ProblemFilter implements ExceptionFilter {
 
     if (exception instanceof HttpException) {
       status = exception.getStatus();
+      code = problemCodes[status];
       const body = exception.getResponse();
       title = exception.name.replace(/Exception$/, '') || 'Error';
       if (typeof body === 'string') {
         detail = body;
       } else {
         const b = body as BusinessError;
-        code = b.code;
+        code = b.code ?? code;
         detail = b.detail ?? (Array.isArray(b.message) ? b.message.join('; ') : b.message);
       }
     } else {
