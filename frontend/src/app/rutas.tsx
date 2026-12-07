@@ -24,6 +24,9 @@ const Inscripcion = lazy(() => post().then((m) => ({ default: m.Inscripcion })))
 const Perfil = lazy(() => post().then((m) => ({ default: m.Perfil })));
 const MiAvance = lazy(() => import("@/modules/followup/MiAvance").then((m) => ({ default: m.MiAvance })));
 const MisActividades = lazy(() => import("@/modules/evidence/MisActividades").then((m) => ({ default: m.MisActividades })));
+const EvidenciasPorRevisar = lazy(() =>
+  import("@/modules/evidence/EvidenciasPorRevisar").then((m) => ({ default: m.EvidenciasPorRevisar })),
+);
 
 /** Pantallas ya construidas; el resto muestra "Pendiente" hasta su entrega. */
 const CONSTRUIDAS: Record<string, ReactNode> = {
@@ -36,6 +39,7 @@ const CONSTRUIDAS: Record<string, ReactNode> = {
   "/postulante/perfil": <Perfil />,
   "/postulante/avance": <MiAvance />,
   "/postulante/actividades": <MisActividades />,
+  "/tutor/evidencias": <EvidenciasPorRevisar />,
 };
 
 /** Pantallas internas sin entrada en el menú (se llega desde "Mis programas"). */
