@@ -36,6 +36,7 @@ const enDias = (n: number) => new Date(Date.now() + n * DIA).toISOString();
     tutor2: randomUUID(),
   };
   const tokens: Record<string, string> = {};
+  let llamadasParametros = 0;
 
   const event = (
     eventType: string,
@@ -129,6 +130,7 @@ const enDias = (n: number) => new Date(Date.now() + n * DIA).toISOString();
         res.writeHead(404).end();
         return;
       }
+      llamadasParametros++;
       res.setHeader("content-type", "application/json");
       res.end(
         JSON.stringify({
@@ -256,5 +258,37 @@ const enDias = (n: number) => new Date(Date.now() + n * DIA).toISOString();
     const avance = (await get("admin", `/inscripciones/${vencida}/avance`).expect(200)).body;
     expect(avance.diasRestantes).toBeGreaterThanOrEqual(29);
     expect(avance.estadoProceso).not.toBe("VENCIDO");
+  });
+  it("lee los parámetros de academic una vez cada 5 minutos y en la revisión diaria, no en cada evento", async () => {
+    const antes = llamadasParametros;
+    const otra = randomUUID();
+    expect(await consume(inscribir(otra, { inscripcion: -2, inicio: -3, limite: 60 }))).toBe("ack");
+    expect(await consume(actividad(randomUUID(), 1, 30))).toBe("ack");
+    expect(llamadasParametros).toBe(antes); // ya se leyeron hace menos de 5 minutos
+    expect(
+      await consume(
+        event("revision.diaria.solicitada.v1", enDias(0).slice(0, 10), 1, { fecha: enDias(0).slice(0, 10), origen: "manual" }, "notifications-service"),
+      ),
+    ).toBe("ack");
+    expect(llamadasParametros).toBe(antes + 1);
+  });
+
+  it("Mis postulantes: solo las inscripciones del tutor vigente y sin fallar si falta un cálculo", async () => {
+    const propia = randomUUID(),
+      sinCalculo = randomUUID();
+    expect(await consume(inscribir(propia, { inscripcion: -2, inicio: -3, limite: 60 }))).toBe("ack");
+    expect(await consume(inscribir(sinCalculo, { inscripcion: -2, inicio: -3, limite: 60 }))).toBe("ack");
+    await db.calculo.delete({ where: { id: sinCalculo } }); // simula un evento aún sin procesar
+    const lista = (await get("tutor1", "/tutor/postulantes?size=100").expect(200)).body as {
+      items: { inscripcionId: string }[];
+    };
+    const ids = lista.items.map((x) => x.inscripcionId);
+    expect(ids).toContain(propia);
+    expect(ids).not.toContain(sinCalculo);
+    expect(ids).not.toContain(inscripcion); // reasignada a tutor2 en P01
+    const delTutor2 = (await get("tutor2", "/tutor/postulantes?size=100").expect(200)).body as {
+      items: { inscripcionId: string }[];
+    };
+    expect(delTutor2.items.map((x) => x.inscripcionId)).toEqual([inscripcion]);
   });
 });

@@ -137,22 +137,32 @@ export class Followup {
     return result(q, items, total);
   }
   async listarMisPostulantes(u: AuthUser, q: D.ListarMisPostulantesQuery) {
-    const base = await this.db.proyeccion.findMany({
-      where: {
-        tipo: "inscripcion",
-        ...(q.cursoId
-          ? { datos: { path: ["cursoId"], equals: q.cursoId } }
-          : {}),
-      },
-      orderBy: { id: "asc" },
-    });
+    // Solo inscripciones donde el usuario figura como tutor (original o reasignado);
+    // enrollment() confirma después el tutor vigente.
+    const [asignadas, originales] = await Promise.all([
+      this.db.proyeccion.findMany({
+        where: { tipo: "tutor", datos: { path: ["tutorId"], equals: u.sub } },
+        select: { id: true },
+      }),
+      this.db.proyeccion.findMany({
+        where: {
+          tipo: "inscripcion",
+          datos: { path: ["tutorId"], equals: u.sub },
+        },
+        select: { id: true },
+      }),
+    ]);
+    const base = [
+      ...new Set([...asignadas, ...originales].map((x) => x.id)),
+    ].sort();
     const items = [];
     const params = await this.projections.parameters(this.db);
-    for (const { id } of base) {
+    for (const id of base) {
       const i = await this.projections.enrollment(this.db, id);
       if (!i || i.cancelled || i.tutorId !== u.sub) continue;
+      if (q.cursoId && i.cursoId !== q.cursoId) continue;
       const [c, user, course, call, followups] = await Promise.all([
-        this.calculation(id),
+        this.db.calculo.findUnique({ where: { id } }),
         projection(this.db, "usuario", i.postulanteId),
         projection(this.db, "curso", i.cursoId),
         projection(this.db, "convocatoria", i.convocatoriaId),
@@ -161,6 +171,8 @@ export class Followup {
           orderBy: { fechaHora: "desc" },
         }),
       ]);
+      // Sin cálculo todavía (evento en proceso): se omite la fila en lugar de fallar la lista.
+      if (!c) continue;
       const name =
         [user?.nombres, user?.apellidos].filter(Boolean).join(" ") ||
         "Postulante";
