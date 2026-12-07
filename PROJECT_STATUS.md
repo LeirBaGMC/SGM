@@ -1,7 +1,7 @@
 # PROJECT_STATUS
 
 > Lo actualiza quien termina una tarea. Corto y real: qué funciona, qué falta, qué está roto.
-> Última actualización: 2026-12-02 — Claude
+> Última actualización: 2026-12-07 — Claude
 
 ## Estado por módulo
 
@@ -16,6 +16,7 @@
 | Pantallas postulante (mi avance, mis actividades, subir evidencia) | Claude | `feature/frontend-actividades` | ✅ Hecho | Falta Mis documentos. |
 | Pantalla tutor: evidencias por revisar (aprobar/rechazar) | Claude | `feature/frontend-tutor` | ✅ Hecho | Probado de punta a punta (PR #27 y #28). |
 | Pantallas tutor: mis postulantes, ficha, casos y seguimientos; respuesta del postulante en Mi avance | Claude | `feature/frontend-tutor-postulantes` | 🔄 En revisión | Probado con backend real. El nombre del postulante depende de `usuario.actualizado.v1` (Codex). |
+| Dashboard (8 indicadores, filtros, refresco 30 s) y Reportes (matriz, trazabilidad, individual en PDF/Excel); "Descargar mi reporte" del postulante y "Reporte PDF" en la ficha del tutor | Claude | `feature/frontend-reportes` | 🔄 En revisión | Reporte individual del postulante probado con backend real. El PDF muestra el tutor y el responsable como UUID (reports-service no proyecta su nombre). |
 | Terraform permanent | Claude | — | ✅ Terminado | 37 recursos: Cognito (pool `us-east-1_ACGYzAbX9`, dominio `sgm-katty-2026`), SES, ECR, Budgets |
 | Terraform demo mínimo | Codex | `feature/aws-terraform` | ✅ Implementado | Capa demo y scripts listos: red sin NAT, EC2/SSM, RDS privado, S3/OAC/CloudFront, Cognito, IAM, secretos y Scheduler→SQS. fmt/validate y plan con proveedores simulados en verde; scripts y 5 rutas SPA probados. Ver infrastructure/terraform/demo/README.md. PR #8 con CI en verde. No se ejecutó apply/destroy ni se desplegaron aplicaciones. |
 | academic-service | Codex | `feature/academic` | ✅ Implementado | 49 operaciones de dominio, DTOs, permisos, Cognito, migración, semilla y outbox. Tipos/build y 24 pruebas en verde (PostgreSQL real), incluida la protección contra auto-degradación del admin. Compose healthy; 36/36 eventos publicados a RabbitMQ. PR #7 fusionado. Probar según services/academic-service/README.md. Cognito real no probado. Contacto y roles se propagan vía usuario.actualizado.v1, aprobado el 2026-12-07. Reproducción local en el README. |
