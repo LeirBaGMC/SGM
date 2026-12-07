@@ -54,7 +54,8 @@ services:
       retries: 12
 
   minio:
-    image: minio/minio:latest
+    # MinIO dejó de publicar imágenes en Docker Hub; se usa la de Chainguard (trae mc).
+    image: cgr.dev/chainguard/minio@sha256:3afa53f93cbc0f3301d3d0fb455a66462b0195f0010d587c2f589dcec0a6627e
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: ${MINIO_USER:?Falta MINIO_USER en .env}
@@ -68,7 +69,7 @@ services:
       retries: 10
 
   minio-init:
-    image: minio/mc:latest
+    image: cgr.dev/chainguard/minio@sha256:3afa53f93cbc0f3301d3d0fb455a66462b0195f0010d587c2f589dcec0a6627e
     depends_on:
       minio: { condition: service_healthy }
     entrypoint: >
