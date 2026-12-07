@@ -1,0 +1,16 @@
+services:
+  notifications-cron:
+    image: alpine:3.22
+    environment:
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:?Falta INTERNAL_TOKEN}
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        apk add --no-cache tzdata curl
+        cp /usr/share/zoneinfo/America/Guayaquil /etc/localtime
+        printf '%s\n' '0 8 * * * /usr/bin/curl -fsS -X POST -H "X-Internal-Token: $$INTERNAL_TOKEN" http://notifications-service:3000/internal/v1/revision-diaria >/dev/null' > /etc/crontabs/root
+        exec crond -f -l 8
+    depends_on:
+      notifications-service:
+        condition: service_started
