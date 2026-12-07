@@ -27,7 +27,7 @@ export function consultaFiltros(f: ValorFiltros, conFechas = true) {
   };
 }
 
-const claseCampo = "rounded-lg border border-tinta/30 bg-white px-3 py-2 text-sm disabled:bg-tinta/5";
+const claseCampo = "rounded-lg border border-tinta/30 bg-white px-3 py-2 text-sm disabled:cursor-not-allowed disabled:bg-tinta/5 disabled:text-tinta/70";
 
 /**
  * Filtros en una fila sobre los datos (programa → convocatoria → curso, y periodo).
@@ -66,7 +66,7 @@ export function Filtros({
   const hayFiltros = Object.values(valor).some(Boolean);
 
   return (
-    <div role="group" aria-label="Filtros" className="mb-4 flex flex-wrap items-end gap-3 text-sm">
+    <div role="group" aria-label="Filtros" className="mb-4 flex flex-wrap items-end gap-x-4 gap-y-3 text-sm">
       <label className="flex flex-col gap-1">
         Programa
         <select
@@ -90,7 +90,7 @@ export function Filtros({
           disabled={!valor.programaId}
           onChange={(e) => cambiar({ ...valor, convocatoriaId: e.target.value, cursoId: "" })}
         >
-          <option value="">Todas</option>
+          <option value="">{valor.programaId ? "Todas" : "Elige programa"}</option>
           {convocatorias.data?.items.map((c) => (
             <option key={c.id} value={c.id}>
               {c.nombre}
@@ -106,7 +106,7 @@ export function Filtros({
           disabled={!valor.convocatoriaId}
           onChange={(e) => cambiar({ ...valor, cursoId: e.target.value })}
         >
-          <option value="">Todos</option>
+          <option value="">{valor.convocatoriaId ? "Todos" : "Elige convocatoria"}</option>
           {cursos.data?.items.map((c) => (
             <option key={c.id} value={c.id}>
               {c.nombre}

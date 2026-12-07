@@ -38,6 +38,11 @@ export interface Riesgo {
   evaluadoEn: string;
 }
 
+/** El servicio arma la descripción con el número exacto ("Brecha de 30.56 puntos"); en pantalla va redondeado. */
+export function textoMotivo(motivo: Pick<MotivoRiesgo, "descripcion">): string {
+  return motivo.descripcion.replace(/\d+[.,]\d+/g, (n) => String(Math.round(Number(n.replace(",", ".")))));
+}
+
 export const ESTADO_PROCESO: Record<EstadoProceso, string> = {
   POR_INICIAR: "Por iniciar",
   EN_CURSO: "En curso",
