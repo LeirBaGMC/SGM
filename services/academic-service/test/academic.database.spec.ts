@@ -13,18 +13,24 @@ import { PrismaService } from "../src/prisma/prisma.service";
 import { EventsService } from "../src/events/events.service";
 import { IdentityProvider } from "../src/domain/identity.provider";
 
+// Los sub de Cognito tienen forma de UUID pero no cumplen la variante RFC 4122
+// (p. ej. "xxxxxxxx-xxxx-70xx-fxxx-xxxxxxxxxxxx"). Los usuarios de prueba usan ese formato.
+const cognitoSub = () => {
+  const u = randomUUID();
+  return `${u.slice(0, 14)}7${u.slice(15, 19)}f${u.slice(20)}`;
+};
 const database = process.env.TEST_DATABASE_URL;
 const suite = database ? describe : describe.skip;
 suite("Flujo HTTP con PostgreSQL real y outbox transaccional", () => {
   let app: INestApplication, db: PrismaService;
   const ids = {
-    admin: randomUUID(),
-    coordinador: randomUUID(),
-    ajeno: randomUUID(),
-    tutor: randomUUID(),
-    tutor2: randomUUID(),
-    postulante: randomUUID(),
-    otro: randomUUID(),
+    admin: cognitoSub(),
+    coordinador: cognitoSub(),
+    ajeno: cognitoSub(),
+    tutor: cognitoSub(),
+    tutor2: cognitoSub(),
+    postulante: cognitoSub(),
+    otro: cognitoSub(),
   };
   const tokens: Record<string, string> = {};
   let programaId: string,
