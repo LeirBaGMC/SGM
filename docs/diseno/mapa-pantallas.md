@@ -57,7 +57,7 @@ Rangos de `docs/buenas-practicas.md`. Tailwind trae `lg` = 1024 y `xl` = 1280, p
 | --- | --- | --- | --- | --- |
 | Celular (320–639) | Oculta; menú hamburguesa que abre un panel sobre el contenido | Cada fila se convierte en tarjeta (dato principal arriba, acciones al final) | 1 columna | 1 por fila |
 | Tablet (640–1023) | Oculta; hamburguesa | Tabla con columnas prioritarias y scroll horizontal propio de la tabla | 1 o 2 columnas | 2 por fila |
-| Laptop pequeña (1024–1365, incluye 1280×720, 1366×768 y 1920×1080 al 150%) | Colapsable: por defecto solo íconos con texto en el `title` y `aria-label`; se expande con un botón | Columnas prioritarias; las secundarias se ven en "Ver" | 2 columnas | 4 por fila si caben, si no 2 |
+| Laptop pequeña (1024–1365, incluye 1280×720, 1366×768 y 1920×1080 al 150%) | Colapsable: desde 1280 px arranca expandida y por debajo solo con íconos (texto en `title` y `aria-label`); el botón la expande o contrae y la elección se recuerda | Columnas prioritarias; las secundarias se ven en "Ver" | 2 columnas | 4 por fila si caben, si no 2 |
 | Laptop grande (1366–1919) | Fija y expandida | Todas las columnas | 2 columnas (3 en secciones cortas) | 4 por fila |
 | Pantallas anchas (≥1920) | Fija | Igual que laptop grande, con ancho máximo | Igual, con ancho máximo | Igual, centrado |
 | Ventana redimensionada | Los cambios ocurren solo al cruzar un rango, sin saltos ni contenido cortado; la tipografía escala con `clamp()` | Nunca scroll horizontal de la página; solo dentro de la tabla | Los campos se acomodan con Grid | Grid con `minmax()` |

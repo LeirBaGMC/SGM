@@ -11,12 +11,25 @@ import { menuPara, pantallaDe } from "./menu";
 /**
  * Barra lateral: oculta con hamburguesa (<1024), colapsable a íconos (1024–1365),
  * fija y expandida (≥1366). docs/diseno/mapa-pantallas.md §2.
+ * En laptop pequeña arranca expandida desde 1280 px y recuerda la elección del usuario.
  */
+const CLAVE_MENU = "sgm.menu.expandido";
+
+function menuExpandidoInicial(): boolean {
+  try {
+    const guardado = window.localStorage.getItem(CLAVE_MENU);
+    if (guardado !== null) return guardado === "1";
+  } catch {
+    // Sin almacenamiento local (modo privado estricto): se usa el ancho.
+  }
+  return typeof window.matchMedia === "function" && window.matchMedia("(min-width: 1280px)").matches;
+}
+
 export function AppLayout() {
   const sesion = useSesion();
   const ubicacion = useLocation();
   const [abierto, setAbierto] = useState(false);
-  const [expandido, setExpandido] = useState(false);
+  const [expandido, setExpandido] = useState(menuExpandidoInicial);
   const me = useMe(sesion.sub);
   const grupos = menuPara(sesion.roles);
   const actual = pantallaDe(ubicacion.pathname);
@@ -75,7 +88,15 @@ export function AppLayout() {
           <Boton
             variante="fantasma"
             tam="icono"
-            onClick={() => setExpandido((v) => !v)}
+            onClick={() => {
+              const siguiente = !expandido;
+              setExpandido(siguiente);
+              try {
+                window.localStorage.setItem(CLAVE_MENU, siguiente ? "1" : "0");
+              } catch {
+                // La elección dura solo esta visita.
+              }
+            }}
             aria-label={expandido ? "Contraer menú" : "Expandir menú"}
             aria-expanded={expandido}
             aria-controls="barra-lateral"

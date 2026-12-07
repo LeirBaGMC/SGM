@@ -19,7 +19,7 @@ import { useAbrirEvidencia } from "@/modules/evidence/descarga";
 import { CLAVE_EVIDENCIAS, ESTADO_EVIDENCIA, type Evidencia, type EvidenciaPorRevisar } from "@/modules/evidence/tipos";
 import { textoDias } from "../MiAvance";
 import { useMisPostulantes, useRiesgo } from "../consultas";
-import { ESTADO_PROCESO, type Avance } from "../tipos";
+import { ESTADO_PROCESO, textoMotivo, type Avance } from "../tipos";
 import { nombrePostulante } from "./MisPostulantes";
 import { Seguimientos } from "./Seguimientos";
 import { Historial } from "@/modules/audit/Historial";
@@ -101,7 +101,7 @@ export function FichaPostulante() {
           {motivos.length > 0 && (
             <ul className="mt-2 list-disc space-y-0.5 pl-5 text-sm">
               {motivos.map((m) => (
-                <li key={m.codigo}>{m.descripcion}</li>
+                <li key={m.codigo}>{textoMotivo(m)}</li>
               ))}
             </ul>
           )}

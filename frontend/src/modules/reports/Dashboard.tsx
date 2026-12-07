@@ -18,6 +18,7 @@ import { cn } from "@/shared/ui/cn";
 import { ErrorEstado, Esqueleto } from "@/shared/ui/Estados";
 import { EncabezadoPagina, Tarjeta } from "@/shared/ui/Tarjeta";
 import { consultaFiltros, Filtros, FILTROS_VACIOS, type ValorFiltros } from "./Filtros";
+import { NecesitanAtencion, type NivelAtencion } from "./NecesitanAtencion";
 import type { Dashboard as DatosDashboard } from "./tipos";
 
 /** El contrato pide refrescar cada 30 s. */
@@ -30,6 +31,13 @@ export const porcentaje = (parte: number, total: number) => (total > 0 ? Math.ro
 export function Dashboard() {
   const api = useApi();
   const [filtros, setFiltros] = useState<ValorFiltros>(FILTROS_VACIOS);
+  const [nivel, setNivel] = useState<NivelAtencion | null>(null);
+  /** Las tarjetas de riesgo filtran la lista "Necesitan atención"; un segundo clic quita el filtro. */
+  const verNivel = (n: NivelAtencion) => {
+    setNivel((actual) => (actual === n ? null : n));
+    document.getElementById("necesitan-atencion")?.focus({ preventScroll: true });
+    document.getElementById("necesitan-atencion")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   const consulta = consultaFiltros(filtros);
 
   const datos = useQuery({
@@ -92,6 +100,8 @@ export function Dashboard() {
               valor={d.postulantesEnRiesgo.alto}
               detalle="Inscripciones que necesitan contacto"
               tono="alto"
+              alPulsar={() => verNivel("ALTO")}
+              activo={nivel === "ALTO"}
             />
             <Indicador
               icono={AlertTriangle}
@@ -99,6 +109,8 @@ export function Dashboard() {
               valor={d.postulantesEnRiesgo.medio}
               detalle="Inscripciones por vigilar"
               tono="medio"
+              alPulsar={() => verNivel("MEDIO")}
+              activo={nivel === "MEDIO"}
             />
             <Indicador icono={ClipboardList} titulo="Actividades pendientes" valor={d.actividadesPendientes} detalle="Sin evidencia aprobada" />
             <Indicador
@@ -113,6 +125,8 @@ export function Dashboard() {
               tono={d.seguimientosSinRespuesta > 0 ? "medio" : undefined}
             />
           </section>
+
+          <NecesitanAtencion filtros={filtros} nivel={nivel} />
 
           <p className="text-xs text-tinta/70" aria-live="polite">
             Actualizado {formatearFechaHora(d.generadoEn)} · se actualiza solo cada 30 segundos.
@@ -129,15 +143,20 @@ function Indicador({
   valor,
   detalle,
   tono,
+  alPulsar,
+  activo = false,
 }: {
   icono: LucideIcon;
   titulo: string;
   valor: number;
   detalle: ReactNode;
   tono?: "alto" | "medio";
+  /** Si existe, la tarjeta es un botón que filtra la lista de abajo. */
+  alPulsar?: () => void;
+  activo?: boolean;
 }) {
-  return (
-    <Tarjeta className={cn(tono === "alto" && valor > 0 && "border-l-4 border-riesgo-alto", tono === "medio" && valor > 0 && "border-l-4 border-riesgo-medio")}>
+  const contenido = (
+    <>
       <div className="flex items-start justify-between gap-2">
         <p className="text-sm text-tinta/70">{titulo}</p>
         <Icono
@@ -150,6 +169,25 @@ function Indicador({
       </div>
       <p className="mt-1 text-3xl font-semibold tabular-nums">{valor}</p>
       <p className="mt-2 text-xs text-tinta/70">{detalle}</p>
-    </Tarjeta>
+      {alPulsar && valor > 0 && (
+        <p className="mt-2 text-xs font-medium underline underline-offset-2">{activo ? "Ver todos" : "Ver quiénes"}</p>
+      )}
+    </>
+  );
+  const borde = cn(tono === "alto" && valor > 0 && "border-l-4 border-riesgo-alto", tono === "medio" && valor > 0 && "border-l-4 border-riesgo-medio");
+  if (!alPulsar || valor === 0) return <Tarjeta className={borde}>{contenido}</Tarjeta>;
+  return (
+    <button
+      type="button"
+      onClick={alPulsar}
+      aria-pressed={activo}
+      aria-controls="necesitan-atencion"
+      className={cn(
+        "rounded-tarjeta text-left transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tinta",
+        activo && "ring-2 ring-tinta/40",
+      )}
+    >
+      <Tarjeta className={cn("h-full", borde)}>{contenido}</Tarjeta>
+    </button>
   );
 }

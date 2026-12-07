@@ -10,6 +10,7 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 const { toast } = await import("sonner");
 const { Dashboard, porcentaje } = await import("./Dashboard");
 const { Reportes } = await import("./Reportes");
+const { filasAtencion } = await import("./NecesitanAtencion");
 
 const pagina = (items: unknown[]) => ({ items, total: items.length, page: 1, size: 100 });
 const dashboard = {
@@ -166,5 +167,44 @@ describe("nombreDeArchivo", () => {
     expect(nombreDeArchivo('attachment; filename="matriz.pdf"', "r.pdf")).toBe("matriz.pdf");
     expect(nombreDeArchivo("attachment; filename*=UTF-8''reporte%20Alex%20Carri%C3%B3n.pdf", "r.pdf")).toBe("reporte Alex Carrión.pdf");
     expect(nombreDeArchivo(null, "r.pdf")).toBe("r.pdf");
+  });
+});
+
+describe("Necesitan atención", () => {
+  const insc = (id: string, limite: string, tutorId: string | null = "t-1") => ({
+    id,
+    postulanteId: `p-${id}`,
+    cursoId: "c-1",
+    convocatoriaId: "v-1",
+    programaId: "g-1",
+    tutorId,
+    estado: "ACTIVA" as const,
+    fechaInscripcion: "2026-11-01T00:00:00Z",
+    fechaLimiteEfectiva: limite,
+  });
+  const riesgo = (id: string, nivel: "ALTO" | "MEDIO" | "BAJO", descripcion: string) => ({
+    inscripcionId: id,
+    nivel,
+    evaluadoEn: "2026-12-07T00:00:00Z",
+    motivos: [{ codigo: "X", nivel, descripcion }],
+  });
+
+  it("deja solo alto y medio, alto primero y luego el plazo más cercano, con nombres", () => {
+    const filas = filasAtencion(
+      [insc("a", "2026-12-20T00:00:00Z"), insc("b", "2026-12-10T00:00:00Z"), insc("c", "2026-12-01T00:00:00Z"), insc("d", "2026-12-05T00:00:00Z", null)],
+      new Map([
+        ["a", riesgo("a", "ALTO", "Brecha de 40.4 puntos")],
+        ["b", riesgo("b", "MEDIO", "Brecha de 12.6 puntos")],
+        ["c", riesgo("c", "BAJO", "—")],
+        ["d", riesgo("d", "ALTO", "Plazo vencido")],
+      ]),
+      new Map([["p-a", "Andrés Vera"]]),
+      new Map([["c-1", "Fundamentos"]]),
+      new Map([["t-1", "Tania Tutor"]]),
+    );
+    expect(filas.map((f) => f.inscripcionId)).toEqual(["d", "a", "b"]);
+    expect(filas[1]).toMatchObject({ postulante: "Andrés Vera", curso: "Fundamentos", tutor: "Tania Tutor", motivo: "Brecha de 40 puntos" });
+    expect(filas[0].tutor).toBe("Sin tutor");
+    expect(filas[2].postulante).toBe("Postulante");
   });
 });

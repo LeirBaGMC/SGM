@@ -9,7 +9,7 @@ import { cn } from "@/shared/ui/cn";
 import { Dialogo } from "@/shared/ui/Dialogo";
 import { TablaPaginada, type Columna } from "@/shared/ui/TablaPaginada";
 import { EncabezadoPagina, Tarjeta } from "@/shared/ui/Tarjeta";
-import { corto, OPERACIONES, RECURSOS, type RegistroAuditoria } from "./tipos";
+import { nombreEvento, nombreOperacion, nombreRecurso, OPERACIONES, RECURSOS, ROLES, type RegistroAuditoria } from "./tipos";
 
 const claseCampo = "rounded-lg border border-tinta/30 bg-white px-3 py-2 text-sm";
 const FILTROS_VACIOS = { entidad: "", operacion: "", resultado: "", desde: "", hasta: "" };
@@ -40,21 +40,18 @@ function Resultado({ r }: { r: RegistroAuditoria["resultado"] }) {
   );
 }
 
-const actor = (r: RegistroAuditoria) => (r.actorId === "system" ? "Sistema" : `${r.actorRol ?? "Usuario"} · ${corto(r.actorId)}`);
+const actor = (r: RegistroAuditoria) =>
+  r.actorId === "system" ? "Sistema" : r.actorRol ? (ROLES[r.actorRol] ?? r.actorRol) : "Usuario";
 
 const columnas: Columna<RegistroAuditoria>[] = [
   { clave: "fecha", titulo: "Fecha", celda: (r) => formatearFechaHora(r.ocurridoEn) },
-  { clave: "evento", titulo: "Evento", celda: (r) => <code className="text-xs">{r.tipoEvento}</code> },
-  { clave: "operacion", titulo: "Operación", celda: (r) => r.operacion },
+  { clave: "evento", titulo: "Evento", celda: (r) => <span className="font-medium">{nombreEvento(r.tipoEvento)}</span> },
+  { clave: "operacion", titulo: "Operación", celda: (r) => nombreOperacion(r.operacion) },
   {
     clave: "recurso",
     titulo: "Recurso",
     prioridad: "secundaria",
-    celda: (r) => (
-      <span>
-        {r.recurso} <span className="text-xs text-tinta/60">{corto(r.recursoId)}</span>
-      </span>
-    ),
+    celda: (r) => nombreRecurso(r.recurso),
   },
   { clave: "actor", titulo: "Actor", prioridad: "secundaria", celda: actor },
   { clave: "resultado", titulo: "Resultado", celda: (r) => <Resultado r={r.resultado} /> },
@@ -82,22 +79,26 @@ export function Bitacora() {
             Recurso
             <select className={claseCampo} value={filtros.entidad} onChange={(e) => cambiar({ entidad: e.target.value })}>
               <option value="">Todos</option>
-              {RECURSOS.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
+              {Object.entries(RECURSOS)
+                .sort(([, a], [, b]) => a.localeCompare(b, "es"))
+                .map(([clave, texto]) => (
+                  <option key={clave} value={clave}>
+                    {texto}
+                  </option>
+                ))}
             </select>
           </label>
           <label className="flex flex-col gap-1">
             Operación
             <select className={claseCampo} value={filtros.operacion} onChange={(e) => cambiar({ operacion: e.target.value })}>
               <option value="">Todas</option>
-              {OPERACIONES.map((o) => (
-                <option key={o} value={o}>
-                  {o}
-                </option>
-              ))}
+              {Object.entries(OPERACIONES)
+                .sort(([, a], [, b]) => a.localeCompare(b, "es"))
+                .map(([clave, texto]) => (
+                  <option key={clave} value={clave}>
+                    {texto}
+                  </option>
+                ))}
             </select>
           </label>
           <label className="flex flex-col gap-1">
@@ -144,7 +145,7 @@ export function Bitacora() {
           alCambiarTamano={(size) => setFiltros((f) => ({ ...f, size, page: 1 }))}
           vacio={hayFiltros ? "No hay registros con esos filtros." : "Todavía no hay registros en la bitácora."}
           acciones={(r) => (
-            <Boton variante="secundario" tam="chico" onClick={() => setDetalle(r)} aria-label={`Ver detalle de ${r.tipoEvento}`}>
+            <Boton variante="secundario" tam="chico" onClick={() => setDetalle(r)} aria-label={`Ver detalle: ${nombreEvento(r.tipoEvento)}, ${formatearFechaHora(r.ocurridoEn)}`}>
               <FileSearch aria-hidden className="size-3.5" />
               <span className="hidden laptop:inline">Detalle</span>
             </Boton>
@@ -156,42 +157,46 @@ export function Bitacora() {
   );
 }
 
+function Lista({ filas, className }: { filas: [string, React.ReactNode][]; className?: string }) {
+  return (
+    <dl className={cn("grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-[10rem_1fr]", className)}>
+      {filas.map(([k, v]) => (
+        <div key={k} className="contents">
+          <dt className="font-medium text-tinta/70">{k}</dt>
+          <dd className="break-all">{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 function DialogoDetalle({ registro: r, alCerrar }: { registro: RegistroAuditoria; alCerrar: () => void }) {
   const filas: [string, React.ReactNode][] = [
+    ["Qué pasó", nombreEvento(r.tipoEvento)],
     ["Fecha", formatearFechaHora(r.ocurridoEn)],
-    ["Evento", <code key="e">{r.tipoEvento}</code>],
-    ["Operación", r.operacion],
+    ["Operación", nombreOperacion(r.operacion)],
+    ["Recurso", nombreRecurso(r.recurso)],
+    ["Quién", actor(r)],
     ["Resultado", <Resultado key="r" r={r.resultado} />],
-    ["Recurso", `${r.recurso} · ${r.recursoId}`],
-    ["Actor", r.actorId === "system" ? "Sistema" : `${r.actorRol ?? "—"} · ${r.actorId}`],
-    ["Postulante", r.postulanteId ?? "—"],
+  ];
+  const tecnicos: [string, React.ReactNode][] = [
+    ["Tipo de evento", <code key="e">{r.tipoEvento}</code>],
+    ["ID del recurso", r.recursoId],
+    ["ID del actor", r.actorId],
+    ["ID del postulante", r.postulanteId ?? "—"],
     ["ID del evento", r.eventId],
     ["Correlación", r.correlationId],
+    ...Object.entries(r.detalle ?? {}).map(
+      ([k, v]): [string, React.ReactNode] => [k, typeof v === "object" ? JSON.stringify(v) : String(v)],
+    ),
   ];
-  const extra = Object.entries(r.detalle ?? {});
   return (
     <Dialogo abierto alCerrar={alCerrar} titulo="Detalle del registro" ancho="amplio">
-      <dl className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-[10rem_1fr]">
-        {filas.map(([k, v]) => (
-          <div key={k} className="contents">
-            <dt className="font-medium text-tinta/70">{k}</dt>
-            <dd className="break-all">{v}</dd>
-          </div>
-        ))}
-      </dl>
-      {extra.length > 0 && (
-        <>
-          <h3 className="mt-4 mb-2 text-sm font-semibold">Datos del evento</h3>
-          <dl className="grid grid-cols-1 gap-x-4 gap-y-1 rounded-lg bg-coco/50 p-3 text-xs sm:grid-cols-[10rem_1fr]">
-            {extra.map(([k, v]) => (
-              <div key={k} className="contents">
-                <dt className="font-medium">{k}</dt>
-                <dd className="break-all">{typeof v === "object" ? JSON.stringify(v) : String(v)}</dd>
-              </div>
-            ))}
-          </dl>
-        </>
-      )}
+      <Lista filas={filas} className="text-sm" />
+      <details className="mt-4 rounded-lg bg-coco/50 p-3 text-xs">
+        <summary className="cursor-pointer text-sm font-semibold">Datos técnicos (para soporte)</summary>
+        <Lista filas={tecnicos} className="mt-3 gap-y-1" />
+      </details>
     </Dialogo>
   );
 }

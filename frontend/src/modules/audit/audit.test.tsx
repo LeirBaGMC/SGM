@@ -6,6 +6,7 @@ import { renderConQuery, servidorFalso } from "@/test/render";
 vi.mock("react-oidc-context", () => ({ useAuth: () => ({ user: { access_token: "t" }, signinRedirect: vi.fn() }) }));
 const { Bitacora, consultaBitacora } = await import("./Bitacora");
 const { Historial } = await import("./Historial");
+const { nombreEvento } = await import("./tipos");
 
 const registro = (id: string, extra = {}) => ({
   id,
@@ -39,18 +40,42 @@ describe("Bitácora", () => {
     const tabla = await screen.findByRole("table", { name: "Bitácora" });
     const filas = within(tabla).getAllByRole("row");
     expect(filas[1]).toHaveTextContent("07/12/2026 10:30");
-    expect(filas[1]).toHaveTextContent("tutor · 11111111");
+    expect(filas[1]).toHaveTextContent("Evidencia aprobada");
+    expect(filas[1]).toHaveTextContent("Tutor");
+    expect(filas[1]).not.toHaveTextContent("evidencia.aprobada.v1");
     expect(filas[2]).toHaveTextContent("Sistema");
     expect(filas[2]).toHaveTextContent("Fallo");
 
-    await userEvent.selectOptions(screen.getByLabelText("Operación"), "APROBAR");
+    await userEvent.selectOptions(screen.getByLabelText("Operación"), "Aprobar");
     await waitFor(() => expect(pedidos.at(-1)?.searchParams.get("operacion")).toBe("APROBAR"));
     expect(pedidos.at(-1)?.searchParams.get("page")).toBe("1");
 
-    await userEvent.click(within(filas[1]).getByRole("button", { name: "Ver detalle de evidencia.aprobada.v1" }));
+    await userEvent.click(within(filas[1]).getByRole("button", { name: "Ver detalle: Evidencia aprobada, 07/12/2026 10:30" }));
     const d = screen.getByRole("dialog");
     expect(d).toHaveTextContent("ev-r-1");
     expect(d).toHaveTextContent("version");
+    expect(within(d).getByText("Datos técnicos (para soporte)")).toBeInTheDocument();
+  });
+
+  it("filtra por recursos y operaciones que audit sí registra", async () => {
+    const pedidos: URL[] = [];
+    servidorFalso({
+      "GET /api/v1/audit/bitacora": (_b, url) => {
+        pedidos.push(url);
+        return [200, { items: [], page: 1, size: 20, total: 0 }];
+      },
+    });
+    renderConQuery(<Bitacora />);
+    await userEvent.selectOptions(screen.getByLabelText("Recurso"), "Riesgo");
+    await userEvent.selectOptions(screen.getByLabelText("Operación"), "Responder");
+    await waitFor(() => expect(pedidos.at(-1)?.searchParams.get("operacion")).toBe("RESPONDER"));
+    expect(pedidos.at(-1)?.searchParams.get("entidad")).toBe("riesgo");
+    expect(screen.queryByRole("option", { name: "notificacion" })).not.toBeInTheDocument();
+  });
+
+  it("da nombre legible a eventos conocidos y nuevos", () => {
+    expect(nombreEvento("seguimiento.respondido.v1")).toBe("Seguimiento respondido");
+    expect(nombreEvento("algo.nuevo.v2")).toBe("Algo nuevo");
   });
 
   it("convierte las fechas al día completo en hora de Ecuador", () => {
