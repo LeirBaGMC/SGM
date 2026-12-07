@@ -136,7 +136,9 @@ export function AsignacionTutores() {
         p.postulante ? (
           <span>
             <span className="block font-medium">{nombreCompleto(p.postulante)}</span>
-            <span className="block text-xs text-tinta/70">{p.postulante.email}</span>
+            {`${p.postulante.nombres} ${p.postulante.apellidos}`.trim() && (
+              <span className="block text-xs text-tinta/70">{p.postulante.email}</span>
+            )}
           </span>
         ) : (
           "—"

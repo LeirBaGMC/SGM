@@ -1,0 +1,158 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+import { renderConQuery, servidorFalso } from "@/test/render";
+
+vi.mock("react-oidc-context", () => ({ useAuth: () => ({ user: { access_token: "t" }, signinRedirect: vi.fn() }) }));
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+const { toast } = await import("sonner");
+const { MisActividades } = await import("./MisActividades");
+const { MiAvance } = await import("@/modules/followup/MiAvance");
+
+const pagina = (items: unknown[]) => ({ items, total: items.length, page: 1, size: 100 });
+const render = (ui: React.ReactElement) => renderConQuery(<MemoryRouter>{ui}</MemoryRouter>);
+
+const avance = {
+  inscripcionId: "i-1",
+  cursoId: "c-1",
+  cursoNombre: "Fundamentos de programación",
+  programaNombre: "Maestría en Software",
+  avance: 40,
+  avanceEsperado: 55,
+  brecha: 15,
+  diasRestantes: 12,
+  fechaLimiteEfectiva: "2027-02-01T04:59:59Z",
+  estadoProceso: "EN_CURSO",
+  aprobado: false,
+  actividadesTotal: 2,
+  actividadesAprobadas: 1,
+  calculadoEn: "2026-12-06T20:00:00Z",
+};
+const act = (id: string, nombre: string, tipo: string, orden: number) => ({
+  id,
+  cursoId: "c-1",
+  tipo,
+  nombre,
+  descripcion: null,
+  obligatoria: true,
+  ponderacion: 50,
+  fechaLimite: "2027-01-15T04:59:59Z",
+  orden,
+});
+const evidencia = (actividadId: string, estado: string, extra = {}) => ({
+  id: `e-${actividadId}`,
+  inscripcionId: "i-1",
+  actividadId,
+  version: 1,
+  estado,
+  archivo: { nombreOriginal: "x.pdf", tipoMime: "application/pdf", tamanioBytes: 1000 },
+  cargadaEn: "2026-12-06T20:00:00Z",
+  ...extra,
+});
+
+describe("Mis actividades", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  const rutas = (evidencias: unknown[]) => ({
+    "GET /api/v1/followup/me/avances": () => [200, pagina([avance])] as [number, unknown],
+    "GET /api/v1/academic/cursos/c-1/actividades": () =>
+      [200, { items: [act("a-2", "Proyecto final", "PROYECTO", 2), act("a-1", "Certificado AWS", "CERTIFICADO", 1)], sumaPonderaciones: 100 }] as [number, unknown],
+    "GET /api/v1/evidence/inscripciones/i-1/evidencias": (_b: unknown, url: URL) => {
+      expect(url.searchParams.get("soloUltima")).toBe("true");
+      return [200, pagina(evidencias)] as [number, unknown];
+    },
+  });
+
+  it("cruza actividades con la última evidencia y muestra la observación del rechazo", async () => {
+    servidorFalso(rutas([evidencia("a-1", "RECHAZADA", { observacion: "El certificado está borroso" })]));
+    render(<MisActividades />);
+    const tabla = await screen.findByRole("table", { name: "Mis actividades" });
+    const filas = within(tabla).getAllByRole("row");
+    expect(filas[1]).toHaveTextContent("Certificado AWS");
+    expect(filas[1]).toHaveTextContent("Rechazada");
+    expect(filas[1]).toHaveTextContent("El certificado está borroso");
+    expect(filas[2]).toHaveTextContent("Sin entregar");
+    expect(within(tabla).getByRole("button", { name: "Volver a subir evidencia de Certificado AWS" })).toBeInTheDocument();
+    expect(within(tabla).getByRole("button", { name: "Subir evidencia de Proyecto final" })).toBeInTheDocument();
+  });
+
+  it("no deja subir otra versión mientras está en revisión o aprobada", async () => {
+    servidorFalso(rutas([evidencia("a-1", "APROBADA"), evidencia("a-2", "EN_REVISION")]));
+    render(<MisActividades />);
+    const tabla = await screen.findByRole("table", { name: "Mis actividades" });
+    expect(within(tabla).queryByRole("button", { name: /Subir/ })).not.toBeInTheDocument();
+    expect(within(tabla).getAllByRole("button", { name: /Ver archivo/ })).toHaveLength(2);
+  });
+
+  it("valida el archivo y lo envía como multipart", async () => {
+    let enviado: FormData | undefined;
+    servidorFalso({
+      ...rutas([]),
+      "POST /api/v1/evidence/inscripciones/i-1/actividades/a-1/evidencias": (b) => {
+        enviado = b as FormData;
+        return [201, evidencia("a-1", "EN_REVISION")];
+      },
+    });
+    render(<MisActividades />);
+    await userEvent.click(await screen.findByRole("button", { name: "Subir evidencia de Certificado AWS" }));
+    const d = screen.getByRole("dialog");
+    await userEvent.click(within(d).getByRole("button", { name: "Enviar" }));
+    expect(within(d).getByRole("alert")).toHaveTextContent("Elige un archivo.");
+    const entrada = within(d).getByLabelText(/Archivo/);
+    await userEvent.upload(entrada, new File(["%PDF-1.7"], "certificado.zip"), { applyAccept: false });
+    expect(within(d).getByRole("alert")).toHaveTextContent("El archivo debe ser PDF de hasta 10 MB.");
+    const pdf = new File(["%PDF-1.7"], "certificado.pdf", { type: "application/pdf" });
+    await userEvent.upload(entrada, pdf);
+    await userEvent.type(within(d).getByLabelText("Comentario para tu tutor"), "Adjunto el certificado");
+    await userEvent.click(within(d).getByRole("button", { name: "Enviar" }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Evidencia enviada. Tu tutor la revisará."));
+    expect(enviado?.get("archivo")).toBeInstanceOf(File);
+    expect((enviado?.get("archivo") as File).name).toBe("certificado.pdf");
+    expect(enviado?.get("comentario")).toBe("Adjunto el certificado");
+  });
+
+  it("sin inscripciones invita a inscribirse", async () => {
+    servidorFalso({ "GET /api/v1/followup/me/avances": () => [200, pagina([])] });
+    render(<MisActividades />);
+    expect(await screen.findByRole("link", { name: "Ir a Inscripción" })).toHaveAttribute("href", "/postulante/inscripcion");
+  });
+});
+
+describe("Mi avance", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("muestra avance, esperado, plazo, semáforo y motivos", async () => {
+    servidorFalso({
+      "GET /api/v1/followup/me/avances": () => [200, pagina([avance])],
+      "GET /api/v1/followup/inscripciones/i-1/riesgo": () => [
+        200,
+        {
+          inscripcionId: "i-1",
+          nivel: "MEDIO",
+          motivos: [{ codigo: "BRECHA_MEDIA", descripcion: "Brecha de 15 puntos", nivel: "MEDIO" }],
+          evaluadoEn: "2026-12-06T20:00:00Z",
+        },
+      ],
+    });
+    render(<MiAvance />);
+    expect(await screen.findByText("Fundamentos de programación")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "40");
+    expect(screen.getByText("Esperado hoy: 55%")).toBeInTheDocument();
+    expect(screen.getByText(/Faltan 12 días/)).toHaveTextContent("31/01/2027");
+    expect(await screen.findByText("Riesgo medio")).toBeInTheDocument();
+    expect(screen.getByText("Brecha de 15 puntos")).toBeInTheDocument();
+    expect(screen.getByText("1 de 2")).toBeInTheDocument();
+  });
+});
+
+describe("textoDias", () => {
+  it("dice cuánto falta o cuánto pasó", async () => {
+    const { textoDias } = await import("@/modules/followup/MiAvance");
+    expect(textoDias(5)).toBe("Faltan 5 días");
+    expect(textoDias(1)).toBe("Falta 1 día");
+    expect(textoDias(0)).toBe("Vence hoy");
+    expect(textoDias(-1)).toBe("Venció hace 1 día");
+    expect(textoDias(-4)).toBe("Venció hace 4 días");
+  });
+});

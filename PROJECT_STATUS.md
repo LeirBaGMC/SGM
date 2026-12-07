@@ -12,7 +12,8 @@
 | Shell frontend + componentes CRUD | Claude | `feature/frontend` | ✅ Hecho | Login Cognito, menú por rol, tabla, formulario y diálogos. |
 | Pantallas admin (usuarios, programas, parámetros) | Claude | `feature/frontend-admin` | ✅ Hecho | |
 | Pantallas coordinador (programas, convocatorias, cursos, actividades, asignación de tutores) | Claude | `feature/frontend-coordinador` | ✅ Hecho | Faltan FAQ, manual y consultas escaladas (dependen del chatbot). |
-| Pantallas postulante (inscripción, perfil y consentimiento) | Claude | `feature/frontend-postulante` | 🔄 En revisión | Faltan Mis actividades, subir evidencia y Mis documentos. |
+| Pantallas postulante (inscripción, perfil y consentimiento) | Claude | `feature/frontend-postulante` | ✅ Hecho | Probado de punta a punta con backend real. |
+| Pantallas postulante (mi avance, mis actividades, subir evidencia) | Claude | `feature/frontend-actividades` | 🔄 En revisión | Falta Mis documentos. |
 | Terraform permanent | Claude | — | ✅ Terminado | 37 recursos: Cognito (pool `us-east-1_ACGYzAbX9`, dominio `sgm-katty-2026`), SES, ECR, Budgets |
 | Terraform demo mínimo | Codex | `feature/aws-terraform` | ✅ Implementado | Capa demo y scripts listos: red sin NAT, EC2/SSM, RDS privado, S3/OAC/CloudFront, Cognito, IAM, secretos y Scheduler→SQS. fmt/validate y plan con proveedores simulados en verde; scripts y 5 rutas SPA probados. Ver infrastructure/terraform/demo/README.md. PR #8 con CI en verde. No se ejecutó apply/destroy ni se desplegaron aplicaciones. |
 | academic-service | Codex | `feature/academic` | ✅ Implementado | 49 operaciones de dominio, DTOs, permisos, Cognito, migración, semilla y outbox. Tipos/build y 24 pruebas en verde (PostgreSQL real), incluida la protección contra auto-degradación del admin. Compose healthy; 36/36 eventos publicados a RabbitMQ. PR #7 fusionado. Probar según services/academic-service/README.md. Cognito real no probado. |
