@@ -5,7 +5,10 @@ import { rutaInicio } from "@/shared/layout/menu";
 import { Boton } from "@/shared/ui/Boton";
 import { Cargando } from "@/shared/ui/Estados";
 import logoGranate from "@/assets/uide/logo-granate.png";
-import fotoLaboratorio from "@/assets/uide/laboratorio.webp";
+import { AnimacionLottie } from "@/shared/ui/AnimacionLottie";
+
+/** Animación "Learning Data" (Alanna Windrim, LottieFiles, Lottie Simple License), recoloreada a la paleta UIDE. */
+const cargarAnimacion = () => import("@/assets/uide/aprendizaje.json");
 
 const PUNTOS = [
   {
@@ -27,8 +30,8 @@ const PUNTOS = [
 
 /**
  * REF-LOGIN: el formulario real es el managed login de Cognito (Microsoft, Google, cuentas demo).
- * Una sola foto institucional de fondo, difuminada hacia la izquierda y con velo granate suave;
- * el contenido va en tarjetas de vidrio para que la foto se sienta sin competir con el texto.
+ * Contenido a la izquierda en tarjetas de vidrio; a la derecha, una ilustración animada (vectorial)
+ * sobre manchas suaves de granate y azul UIDE.
  */
 export function Login() {
   const sesion = useSesion();
@@ -39,10 +42,9 @@ export function Login() {
 
   return (
     <div className="relative isolate min-h-dvh overflow-hidden bg-white">
-      <FondoFoto />
+      <Fondo />
 
-      <div className="mx-auto grid min-h-dvh max-w-[1440px] items-center px-5 py-8 sm:px-10 lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] lg:px-16 xl:px-24">
-        {/* Todo el contenido a la izquierda: la foto de la derecha queda libre. */}
+      <div className="mx-auto grid min-h-dvh max-w-[1440px] items-center px-5 py-8 sm:px-10 gap-6 lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] lg:gap-12 lg:px-16 xl:px-24">
         <div className="flex flex-col gap-5">
           <main className="animate-entrar rounded-[1.75rem] border border-white/70 bg-white/80 p-8 shadow-[0_24px_60px_-30px_rgb(145_0_72/0.45)] backdrop-blur-xl sm:px-10 sm:py-9">
             <img
@@ -95,24 +97,26 @@ export function Login() {
             ))}
           </ul>
         </div>
+        <AnimacionLottie
+          cargar={cargarAnimacion}
+          className="order-first mx-auto -mb-2 aspect-square w-60 animate-aparecer sm:w-72 lg:order-none lg:mb-0 lg:w-full lg:max-w-[40rem]"
+        />
       </div>
-
     </div>
   );
 }
 
-/** Foto de fondo: ocupa la derecha y se funde hacia el blanco; en móvil queda tenue detrás de todo. */
-function FondoFoto() {
+/** Fondo claro con manchas difusas de granate, azul y oro que se mueven muy despacio. */
+function Fondo() {
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-      <img
-        src={fotoLaboratorio}
-        alt=""
-        className="absolute inset-y-0 right-0 h-full w-full object-cover object-[45%_40%] opacity-25 motion-safe:animate-[acercar_24s_ease-in-out_infinite_alternate] origin-center lg:w-[66%] lg:opacity-100 lg:[mask-image:linear-gradient(to_right,transparent,black_35%)]"
-      />
-      {/* Velo granate abajo y halo claro arriba a la izquierda: unen la foto con la paleta UIDE. */}
-      <div className="absolute inset-0 bg-gradient-to-t from-marca/40 via-marca/0 via-40% to-transparent" />
-      <div className="absolute inset-0 bg-[radial-gradient(55rem_40rem_at_0%_0%,var(--color-realce),transparent_70%)] opacity-80" />
+    <div
+      aria-hidden
+      className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+    >
+      <div className="absolute inset-0 bg-[radial-gradient(55rem_40rem_at_0%_0%,var(--color-realce),transparent_70%)]" />
+      <div className="absolute top-[8%] right-[6%] size-[34rem] rounded-full bg-marca/15 blur-3xl motion-safe:animate-[acercar_18s_ease-in-out_infinite_alternate]" />
+      <div className="absolute right-[28%] bottom-[-10%] size-[28rem] rounded-full bg-dato/10 blur-3xl motion-safe:animate-[acercar_22s_ease-in-out_infinite_alternate-reverse]" />
+      <div className="absolute top-[40%] right-[-6%] size-72 rounded-full bg-oro/15 blur-3xl" />
     </div>
   );
 }
