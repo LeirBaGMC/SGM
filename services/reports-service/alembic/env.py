@@ -21,4 +21,4 @@ async def main() -> None:
     await engine.dispose()
 
 
-asyncio.run(main())
+asyncio.run(main(), loop_factory=asyncio.SelectorEventLoop)

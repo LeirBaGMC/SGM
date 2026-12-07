@@ -1,5 +1,7 @@
 """Errores en formato application/problem+json (RFC 7807)."""
 
+import logging
+
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -31,4 +33,9 @@ def install(app: FastAPI) -> None:
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError):
         detail = "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors())
-        return problem(422, "Datos inválidos", detail, request.url.path)
+        return problem(400, "Datos inválidos", detail, request.url.path)
+
+    @app.exception_handler(Exception)
+    async def unexpected_error(request: Request, exc: Exception):
+        logging.getLogger(__name__).error("Error en reportes: %s", type(exc).__name__)
+        return problem(500, "Error interno", "No se pudo completar la solicitud.", request.url.path)

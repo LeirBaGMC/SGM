@@ -2,7 +2,7 @@ from app import main
 from fastapi.testclient import TestClient
 
 
-async def nada():
+async def nada(*args, **kwargs):
     return None
 
 
@@ -14,6 +14,7 @@ def test_health_ok_y_404_problem_json(monkeypatch):
     monkeypatch.setattr(main, "check_db", db_ok)
     monkeypatch.setattr(main.bus, "connect", nada)
     monkeypatch.setattr(main.bus, "close", nada)
+    monkeypatch.setattr(main.bus, "subscribe", nada)
     monkeypatch.setattr(main.bus, "is_connected", lambda: True)
     monkeypatch.setattr(main.relay, "start", lambda: None)
     monkeypatch.setattr(main.relay, "stop", nada)

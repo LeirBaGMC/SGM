@@ -8,6 +8,8 @@ from . import problems
 from .config import settings
 from .db import engine
 from .events import bus, relay
+from .projections import KINDS, apply
+from .routes import router
 
 logging.basicConfig(
     level=logging.INFO, format='{"time":"%(asctime)s","level":"%(levelname)s","logger":"%(name)s","msg":"%(message)s"}'
@@ -18,7 +20,7 @@ logging.basicConfig(
 async def lifespan(_: FastAPI):
     await bus.connect()
     relay.start()
-    # Aquí se registran las suscripciones: await bus.subscribe(...)
+    await bus.subscribe(f"{settings.service_name}.proyecciones", list(KINDS), engine.begin, apply)
     yield
     await relay.stop()
     await bus.close()
@@ -62,4 +64,4 @@ async def health(response: Response) -> dict:
     return {"status": "ok", "db": db, "rabbit": rabbit}
 
 
-# Aquí se incluyen los routers del dominio: app.include_router(...)
+app.include_router(router)
