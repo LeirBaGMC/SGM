@@ -22,8 +22,9 @@ import { useMisPostulantes, useRiesgo } from "../consultas";
 import { ESTADO_PROCESO, type Avance } from "../tipos";
 import { nombrePostulante } from "./MisPostulantes";
 import { Seguimientos } from "./Seguimientos";
+import { Historial } from "@/modules/audit/Historial";
 
-type Pestana = "actividades" | "seguimientos";
+type Pestana = "actividades" | "seguimientos" | "historial";
 type Fila = Actividad & { evidencia?: Evidencia };
 
 /** Ficha del postulante (tutor, RF-18, RF-19 y RF-29): avance, riesgo, actividades con evidencias y seguimientos. */
@@ -125,6 +126,7 @@ export function FichaPostulante() {
           [
             ["actividades", "Actividades y evidencias"],
             ["seguimientos", "Seguimientos"],
+            ["historial", "Historial"],
           ] as const
         ).map(([id, texto]) => (
           <button
@@ -148,8 +150,10 @@ export function FichaPostulante() {
       <div role="tabpanel" id={`panel-${pestana}`} aria-labelledby={`pestana-${pestana}`}>
         {pestana === "actividades" ? (
           <ActividadesDelPostulante inscripcionId={inscripcionId} cursoId={cursoId} nombre={nombre} cursoNombre={resumen?.cursoNombre} />
-        ) : (
+        ) : pestana === "seguimientos" ? (
           <Seguimientos inscripcionId={inscripcionId} />
+        ) : (
+          <Historial postulanteId={resumen?.postulanteId} inscripcionId={inscripcionId} />
         )}
       </div>
     </>

@@ -31,7 +31,7 @@ export const PANTALLAS: Pantalla[] = [
   { ruta: "/admin/programas", etiqueta: "Programas y coordinadores", icono: FolderKanban, roles: ["admin"] },
   { ruta: "/admin/usuarios", etiqueta: "Usuarios y roles", icono: UserCog, roles: ["admin"] },
   { ruta: "/admin/parametros", etiqueta: "Parámetros", icono: Settings, roles: ["admin"] },
-  { ruta: "/admin/auditoria", etiqueta: "Bitácora de auditoría", icono: History, roles: ["admin"] },
+  { ruta: "/admin/auditoria", etiqueta: "Bitácora de auditoría", icono: History, roles: ["admin", "coordinador"] },
   { ruta: "/coordinador/programas", etiqueta: "Mis programas", icono: FolderKanban, roles: ["coordinador"] },
   { ruta: "/coordinador/inscripciones", etiqueta: "Asignación de tutores", icono: Users, roles: ["coordinador"] },
   { ruta: "/coordinador/faq", etiqueta: "Preguntas frecuentes", icono: HelpCircle, roles: ["coordinador"] },

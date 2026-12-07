@@ -26,6 +26,7 @@ const Perfil = lazy(() => post().then((m) => ({ default: m.Perfil })));
 const MiAvance = lazy(() => import("@/modules/followup/MiAvance").then((m) => ({ default: m.MiAvance })));
 const MisActividades = lazy(() => import("@/modules/evidence/MisActividades").then((m) => ({ default: m.MisActividades })));
 const MisDocumentos = lazy(() => import("@/modules/evidence/MisDocumentos").then((m) => ({ default: m.MisDocumentos })));
+const Bitacora = lazy(() => import("@/modules/audit/Bitacora").then((m) => ({ default: m.Bitacora })));
 const Dashboard = lazy(() => import("@/modules/reports/Dashboard").then((m) => ({ default: m.Dashboard })));
 const Reportes = lazy(() => import("@/modules/reports/Reportes").then((m) => ({ default: m.Reportes })));
 const tutor = () => import("@/modules/followup/tutor");
@@ -40,6 +41,7 @@ const CONSTRUIDAS: Record<string, ReactNode> = {
   "/admin/usuarios": <Usuarios />,
   "/admin/programas": <Programas />,
   "/admin/parametros": <Parametros />,
+  "/admin/auditoria": <Bitacora />,
   "/coordinador/programas": <MisProgramas />,
   "/coordinador/inscripciones": <AsignacionTutores />,
   "/postulante/inscripcion": <Inscripcion />,
