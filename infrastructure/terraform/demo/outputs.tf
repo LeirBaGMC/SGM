@@ -15,3 +15,4 @@ output "cognito_domain_url" { value = data.terraform_remote_state.permanent.outp
 output "ecr_registry" { value = data.terraform_remote_state.permanent.outputs.ecr_registry }
 output "cleanup_name" { value = var.name }
 output "cleanup_region" { value = var.region }
+output "log_group" { value = aws_cloudwatch_log_group.app.name }

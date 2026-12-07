@@ -39,6 +39,9 @@ final de RDS. No reutilices este entorno para datos que deban conservarse.
 
 ## Integración del despliegue
 
+Implementado en `scripts/demo-images.sh`, `scripts/demo-deploy.sh` y `scripts/demo-remoto.sh`.
+Guía paso a paso: [infrastructure/aws/README.md](../../aws/README.md).
+
 El apply prepara infraestructura; no publica frontend ni despliega los servicios.
 El pipeline SSM debe:
 

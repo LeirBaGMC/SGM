@@ -1,0 +1,128 @@
+# SGM en la EC2 de la capa demo. Lo copia y arranca scripts/demo-deploy.sh; no se usa en local.
+# Variables:
+#   /opt/sgm/deploy.env   (no secretas)  ECR_REGISTRY, IMAGE_TAG, DB_HOST, S3_BUCKET, SQS_DAILY_REVIEW_URL,
+#                                        COGNITO_USER_POOL_ID, COGNITO_CLIENT_IDS, MAIL_FROM, AWS_REGION, AWSLOGS_GROUP
+#   /opt/sgm/runtime.env  (secretas, solo root)  ORIGIN_VERIFY_SECRET, INTERNAL_TOKEN, DB_SERVICES_PASSWORD, RABBITMQ_PASSWORD
+# Diferencias con el compose local: PostgreSQL es RDS (con SSL), S3/SES/SQS reales en vez de MinIO,
+# Mailpit y cron, imágenes de ECR y logs en CloudWatch. Solo NGINX publica un puerto.
+name: sgm
+
+x-logs: &logs
+  driver: awslogs
+  options:
+    awslogs-region: ${AWS_REGION:?Falta AWS_REGION}
+    awslogs-group: ${AWSLOGS_GROUP:?Falta AWSLOGS_GROUP}
+    tag: "{{.Name}}"
+
+x-servicio: &servicio
+  restart: unless-stopped
+  logging: *logs
+  depends_on:
+    rabbitmq: { condition: service_healthy }
+
+x-entorno: &entorno
+  RABBITMQ_URL: amqp://sgm:${RABBITMQ_PASSWORD:?Falta RABBITMQ_PASSWORD}@rabbitmq:5672
+  COGNITO_USER_POOL_ID: ${COGNITO_USER_POOL_ID:?Falta COGNITO_USER_POOL_ID}
+  COGNITO_CLIENT_IDS: ${COGNITO_CLIENT_IDS:?Falta COGNITO_CLIENT_IDS}
+  AWS_REGION: ${AWS_REGION}
+  INTERNAL_TOKEN: ${INTERNAL_TOKEN:?Falta INTERNAL_TOKEN}
+  NODE_ENV: production
+  ENVIRONMENT: production
+  TZ: UTC
+
+services:
+  rabbitmq:
+    image: rabbitmq:3.13-alpine
+    restart: unless-stopped
+    logging: *logs
+    environment:
+      RABBITMQ_DEFAULT_USER: sgm
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    volumes: [rabbitmq-data:/var/lib/rabbitmq]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+
+  nginx:
+    image: ${ECR_REGISTRY:?Falta ECR_REGISTRY}/sgm/nginx:${IMAGE_TAG:?Falta IMAGE_TAG}
+    restart: unless-stopped
+    logging: *logs
+    environment:
+      ORIGIN_VERIFY_SECRET: ${ORIGIN_VERIFY_SECRET:?Falta ORIGIN_VERIFY_SECRET}
+    ports: ["80:80"]
+    depends_on: [academic-service, evidence-service, followup-service, notifications-service, audit-service, reports-service, chatbot-service]
+
+  academic-service:
+    <<: *servicio
+    image: ${ECR_REGISTRY}/sgm/academic-service:${IMAGE_TAG}
+    environment:
+      <<: *entorno
+      SERVICE_NAME: academic-service
+      # Cada servicio entra a su propia base con su propio usuario. RDS exige SSL.
+      DATABASE_URL: postgresql://academic:${DB_SERVICES_PASSWORD:?Falta DB_SERVICES_PASSWORD}@${DB_HOST:?Falta DB_HOST}:5432/academic?schema=public&sslmode=require
+
+  evidence-service:
+    <<: *servicio
+    image: ${ECR_REGISTRY}/sgm/evidence-service:${IMAGE_TAG}
+    environment:
+      <<: *entorno
+      SERVICE_NAME: evidence-service
+      DATABASE_URL: postgresql://evidence:${DB_SERVICES_PASSWORD}@${DB_HOST}:5432/evidence?schema=public&sslmode=require
+      ACADEMIC_URL: http://academic-service:3000
+      # Credenciales del rol de la EC2. La URL prefirmada ya apunta a S3, no hace falta S3_PUBLIC_ENDPOINT.
+      STORAGE_PROVIDER: s3
+      S3_BUCKET: ${S3_BUCKET:?Falta S3_BUCKET}
+
+  followup-service:
+    <<: *servicio
+    image: ${ECR_REGISTRY}/sgm/followup-service:${IMAGE_TAG}
+    environment:
+      <<: *entorno
+      SERVICE_NAME: followup-service
+      DATABASE_URL: postgresql://followup:${DB_SERVICES_PASSWORD}@${DB_HOST}:5432/followup?schema=public&sslmode=require
+      ACADEMIC_URL: http://academic-service:3000
+
+  notifications-service:
+    <<: *servicio
+    image: ${ECR_REGISTRY}/sgm/notifications-service:${IMAGE_TAG}
+    environment:
+      <<: *entorno
+      SERVICE_NAME: notifications-service
+      DATABASE_URL: postgresql://notifications:${DB_SERVICES_PASSWORD}@${DB_HOST}:5432/notifications?schema=public&sslmode=require
+      # SES real (la cuenta está en sandbox: solo llega a correos verificados).
+      MAIL_PROVIDER: ses
+      MAIL_FROM: ${MAIL_FROM:?Falta MAIL_FROM}
+      # La revisión diaria llega por EventBridge Scheduler → SQS a las 08:00 de Guayaquil (reemplaza al cron local).
+      SCHEDULER_SOURCE: sqs
+      SQS_DAILY_REVIEW_URL: ${SQS_DAILY_REVIEW_URL:?Falta SQS_DAILY_REVIEW_URL}
+      REVISION_DIARIA_HORA: "08:00"
+
+  audit-service:
+    <<: *servicio
+    image: ${ECR_REGISTRY}/sgm/audit-service:${IMAGE_TAG}
+    environment:
+      <<: *entorno
+      SERVICE_NAME: audit-service
+      DATABASE_URL: postgresql://audit:${DB_SERVICES_PASSWORD}@${DB_HOST}:5432/audit?schema=public&sslmode=require
+
+  reports-service:
+    <<: *servicio
+    image: ${ECR_REGISTRY}/sgm/reports-service:${IMAGE_TAG}
+    environment:
+      <<: *entorno
+      SERVICE_NAME: reports-service
+      DATABASE_URL: postgresql+psycopg://reports:${DB_SERVICES_PASSWORD}@${DB_HOST}:5432/reports?sslmode=require
+
+  chatbot-service:
+    <<: *servicio
+    image: ${ECR_REGISTRY}/sgm/chatbot-service:${IMAGE_TAG}
+    environment:
+      <<: *entorno
+      SERVICE_NAME: chatbot-service
+      DATABASE_URL: postgresql+psycopg://chatbot:${DB_SERVICES_PASSWORD}@${DB_HOST}:5432/chatbot?sslmode=require
+      LLM_PROVIDER: bedrock
+
+volumes:
+  rabbitmq-data:

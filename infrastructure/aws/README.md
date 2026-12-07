@@ -1,0 +1,65 @@
+# Despliegue de SGM en AWS (capa demo)
+
+Todo se hace desde tu máquina con la AWS CLI (credenciales de `aws configure`) y Docker, en Git Bash.
+Terraform corre en Docker si no está instalado. Ningún secreto pasa por la línea de comandos ni por SSM:
+la EC2 los lee de Secrets Manager con su rol.
+
+```
+demo-up.sh  →  demo-images.sh  →  demo-deploy.sh  →  (exposición)  →  demo-down.sh
+Terraform      Docker + ECR       SSM + S3 + CloudFront                Terraform
+```
+
+## Pasos
+
+| # | Comando | Qué hace | Tiempo |
+|---|---|---|---|
+| 0 | `cp infrastructure/terraform/demo/terraform.tfvars.example infrastructure/terraform/demo/terraform.tfvars` | Solo la primera vez | — |
+| 1 | `bash scripts/demo-up.sh` | Crea red, EC2, RDS, buckets, CloudFront, SQS, secretos y el cliente Cognito de la demo. **Desde aquí se cobra.** Pide confirmación (`yes`). | 15-20 min (RDS y CloudFront) |
+| 2 | `bash scripts/demo-images.sh` | Construye las 7 APIs y NGINX y las sube a ECR con el commit como etiqueta. Exige no tener cambios sin commit. | 10-15 min la primera vez |
+| 3 | `bash scripts/demo-deploy.sh` | Comprueba las imágenes; por SSM crea las bases, arranca RabbitMQ y luego los servicios, verifica las colas y carga la semilla; compila y publica el frontend; prueba de humo. | 5-10 min |
+| 4 | Abrir la URL que imprime el paso 3 e iniciar sesión | Prueba manual de login con Cognito | — |
+| 5 | `bash scripts/demo-down.sh` | Destruye la capa demo y verifica que no quede nada cobrando | 10-15 min |
+
+Los pasos 2 y 3 se pueden repetir para publicar una versión nueva (mismos recursos, sin costo extra).
+Partes sueltas del paso 3: `SOLO=api`, `SOLO=frontend` o `SOLO=humo bash scripts/demo-deploy.sh`.
+
+## Qué hay en la EC2
+
+- `/opt/sgm/docker-compose.yml` (copia de [docker-compose.aws.yml](docker-compose.aws.yml)).
+- `/opt/sgm/deploy.env`: valores no secretos (registro ECR, etiqueta, host RDS, bucket, cola, Cognito, remitente).
+- `/opt/sgm/runtime.env`: secretos, solo root. Lo regenera `sgm-refresh-secrets`.
+- RabbitMQ va en un contenedor con volumen; PostgreSQL es RDS (una base y un usuario por servicio, con SSL).
+- Logs de cada contenedor en CloudWatch, grupo `/sgm/sgm-demo`, 7 días.
+
+## Por qué el arranque es ordenado
+
+Un evento publicado antes de que exista la cola de un consumidor se pierde para ese consumidor
+(pasó en local con `programa.coordinadores.actualizados.v1` y reports). Por eso `demo-remoto.sh`
+arranca RabbitMQ, luego todas las APIs, espera a que existan las colas de evidence, followup,
+notifications y reports, y solo entonces carga la semilla. Cuando audit o chatbot consuman eventos,
+agrega su cola a `COLAS` en [scripts/demo-remoto.sh](../../scripts/demo-remoto.sh).
+
+## Si algo falla
+
+| Síntoma | Qué revisar |
+|---|---|
+| `demo-deploy.sh` dice "Falta sgm/…:etiqueta" | Corre `demo-images.sh` con el mismo commit, o define `IMAGE_TAG`. |
+| El comando SSM termina en `Failed` | El script imprime la salida y los errores. Detalle por contenedor en CloudWatch → `/sgm/sgm-demo`. |
+| Un servicio no queda `healthy` | Casi siempre migraciones o conexión a RDS: revisa su log en CloudWatch. |
+| La prueba de humo da 403 | CloudFront no envía la cabecera de origen correcta: vuelve a aplicar `demo-up.sh` (la IP de la EC2 cambia al detenerla). |
+| La prueba de humo da 502/504 | NGINX arriba pero el servicio no: `SOLO=api` de nuevo y revisa logs. |
+| El login vuelve con error de Cognito | El frontend debe usar el cliente de la demo: `SOLO=frontend` de nuevo. |
+| No llegan correos | SES está en sandbox: solo entrega a identidades verificadas. Remitente: `MAIL_FROM` (por defecto la primera identidad SES). |
+| Se ve la versión vieja del frontend | La invalidación de CloudFront tarda 1-2 min. |
+
+## Costo aproximado
+
+EC2 t3.medium + RDS db.t4g.micro + IP pública ≈ 0,07 USD/hora (≈ 1,7 USD/día). Presupuesto `sgm-mensual`: 10 USD.
+Destruye la capa demo cuando no se use.
+
+## Probado y no probado
+
+- Probado en local: sintaxis y shellcheck de los scripts; `docker compose config` del compose de AWS;
+  el SQL de bases contra PostgreSQL 16 con un maestro **no** superusuario (como RDS), dos veces seguidas;
+  NGINX con la cabecera de origen; el armado y desempaquetado del comando SSM; `terraform fmt/validate/test`.
+- No probado todavía contra AWS real: todo el flujo de los pasos 1-5.
