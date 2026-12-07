@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { ChevronLeft, LogOut, Menu, X } from "lucide-react";
 import { useSesion } from "@/shared/auth/useSesion";
@@ -57,7 +57,53 @@ export function AppLayout() {
   const grupos = menuPara(sesion.roles);
   const actual = pantallaDe(ubicacion.pathname);
 
+  const abrirMenu = useRef<HTMLButtonElement>(null);
+  const cerrarMenu = useRef<HTMLButtonElement>(null);
+  const contenido = useRef<HTMLElement>(null);
+
   useEffect(() => setAbierto(false), [ubicacion.pathname]);
+
+  // Menú móvil como diálogo: foco al botón de cerrar y se cierra solo si la ventana pasa a escritorio.
+  useEffect(() => {
+    if (!abierto) return;
+    cerrarMenu.current?.focus();
+    const escritorio = window.matchMedia?.("(min-width: 1024px)");
+    if (!escritorio) return;
+    const ajustar = () => {
+      if (escritorio.matches) setAbierto(false);
+    };
+    escritorio.addEventListener("change", ajustar);
+    return () => escritorio.removeEventListener("change", ajustar);
+  }, [abierto]);
+
+  const cerrar = () => {
+    setAbierto(false);
+    requestAnimationFrame(() => abrirMenu.current?.focus());
+  };
+
+  /** Esc cierra; Tab y Shift+Tab quedan dentro del panel mientras está abierto en celular. */
+  const tecladoMenu = (e: KeyboardEvent<HTMLElement>) => {
+    if (!abierto) return;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      cerrar();
+      return;
+    }
+    if (e.key !== "Tab") return;
+    const focos = e.currentTarget.querySelectorAll<HTMLElement>(
+      "a[href], button:not([disabled])",
+    );
+    const visibles = [...focos].filter((el) => el.offsetParent !== null);
+    const primero = visibles[0];
+    const ultimo = visibles[visibles.length - 1];
+    if (e.shiftKey && document.activeElement === primero) {
+      e.preventDefault();
+      ultimo?.focus();
+    } else if (!e.shiftKey && document.activeElement === ultimo) {
+      e.preventDefault();
+      primero?.focus();
+    }
+  };
 
   const alternarMenu = () => {
     const siguiente = !expandido;
@@ -107,16 +153,21 @@ export function AppLayout() {
           "fixed inset-0 z-30 bg-tinta/45 backdrop-blur-[2px] transition-opacity duration-300 lg:hidden",
           abierto ? "opacity-100" : "pointer-events-none opacity-0",
         )}
-        onClick={() => setAbierto(false)}
+        onClick={cerrar}
         aria-hidden
       />
       <aside
         id="barra-lateral"
         aria-label="Menú principal"
+        role={abierto ? "dialog" : undefined}
+        aria-modal={abierto || undefined}
+        onKeyDown={tecladoMenu}
         className={cn(
           "fixed inset-y-0 left-0 z-40 flex w-64 transition-[transform,width] duration-300 ease-(--ease-salida)",
           "lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 lg:p-3 lg:pr-0",
-          abierto ? "translate-x-0" : "-translate-x-full",
+          abierto
+            ? "visible translate-x-0"
+            : "invisible -translate-x-full lg:visible",
           expandido ? "lg:w-[17rem]" : "lg:w-[5.25rem]",
         )}
       >
@@ -156,8 +207,9 @@ export function AppLayout() {
             <Boton
               variante="fantasma"
               tam="icono"
+              ref={cerrarMenu}
               className="lg:hidden"
-              onClick={() => setAbierto(false)}
+              onClick={cerrar}
               aria-label="Cerrar menú"
             >
               <X aria-hidden className="size-5" />
@@ -212,6 +264,20 @@ export function AppLayout() {
                         <NavLink
                           to={p.ruta}
                           aria-label={p.etiqueta}
+                          onClick={(e) => {
+                            if (
+                              !abierto ||
+                              e.ctrlKey ||
+                              e.metaKey ||
+                              e.shiftKey ||
+                              e.altKey
+                            )
+                              return;
+                            setAbierto(false);
+                            requestAnimationFrame(() =>
+                              contenido.current?.focus(),
+                            );
+                          }}
                           {...conPista(p.etiqueta)}
                           aria-current={activo ? "page" : undefined}
                           className={cn(
@@ -289,22 +355,28 @@ export function AppLayout() {
         </div>
       )}
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col" inert={abierto}>
         <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-tinta/10 bg-fondo/85 px-3 backdrop-blur-md sm:px-6 lg:h-16">
           <Boton
             variante="fantasma"
             tam="icono"
+            ref={abrirMenu}
             className="lg:hidden"
             onClick={() => setAbierto(true)}
             aria-label="Abrir menú"
             aria-expanded={abierto}
+            aria-haspopup="dialog"
             aria-controls="barra-lateral"
           >
             <Menu aria-hidden className="size-5" />
           </Boton>
           <p className="truncate font-medium">{actual?.etiqueta ?? "Inicio"}</p>
         </header>
-        <main className="mx-auto w-full max-w-screen-2xl flex-1 p-4 sm:p-6">
+        <main
+          ref={contenido}
+          tabIndex={-1}
+          className="mx-auto w-full max-w-screen-2xl flex-1 p-4 outline-none sm:p-6"
+        >
           {me.isSuccess ? (
             // La clave reinicia la animación de entrada en cada pantalla.
             <div key={ubicacion.pathname} className="animate-entrar">
