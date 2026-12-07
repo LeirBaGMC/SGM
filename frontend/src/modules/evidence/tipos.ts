@@ -26,3 +26,17 @@ export const ESTADO_EVIDENCIA: Record<EstadoEvidencia | "SIN_ENTREGA", { texto: 
   APROBADA: { texto: "Aprobada", clase: "bg-riesgo-bajo text-white" },
   RECHAZADA: { texto: "Rechazada", clase: "bg-riesgo-alto text-white" },
 };
+
+export interface EvidenciaPorRevisar {
+  evidenciaId: string;
+  inscripcionId: string;
+  actividadId: string;
+  actividadNombre?: string;
+  postulanteId: string;
+  postulanteNombre?: string;
+  cursoId?: string;
+  cursoNombre?: string;
+  version: number;
+  cargadaEn: string;
+  diasEsperando?: number;
+}

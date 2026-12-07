@@ -15,7 +15,8 @@ import { EncabezadoPagina, Tarjeta } from "@/shared/ui/Tarjeta";
 import type { Actividad, ListaActividades } from "@/modules/academic/tipos";
 import { CLAVE_AVANCES, useMisAvances } from "@/modules/followup/consultas";
 import { errorArchivo, REGLAS_ARCHIVO, tamano } from "./archivo";
-import { ESTADO_EVIDENCIA, type Evidencia, type UrlDescarga } from "./tipos";
+import { useAbrirEvidencia } from "./descarga";
+import { ESTADO_EVIDENCIA, type Evidencia } from "./tipos";
 
 type Fila = Actividad & { evidencia?: Evidencia };
 
@@ -58,19 +59,8 @@ export function MisActividades() {
       .map((a) => ({ ...a, evidencia: porActividad.get(a.id) }));
   }, [actividades.data, evidencias.data]);
 
-  const ver = async (e: Evidencia) => {
-    // La ventana se abre antes de la espera para que el navegador no la bloquee.
-    const ventana = window.open("", "_blank");
-    try {
-      const { url } = await api.get<UrlDescarga>("evidence", `/evidencias/${e.id}/descarga`);
-      if (ventana) {
-        ventana.opener = null;
-        ventana.location.href = url;
-      }
-    } catch {
-      ventana?.close();
-    }
-  };
+  const abrir = useAbrirEvidencia();
+  const ver = (e: Evidencia) => abrir(e.id);
 
   const columnas: Columna<Fila>[] = [
     {
