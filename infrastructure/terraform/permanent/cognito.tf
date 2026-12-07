@@ -53,7 +53,7 @@ resource "aws_cognito_user_pool" "sgm" {
 resource "aws_cognito_user_pool_domain" "sgm" {
   domain                = var.cognito_domain_prefix
   user_pool_id          = aws_cognito_user_pool.sgm.id
-  managed_login_version = 1 # 1 = interfaz clásica, no requiere configurar branding
+  managed_login_version = 2 # Managed Login: cada cliente necesita su estilo (marca UIDE, ver abajo)
 }
 
 resource "aws_cognito_user_group" "rol" {
@@ -130,6 +130,21 @@ resource "aws_cognito_user_pool_client" "local" {
   }
 
   depends_on = [aws_cognito_identity_provider.google, aws_cognito_identity_provider.microsoft]
+}
+
+# Estilo del Managed Login con la marca UIDE (granate, fondo claro y logo). El mismo archivo lo usa
+# el cliente de la capa demo. Se edita en infrastructure/terraform/marca/managed-login.json.
+resource "aws_cognito_managed_login_branding" "local" {
+  user_pool_id = aws_cognito_user_pool.sgm.id
+  client_id    = aws_cognito_user_pool_client.local.id
+  settings     = file("${path.module}/../marca/managed-login.json")
+
+  asset {
+    category   = "FORM_LOGO"
+    color_mode = "LIGHT"
+    extension  = "PNG"
+    bytes      = filebase64("${path.module}/../marca/logo-uide.png")
+  }
 }
 
 # ---------- Cuentas de la demo (una por rol) ----------

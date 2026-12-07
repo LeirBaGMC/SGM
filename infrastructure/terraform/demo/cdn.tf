@@ -103,3 +103,16 @@ resource "aws_cognito_user_pool_client" "demo" {
     refresh_token = "days"
   }
 }
+# Managed Login con la marca UIDE (mismo estilo que el cliente local de la capa permanente).
+resource "aws_cognito_managed_login_branding" "demo" {
+  user_pool_id = local.pool_id
+  client_id    = aws_cognito_user_pool_client.demo.id
+  settings     = file("${path.module}/../marca/managed-login.json")
+
+  asset {
+    category   = "FORM_LOGO"
+    color_mode = "LIGHT"
+    extension  = "PNG"
+    bytes      = filebase64("${path.module}/../marca/logo-uide.png")
+  }
+}
