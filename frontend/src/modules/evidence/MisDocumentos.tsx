@@ -1,3 +1,4 @@
+import { TONO } from "@/shared/ui/tonos";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Eye, Plus, Upload } from "lucide-react";
@@ -71,13 +72,13 @@ export function MisDocumentos() {
       celda: (f) =>
         f.documento ? (
           <span>
-            <span className="inline-flex rounded-full bg-riesgo-bajo px-2.5 py-0.5 text-xs font-medium text-white">Cargado</span>
+            <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${TONO.ok}`}>Cargado</span>
             <span className="mt-1 block max-w-xs truncate text-xs text-tinta/70" title={f.documento.archivo.nombreOriginal}>
               {f.documento.archivo.nombreOriginal}
             </span>
           </span>
         ) : (
-          <span className="inline-flex rounded-full bg-tinta/10 px-2.5 py-0.5 text-xs font-medium text-tinta">Sin cargar</span>
+          <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${TONO.neutro}`}>Sin cargar</span>
         ),
     },
     {
@@ -180,21 +181,21 @@ function DialogoDocumento({ fila, alCerrar }: { fila: Fila; alCerrar: () => void
         }}
       >
         {fila.documento && (
-          <p className="rounded-lg border border-tinta/20 bg-coco/50 p-3 text-sm">
+          <p className="rounded-lg border border-tinta/20 bg-fondo/50 p-3 text-sm">
             El archivo actual ({fila.documento.archivo.nombreOriginal}) se reemplazará por el nuevo.
           </p>
         )}
         <div className="flex flex-col gap-1">
           <label htmlFor="archivo-documento" className="text-sm font-medium">
-            Archivo<span aria-hidden className="text-laca"> *</span>
+            Archivo<span aria-hidden className="text-accion"> *</span>
           </label>
           <label
             className={cn(
-              "flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed p-6 text-center text-sm hover:bg-coco/50",
+              "flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed p-6 text-center text-sm hover:bg-fondo/50",
               intentado && error ? "border-riesgo-alto" : "border-tinta/30",
             )}
           >
-            <Upload aria-hidden className="size-6 text-tinta/60" />
+            <Upload aria-hidden className="size-6 text-tinta/70" />
             {archivo ? (
               <span>
                 <span className="block font-medium">{archivo.name}</span>

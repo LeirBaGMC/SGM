@@ -30,7 +30,7 @@ export function Dialogo({ abierto, alCerrar, titulo, children, ancho = "normal" 
         alCerrar();
       }}
       className={cn(
-        "m-auto w-[calc(100%-2rem)] rounded-tarjeta bg-white p-0 text-tinta shadow-xl backdrop:bg-tinta/40",
+        "m-auto w-[calc(100%-2rem)] rounded-tarjeta bg-white p-0 text-tinta shadow-xl",
         ancho === "amplio" ? "max-w-3xl" : "max-w-lg",
       )}
     >

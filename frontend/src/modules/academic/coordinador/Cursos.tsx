@@ -20,7 +20,7 @@ import type { Curso, EstadoCurso } from "../tipos";
 export const ESTADO_CURSO: Record<EstadoCurso, { texto: string; clase: string }> = {
   BORRADOR: { texto: "Borrador", clase: "text-tinta/70" },
   PUBLICADO: { texto: "Publicado", clase: "text-riesgo-bajo" },
-  ARCHIVADO: { texto: "Archivado", clase: "text-tinta/60" },
+  ARCHIVADO: { texto: "Archivado", clase: "text-tinta/70" },
 };
 
 const esquemaCurso = z

@@ -28,7 +28,7 @@ export function Tabla<T>(p: TablaProps<T>) {
   return (
     <div className="sm:overflow-x-auto">
       <table className="block w-full text-left text-sm sm:table" aria-label={p.etiqueta}>
-        <thead className="hidden bg-denim text-tinta sm:table-header-group">
+        <thead className="hidden bg-suave text-tinta sm:table-header-group">
           <tr>
             {p.columnas.map((c) => (
               <th key={c.clave} scope="col" className={cn("px-3 py-2.5 font-semibold first:rounded-l-lg", visible(c), c.className)}>
@@ -46,7 +46,7 @@ export function Tabla<T>(p: TablaProps<T>) {
           {p.items.map((fila) => (
             <tr
               key={p.claveFila(fila)}
-              className="block rounded-lg border border-coco p-3 sm:table-row sm:rounded-none sm:border-0 sm:border-b sm:p-0 sm:last:border-0 sm:hover:bg-coco/50"
+              className="block rounded-lg border border-fondo p-3 sm:table-row sm:rounded-none sm:border-0 sm:border-b sm:p-0 sm:last:border-0 sm:transition-colors sm:duration-150 sm:hover:bg-fondo/60"
             >
               {p.columnas.map((c, i) => (
                 <td

@@ -1,3 +1,4 @@
+import { TONO } from "@/shared/ui/tonos";
 import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { FileSearch } from "lucide-react";
@@ -32,7 +33,7 @@ function Resultado({ r }: { r: RegistroAuditoria["resultado"] }) {
     <span
       className={cn(
         "inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium",
-        r === "EXITO" ? "bg-riesgo-bajo text-white" : "bg-riesgo-alto text-white",
+        r === "EXITO" ? TONO.ok : TONO.error,
       )}
     >
       {r === "EXITO" ? "Éxito" : "Fallo"}
@@ -193,7 +194,7 @@ function DialogoDetalle({ registro: r, alCerrar }: { registro: RegistroAuditoria
   return (
     <Dialogo abierto alCerrar={alCerrar} titulo="Detalle del registro" ancho="amplio">
       <Lista filas={filas} className="text-sm" />
-      <details className="mt-4 rounded-lg bg-coco/50 p-3 text-xs">
+      <details className="mt-4 rounded-lg bg-fondo/50 p-3 text-xs">
         <summary className="cursor-pointer text-sm font-semibold">Datos técnicos (para soporte)</summary>
         <Lista filas={tecnicos} className="mt-3 gap-y-1" />
       </details>

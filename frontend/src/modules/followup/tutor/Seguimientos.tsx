@@ -1,3 +1,4 @@
+import { TONO } from "@/shared/ui/tonos";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useFieldArray, useFormContext } from "react-hook-form";
@@ -85,7 +86,7 @@ export function Seguimientos({ inscripcionId }: { inscripcionId: string }) {
                   <span
                     className={cn(
                       "rounded-full px-2.5 py-0.5 text-xs font-medium",
-                      casoCerrado(c.estado) ? "bg-tinta/10" : "bg-denim/15",
+                      casoCerrado(c.estado) ? "bg-tinta/10" : "bg-marca/15",
                     )}
                   >
                     {ESTADO_CASO[c.estado]}
@@ -121,7 +122,7 @@ export function Seguimientos({ inscripcionId }: { inscripcionId: string }) {
         ) : (
           <ol className="space-y-4">
             {listaSeguimientos.map((s) => (
-              <li key={s.id} className="border-l-4 border-denim/40 pl-3 text-sm">
+              <li key={s.id} className="border-l-4 border-marca/40 pl-3 text-sm">
                 <div className="flex flex-wrap items-center gap-x-2 text-xs text-tinta/70">
                   <span className="font-medium text-tinta">{formatearFechaHora(s.fechaHora)}</span>
                   <span>· {TIPO_CONTACTO[s.tipoContacto] ?? s.tipoContacto}</span>
@@ -149,7 +150,7 @@ export function Seguimientos({ inscripcionId }: { inscripcionId: string }) {
                 )}
                 {s.requiereRespuesta &&
                   (s.respuestaPostulante ? (
-                    <p className="mt-1 rounded-lg bg-coco/60 p-2">
+                    <p className="mt-1 rounded-lg bg-fondo/60 p-2">
                       <span className="font-medium">Respuesta ({formatearFechaHora(s.fechaRespuesta)}):</span> {s.respuestaPostulante}
                     </p>
                   ) : (
@@ -157,7 +158,7 @@ export function Seguimientos({ inscripcionId }: { inscripcionId: string }) {
                       <span
                         className={cn(
                           "rounded-full px-2.5 py-0.5 text-xs font-medium",
-                          s.sinRespuesta ? "bg-riesgo-alto text-white" : "bg-riesgo-medio/25",
+                          s.sinRespuesta ? TONO.error : TONO.aviso,
                         )}
                       >
                         {s.sinRespuesta ? "Sin respuesta" : "Esperando respuesta"}
@@ -348,7 +349,7 @@ function CasillaRespuesta() {
   const { register } = useFormContext<ValoresSeguimiento>();
   return (
     <label className="flex items-center gap-2 self-end text-sm">
-      <input type="checkbox" className="size-4 accent-laca" {...register("requiereRespuesta")} />
+      <input type="checkbox" className="size-4 accent-accion" {...register("requiereRespuesta")} />
       El postulante debe responder
     </label>
   );

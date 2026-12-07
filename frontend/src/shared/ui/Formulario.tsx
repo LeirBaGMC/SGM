@@ -73,7 +73,7 @@ function Envoltura({ id, etiqueta, requerido, error, ayuda, children }: {
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className="text-sm font-medium">
         {etiqueta}
-        {requerido && <span aria-hidden className="text-laca"> *</span>}
+        {requerido && <span aria-hidden className="text-accion"> *</span>}
       </label>
       {children}
       {ayuda && !error && <p id={`${id}-ayuda`} className="text-xs text-tinta/70">{ayuda}</p>}
@@ -84,7 +84,7 @@ function Envoltura({ id, etiqueta, requerido, error, ayuda, children }: {
 
 const claseEntrada = (error?: string) =>
   cn(
-    "rounded-lg border bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-denim",
+    "rounded-lg border bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-accion",
     error ? "border-riesgo-alto" : "border-tinta/30",
   );
 
@@ -154,12 +154,12 @@ export function CampoCasillas<T extends FieldValues>(p: CampoBase<T> & { opcione
     <fieldset aria-describedby={error ? `${id}-error` : undefined}>
       <legend className="mb-1 text-sm font-medium">
         {p.etiqueta}
-        {p.requerido && <span aria-hidden className="text-laca"> *</span>}
+        {p.requerido && <span aria-hidden className="text-accion"> *</span>}
       </legend>
       <div className="flex flex-wrap gap-4">
         {p.opciones.map((o) => (
           <label key={o.valor} className="flex items-center gap-2 text-sm">
-            <input type="checkbox" value={o.valor} className="size-4 accent-laca" {...register(p.nombre)} />
+            <input type="checkbox" value={o.valor} className="size-4 accent-accion" {...register(p.nombre)} />
             {o.texto}
           </label>
         ))}

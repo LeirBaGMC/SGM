@@ -33,12 +33,12 @@ const columnas: Columna<Programa>[] = [
   {
     clave: "coordinadores",
     titulo: "Coordinadores",
-    celda: (p) => (p.coordinadores?.length ? p.coordinadores.map(nombreCompleto).join(", ") : <span className="text-tinta/60">Sin asignar</span>),
+    celda: (p) => (p.coordinadores?.length ? p.coordinadores.map(nombreCompleto).join(", ") : <span className="text-tinta/70">Sin asignar</span>),
   },
   {
     clave: "estado",
     titulo: "Estado",
-    celda: (p) => <span className={p.activo ? "text-riesgo-bajo" : "text-tinta/60"}>{p.activo ? "Activo" : "Inactivo"}</span>,
+    celda: (p) => <span className={p.activo ? "text-riesgo-bajo" : "text-tinta/70"}>{p.activo ? "Activo" : "Inactivo"}</span>,
   },
 ];
 
@@ -82,7 +82,7 @@ export function Programas() {
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <label className="relative sm:w-72">
             <span className="sr-only">Buscar programa</span>
-            <Search aria-hidden className="absolute top-2.5 left-3 size-4 text-tinta/60" />
+            <Search aria-hidden className="absolute top-2.5 left-3 size-4 text-tinta/70" />
             <input
               type="search"
               placeholder="Buscar programa"
@@ -208,8 +208,8 @@ function DialogoCoordinadores({ programa, alCerrar }: { programa: Programa; alCe
           <ul className="max-h-72 space-y-1 overflow-y-auto">
             {candidatos.data.items.map((u) => (
               <li key={u.id}>
-                <label className="flex items-center gap-3 rounded-lg p-2 text-sm hover:bg-coco/60">
-                  <input type="checkbox" className="size-4 accent-laca" checked={seleccion.has(u.id)} onChange={() => alternar(u.id)} />
+                <label className="flex items-center gap-3 rounded-lg p-2 text-sm hover:bg-fondo/60">
+                  <input type="checkbox" className="size-4 accent-accion" checked={seleccion.has(u.id)} onChange={() => alternar(u.id)} />
                   <span>
                     <span className="block font-medium">{nombreCompleto(u)}</span>
                     <span className="block text-xs text-tinta/70">{u.email}</span>

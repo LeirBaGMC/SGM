@@ -25,16 +25,16 @@ De la plantilla se toma **solo la estructura** (disposición, jerarquía, compon
 
 | En la plantilla | En este sistema |
 | --- | --- |
-| Botón principal naranja | Lacquer Red `#E5262A` con texto blanco |
-| Fondo gris claro del contenido | Coconut Milk `#F2ECE1` |
-| Barra lateral blanca | Faded Denim `#7C93B0` con texto Tinta `#1F2937` (nunca blanco: no cumple AA) |
-| Ítem activo naranja | Fondo Coconut Milk, barra indicadora Lacquer Red a la izquierda y texto Tinta en negrita |
-| Encabezado de tabla gris | Faded Denim con texto Tinta |
+| Botón principal naranja | Azul marino `accion` `#1B3A5C` con texto blanco |
+| Fondo gris claro del contenido | `fondo` `#F4F6F8` |
+| Barra lateral blanca | Panel blanco flotante con ítem activo `menta` y texto `marca` |
+| Ítem activo naranja | Fondo `menta` completo (sin barra lateral) y texto `marca` en negrita |
+| Encabezado de tabla gris | `suave` con texto `tinta` |
 | Botón secundario azul oscuro | Botón con borde Tinta y fondo blanco |
 | Etiquetas verdes "Active" | Etiquetas de estado con ícono y texto; para riesgo, el componente `Semaforo` |
-| Tarjetas de resumen de colores (naranja, azul, verde) | Tarjetas blancas con ícono en círculo Faded Denim; solo una tarjeta destacada puede usar Lacquer Red |
+| Tarjetas de resumen de colores (naranja, azul, verde) | Tarjetas blancas con ícono `marca` en círculo `menta`; las de riesgo usan el color del semáforo |
 | Botones Facebook, Google, Apple del login | Un solo botón "Entrar con Microsoft" (D-02) |
-| Foto del login | Color Faded Denim liso (D-28) hasta tener una imagen propia con derechos de uso |
+| Foto del login | Panel `marca` liso con una frase y tres puntos del sistema (D-28: sin imágenes de terceros) |
 
 ### Hallazgo de accesibilidad en la paleta
 
@@ -57,8 +57,8 @@ Rangos de `docs/buenas-practicas.md`. Tailwind trae `lg` = 1024 y `xl` = 1280, p
 | --- | --- | --- | --- | --- |
 | Celular (320–639) | Oculta; menú hamburguesa que abre un panel sobre el contenido | Cada fila se convierte en tarjeta (dato principal arriba, acciones al final) | 1 columna | 1 por fila |
 | Tablet (640–1023) | Oculta; hamburguesa | Tabla con columnas prioritarias y scroll horizontal propio de la tabla | 1 o 2 columnas | 2 por fila |
-| Laptop pequeña (1024–1365, incluye 1280×720, 1366×768 y 1920×1080 al 150%) | Colapsable: desde 1280 px arranca expandida y por debajo solo con íconos (texto en `title` y `aria-label`); el botón la expande o contrae y la elección se recuerda | Columnas prioritarias; las secundarias se ven en "Ver" | 2 columnas | 4 por fila si caben, si no 2 |
-| Laptop grande (1366–1919) | Fija y expandida | Todas las columnas | 2 columnas (3 en secciones cortas) | 4 por fila |
+| Laptop pequeña (1024–1365, incluye 1280×720, 1366×768 y 1920×1080 al 150%) | Ocultable a franja de íconos con el botón del encabezado (animado); desde 1280 px arranca abierta y la elección se recuerda | Columnas prioritarias; las secundarias se ven en "Ver" | 2 columnas | 4 por fila si caben, si no 2 |
+| Laptop grande (1366–1919) | Abierta por defecto; también se puede ocultar a íconos | Todas las columnas | 2 columnas (3 en secciones cortas) | 4 por fila |
 | Pantallas anchas (≥1920) | Fija | Igual que laptop grande, con ancho máximo | Igual, con ancho máximo | Igual, centrado |
 | Ventana redimensionada | Los cambios ocurren solo al cruzar un rango, sin saltos ni contenido cortado; la tipografía escala con `clamp()` | Nunca scroll horizontal de la página; solo dentro de la tabla | Los campos se acomodan con Grid | Grid con `minmax()` |
 | Zoom 200% | Se comporta como el rango equivalente (1366 al 200% = 683 px, es decir tablet) | Igual | Igual | Igual |

@@ -10,7 +10,7 @@ import { CLAVES } from "./consultas";
 import type { Programa } from "../tipos";
 
 export const claseEnlaceBoton =
-  "inline-flex items-center gap-2 rounded-lg border border-tinta bg-white px-3 py-1.5 text-xs font-medium text-tinta hover:bg-coco focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tinta";
+  "inline-flex items-center gap-2 rounded-lg border border-tinta/25 bg-white px-3 py-1.5 text-xs font-medium text-tinta hover:bg-fondo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accion";
 
 const columnas: Columna<Programa>[] = [
   { clave: "nombre", titulo: "Programa", celda: (p) => p.nombre },
@@ -24,7 +24,7 @@ const columnas: Columna<Programa>[] = [
   {
     clave: "estado",
     titulo: "Estado",
-    celda: (p) => <span className={p.activo ? "text-riesgo-bajo" : "text-tinta/60"}>{p.activo ? "Activo" : "Inactivo"}</span>,
+    celda: (p) => <span className={p.activo ? "text-riesgo-bajo" : "text-tinta/70"}>{p.activo ? "Activo" : "Inactivo"}</span>,
   },
 ];
 

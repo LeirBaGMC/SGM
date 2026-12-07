@@ -1,3 +1,4 @@
+import { TONO } from "@/shared/ui/tonos";
 import { Link } from "react-router-dom";
 import { CalendarClock, CheckCircle2, FileText } from "lucide-react";
 import { useSesion } from "@/shared/auth/useSesion";
@@ -75,8 +76,8 @@ function TarjetaAvance({ avance: a }: { avance: AvanceInscripcion }) {
           <span
             className={
               atraso > 0
-                ? "rounded-full bg-riesgo-medio/25 px-2.5 py-0.5 text-xs font-medium"
-                : "rounded-full bg-riesgo-bajo/15 px-2.5 py-0.5 text-xs font-medium"
+                ? `rounded-full px-2.5 py-0.5 text-xs font-medium ${TONO.aviso}`
+                : `rounded-full px-2.5 py-0.5 text-xs font-medium ${TONO.ok}`
             }
           >
             {textoRitmo(atraso)}
@@ -99,7 +100,7 @@ function TarjetaAvance({ avance: a }: { avance: AvanceInscripcion }) {
           aria-valuemax={100}
           aria-valuenow={Math.round(a.avance)}
         >
-          <div className="h-full rounded-full bg-denim" style={{ width: `${Math.min(100, a.avance)}%` }} />
+          <div className="h-full rounded-full bg-dato transition-[width] duration-700 ease-(--ease-salida)" style={{ width: `${Math.min(100, a.avance)}%` }} />
           <div
             aria-hidden
             title="Avance esperado"
@@ -138,7 +139,7 @@ function TarjetaAvance({ avance: a }: { avance: AvanceInscripcion }) {
       </dl>
 
       {a.aprobado && (
-        <p className="mt-4 flex items-center gap-2 rounded-lg bg-riesgo-bajo/10 p-3 text-sm font-medium text-riesgo-bajo">
+        <p className="mt-4 flex items-center gap-2 rounded-lg bg-riesgo-bajo/10 p-3 text-sm font-medium text-texto-bajo">
           <CheckCircle2 aria-hidden className="size-4" />
           ¡Cumpliste los requisitos de aprobación!
         </p>
