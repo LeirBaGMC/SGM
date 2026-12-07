@@ -18,7 +18,8 @@ if [ -n "$(git status --porcelain -- services packages infrastructure/nginx pack
   echo "(o usa PERMITIR_CAMBIOS=1 solo para una prueba)." >&2
   exit 1
 fi
-TAG="${IMAGE_TAG:-$(git rev-parse --short=12 HEAD)}"
+# Etiqueta = último commit que cambió el código de las imágenes (un commit solo de scripts no obliga a reconstruir).
+TAG="${IMAGE_TAG:-$(git log -1 --format=%h --abbrev=12 -- services packages infrastructure/nginx package.json package-lock.json)}"
 
 REGION="${AWS_REGION:-us-east-1}"
 CUENTA="$(bash scripts/aws.sh sts get-caller-identity --query Account --output text | tr -d '\r')"

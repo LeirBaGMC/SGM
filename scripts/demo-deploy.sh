@@ -25,7 +25,8 @@ export AWS_REGION="$REGION"
 echo "Instancia ${INSTANCIA} · ${URL}"
 
 if [ "$SOLO" = todo ] || [ "$SOLO" = api ]; then
-  TAG="${IMAGE_TAG:-$(git rev-parse --short=12 HEAD)}"
+  # Etiqueta = último commit que cambió el código de las imágenes (un commit solo de scripts no obliga a reconstruir).
+  TAG="${IMAGE_TAG:-$(git log -1 --format=%h --abbrev=12 -- services packages infrastructure/nginx package.json package-lock.json)}"
   paso "Comprobando las imágenes ${TAG} en ECR"
   for img in academic-service evidence-service followup-service notifications-service audit-service reports-service chatbot-service nginx; do
     AWS ecr describe-images --region "$REGION" --repository-name "sgm/${img}" --image-ids "imageTag=${TAG}" --query 'imageDetails[0].imageTags[0]' --output text >/dev/null 2>&1 ||
