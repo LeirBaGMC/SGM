@@ -33,8 +33,13 @@ if [ "$SOLO" = todo ] || [ "$SOLO" = api ]; then
   done
   echo "Las 8 imágenes existen."
 
-  MAIL_FROM="${MAIL_FROM:-$(AWS ses list-identities --region "$REGION" --identity-type EmailAddress --query 'Identities[0]' --output text)}"
-  [ -n "$MAIL_FROM" ] && [ "$MAIL_FROM" != None ] || { echo "No hay identidades SES; define MAIL_FROM" >&2; exit 1; }
+  # SES rechaza un remitente que no terminó su verificación: se elige el primero verificado.
+  if [ -z "${MAIL_FROM:-}" ]; then
+    IDENTIDADES="$(AWS ses list-identities --region "$REGION" --identity-type EmailAddress --query Identities --output text)"
+    MAIL_FROM="$(AWS ses get-identity-verification-attributes --region "$REGION" --identities $IDENTIDADES --output json |
+      python -c 'import json,sys; v=json.load(sys.stdin)["VerificationAttributes"]; print(next((k for k in sorted(v) if v[k]["VerificationStatus"]=="Success"), ""))')"
+  fi
+  [ -n "$MAIL_FROM" ] || { echo "No hay identidades SES verificadas; define MAIL_FROM" >&2; exit 1; }
   echo "Remitente de correos: ${MAIL_FROM}"
 
   # Valores no secretos que necesita el compose en la EC2.
