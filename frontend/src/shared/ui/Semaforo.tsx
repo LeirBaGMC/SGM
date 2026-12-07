@@ -15,7 +15,7 @@ export function Semaforo({ nivel, className }: { nivel: NivelRiesgo | null | und
   if (!nivel) return <span className="text-xs text-tinta/70">Por iniciar</span>;
   const { texto, Icono, clase } = NIVELES[nivel];
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium", clase, className)}>
+    <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium", clase, className)}>
       <Icono aria-hidden className="size-3.5" />
       {texto}
     </span>

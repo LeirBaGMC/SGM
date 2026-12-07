@@ -253,3 +253,50 @@ describe("cuerpoSeguimiento", () => {
     });
   });
 });
+
+describe("Mensajes del tutor (postulante)", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("muestra el seguimiento pendiente y envía la respuesta", async () => {
+    const { MensajesTutor } = await import("../MensajesTutor");
+    let cuerpo: unknown;
+    servidorFalso({
+      "GET /api/v1/followup/me/seguimientos": (_b, url) => {
+        expect(url.searchParams.get("pendientesDeRespuesta")).toBe("true");
+        return [
+          200,
+          pagina([
+            {
+              id: "s-1",
+              casoId: "k-1",
+              numeroCaso: "SEG-2026-000001",
+              inscripcionId: "i-2",
+              fechaHora: "2026-12-06T15:00:00Z",
+              tipoContacto: "WHATSAPP",
+              accionRealizada: "¿Cuándo subes el proyecto?",
+              requiereRespuesta: true,
+              sinRespuesta: false,
+              registradoEn: "2026-12-06T15:00:00Z",
+              compromisos: [{ id: "c-1", descripcion: "Subir el proyecto", cumplido: false }],
+            },
+          ]),
+        ];
+      },
+      "POST /api/v1/followup/seguimientos/s-1/respuesta": (b) => {
+        cuerpo = b;
+        return [200, {}];
+      },
+    });
+    renderConQuery(<MensajesTutor />);
+    expect(await screen.findByText("¿Cuándo subes el proyecto?")).toBeInTheDocument();
+    expect(screen.getByText("Subir el proyecto")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Responder" }));
+    const d = screen.getByRole("dialog");
+    await userEvent.click(within(d).getByRole("button", { name: "Enviar" }));
+    expect(within(d).getByRole("alert")).toHaveTextContent("Escribe tu respuesta.");
+    await userEvent.type(within(d).getByLabelText(/Tu respuesta/), "El jueves");
+    await userEvent.click(within(d).getByRole("button", { name: "Enviar" }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Respuesta enviada a tu tutor."));
+    expect(cuerpo).toEqual({ respuesta: "El jueves" });
+  });
+});
