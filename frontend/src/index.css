@@ -92,7 +92,7 @@ dialog[open] {
   animation: var(--animate-aparecer);
 }
 dialog::backdrop {
-  background: color-mix(in oklab, var(--color-marca) 45%, transparent);
+  background: color-mix(in oklab, var(--color-tinta) 40%, transparent);
   backdrop-filter: blur(2px);
   animation: fundido 200ms ease-out both;
 }
