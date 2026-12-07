@@ -1,10 +1,11 @@
 import { AlertOctagon, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { cn } from "./cn";
 
-export type NivelRiesgo = "BAJO" | "MEDIO" | "ALTO";
+export type NivelRiesgo = "SIN_RIESGO" | "BAJO" | "MEDIO" | "ALTO";
 
 // Color + ícono + texto, nunca solo color. Ámbar como fondo con texto Tinta (D-26).
 const NIVELES = {
+  SIN_RIESGO: { texto: "Sin riesgo", Icono: CheckCircle2, clase: "bg-riesgo-bajo/15 text-tinta" },
   BAJO: { texto: "Riesgo bajo", Icono: CheckCircle2, clase: "bg-riesgo-bajo text-white" },
   MEDIO: { texto: "Riesgo medio", Icono: AlertTriangle, clase: "bg-riesgo-medio/25 text-tinta" },
   ALTO: { texto: "Riesgo alto", Icono: AlertOctagon, clase: "bg-riesgo-alto text-white" },

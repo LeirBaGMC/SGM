@@ -12,7 +12,8 @@ export function servidorFalso(rutas: Rutas) {
     const clave = `${init?.method ?? "GET"} ${url.pathname}`;
     const h = rutas[clave];
     if (!h) return new Response(JSON.stringify({ detail: `Sin ruta falsa: ${clave}` }), { status: 404 });
-    const [status, cuerpo] = h(init?.body ? JSON.parse(String(init.body)) : undefined, url);
+    const body = init?.body instanceof FormData ? init.body : init?.body ? JSON.parse(String(init.body)) : undefined;
+    const [status, cuerpo] = h(body, url);
     return new Response(cuerpo === undefined ? null : JSON.stringify(cuerpo), { status });
   });
   vi.stubGlobal("fetch", f);

@@ -1,0 +1,23 @@
+import { useQuery } from "@tanstack/react-query";
+import { useApi } from "@/shared/api/useApi";
+import type { Pagina } from "@/shared/api/cliente";
+import type { AvanceInscripcion, Riesgo } from "./tipos";
+
+export const CLAVE_AVANCES = ["followup", "me", "avances"] as const;
+
+/** Mis inscripciones con su avance (followup). Es la lista de inscripciones del postulante. */
+export function useMisAvances() {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...CLAVE_AVANCES],
+    queryFn: ({ signal }) => api.get<Pagina<AvanceInscripcion>>("followup", "/me/avances", { query: { size: 100 }, signal }),
+  });
+}
+
+export function useRiesgo(inscripcionId: string) {
+  const api = useApi();
+  return useQuery({
+    queryKey: ["followup", "riesgo", inscripcionId],
+    queryFn: ({ signal }) => api.get<Riesgo>("followup", `/inscripciones/${inscripcionId}/riesgo`, { signal }),
+  });
+}

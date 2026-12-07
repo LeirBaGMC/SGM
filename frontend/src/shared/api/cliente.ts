@@ -61,14 +61,16 @@ export function crearCliente({ obtenerToken, alNoAutorizado, fetch: f = fetch, b
     const headers: Record<string, string> = { Accept: "application/json" };
     const token = obtenerToken();
     if (token) headers.Authorization = `Bearer ${token}`;
-    if (op.body !== undefined) headers["Content-Type"] = "application/json";
+    // Con FormData el navegador pone el Content-Type multipart con su boundary.
+    const esFormulario = typeof FormData !== "undefined" && op.body instanceof FormData;
+    if (op.body !== undefined && !esFormulario) headers["Content-Type"] = "application/json";
 
     let res: Response;
     try {
       res = await f(url, {
         method: metodo,
         headers,
-        body: op.body === undefined ? undefined : JSON.stringify(op.body),
+        body: op.body === undefined ? undefined : esFormulario ? (op.body as FormData) : JSON.stringify(op.body),
         signal: op.signal,
       });
     } catch (e) {

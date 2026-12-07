@@ -25,6 +25,17 @@ describe("crearCliente", () => {
     expect(init.headers.Authorization).toBeUndefined();
   });
 
+  it("envía FormData sin convertirlo a JSON ni fijar el Content-Type", async () => {
+    const f = vi.fn().mockResolvedValue(respuesta(201, { id: "e-1" }));
+    const api = crearCliente({ obtenerToken: () => "t", fetch: f });
+    const datos = new FormData();
+    datos.append("comentario", "hola");
+    await api.post("evidence", "/inscripciones/i/actividades/a/evidencias", datos);
+    const init = f.mock.calls[0][1];
+    expect(init.body).toBe(datos);
+    expect(init.headers["Content-Type"]).toBeUndefined();
+  });
+
   it("devuelve undefined en 204", async () => {
     const f = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
     const api = crearCliente({ obtenerToken: () => "t", fetch: f });
