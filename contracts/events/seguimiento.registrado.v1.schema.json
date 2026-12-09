@@ -92,6 +92,46 @@
             "null"
           ],
           "format": "date-time"
+        },
+        "observaciones": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "recomendaciones": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "compromisos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "compromisoId",
+              "descripcion",
+              "fechaLimite"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "compromisoId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "descripcion": {
+                "type": "string"
+              },
+              "fechaLimite": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              }
+            }
+          }
         }
       }
     }

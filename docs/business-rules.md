@@ -100,7 +100,7 @@ Estados de envío: `PENDING → SENDING → SENT | FAILED`. Se guarda el ID de m
 
 ## 7. Auditoría (dueño: audit-service)
 
-Se registra: `eventId`, tipo, actor, rol, operación, recurso y su ID, postulante relacionado, resultado, fecha, `correlationId`. **No** se registran tokens, contenidos de documentos ni datos personales innecesarios. Solo anexado. Anonimización por solicitud LOPDP mediante procedimiento documentado.
+Se registra: `eventId`, tipo, actor, rol, operación, recurso y su ID, postulante relacionado, resultado, fecha, `correlationId`. En el historial del postulante, cada seguimiento incluye sus observaciones y compromisos, y cada compromiso agregado, cumplido o reabierto queda como entrada propia (`compromiso.actualizado.v1`) con quién y cuándo. **No** se registran tokens, contenidos de documentos ni datos personales innecesarios. Solo anexado. Anonimización por solicitud LOPDP mediante procedimiento documentado.
 
 ## 8. Dashboard e informes (dueño: reports-service)
 

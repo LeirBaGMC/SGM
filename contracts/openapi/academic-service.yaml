@@ -3,7 +3,7 @@
 openapi: 3.1.0
 info:
   title: SGM - academic-service
-  version: 1.0.0
+  version: 1.1.0
   description: Programas, convocatorias, cursos, actividades, ponderaciones, parámetros, perfil del postulante,
     consentimiento LOPDP, postulaciones, inscripciones, asignación de tutor, prórrogas y gestión de roles (grupos
     de Cognito).
@@ -1425,7 +1425,8 @@ paths:
       summary: Obtener una inscripción
       tags:
       - inscripciones
-      description: 'Roles: admin, coordinador (sus programas), tutor (asignadas), postulante (propias).'
+      description: 'Roles: admin, coordinador (sus programas), tutor (asignadas), postulante (propias). Incluye
+        `postulante` con sus datos de contacto y formación (sin identificación ni fecha de nacimiento).'
       parameters:
       - name: inscripcionId
         in: path
@@ -2535,9 +2536,32 @@ components:
       enum:
       - ACTIVA
       - CANCELADA
+    ContactoPostulante:
+      type: object
+      description: Datos para contactar y conocer al postulante. Solo en GET /inscripciones/{inscripcionId}.
+      properties:
+        nombres:
+          type: string
+        apellidos:
+          type: string
+        email:
+          type: string
+        telefono:
+          type: [string, 'null']
+        ciudad:
+          type: [string, 'null']
+        tituloTercerNivel:
+          type: [string, 'null']
+        institucionTitulo:
+          type: [string, 'null']
+        aniosExperiencia:
+          type: [integer, 'null']
+      required: [nombres, apellidos, email]
     Inscripcion:
       type: object
       properties:
+        postulante:
+          $ref: '#/components/schemas/ContactoPostulante'
         id:
           type: string
           format: uuid

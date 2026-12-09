@@ -23,6 +23,7 @@ Exchange `cursos.events` (topic). Routing key = `eventType`. Esquemas en `contra
 | `seguimiento.registrado.v1` | followup-service | `seguimientoId` |
 | `seguimiento.respondido.v1` | followup-service | `seguimientoId` |
 | `caso.actualizado.v1` | followup-service | `casoId` |
+| `compromiso.actualizado.v1` | followup-service | `seguimientoId` |
 | `avance.actualizado.v1` | followup-service | `inscripcionId` |
 | `riesgo.cambiado.v1` | followup-service | `inscripcionId` |
 | `revision.diaria.solicitada.v1` | notifications-service | `fecha` |

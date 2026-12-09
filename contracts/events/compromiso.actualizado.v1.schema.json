@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "compromiso.actualizado.v1.schema.json",
+  "title": "compromiso.actualizado.v1",
+  "description": "Un compromiso de un seguimiento se agregó o cambió de estado (cumplido o pendiente). aggregateId = seguimientoId.",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "compromiso.actualizado.v1"
+    },
+    "producer": {
+      "const": "followup-service"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "compromisoId",
+        "seguimientoId",
+        "casoId",
+        "inscripcionId",
+        "postulanteId",
+        "operacion",
+        "descripcion",
+        "fechaLimite",
+        "cumplido"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "compromisoId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "seguimientoId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "casoId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "inscripcionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "postulanteId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "operacion": {
+          "type": "string",
+          "enum": [
+            "AGREGADO",
+            "CUMPLIDO",
+            "REABIERTO"
+          ]
+        },
+        "descripcion": {
+          "type": "string"
+        },
+        "fechaLimite": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "cumplido": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

@@ -85,7 +85,24 @@ const caso = {
 function rutasFicha(extra: Record<string, (b: unknown) => [number, unknown?]> = {}) {
   return {
     "GET /api/v1/followup/tutor/postulantes": () => [200, pagina(lista)] as [number, unknown],
-    "GET /api/v1/academic/inscripciones/i-2": () => [200, { id: "i-2", cursoId: "c-1" }] as [number, unknown],
+    "GET /api/v1/academic/inscripciones/i-2": () =>
+      [
+        200,
+        {
+          id: "i-2",
+          cursoId: "c-1",
+          postulante: {
+            nombres: "Alex",
+            apellidos: "Carrion",
+            email: "alex@example.com",
+            telefono: "0991234567",
+            ciudad: "Quito",
+            tituloTercerNivel: "Ingeniería en Sistemas",
+            institucionTitulo: null,
+            aniosExperiencia: 3,
+          },
+        },
+      ] as [number, unknown],
     "GET /api/v1/followup/inscripciones/i-2/avance": () =>
       [
         200,
@@ -160,6 +177,15 @@ describe("Ficha del postulante", () => {
     const tabla = await screen.findByRole("table", { name: "Actividades del postulante" });
     expect(within(tabla).getByText("En revisión")).toBeInTheDocument();
     expect(within(tabla).getByRole("button", { name: "Revisar Certificado AWS" })).toBeInTheDocument();
+  });
+
+  it("muestra cómo contactar al postulante y su formación", async () => {
+    servidorFalso(rutasFicha());
+    renderFicha();
+    expect(await screen.findByRole("link", { name: "alex@example.com" })).toHaveAttribute("href", "mailto:alex@example.com");
+    expect(screen.getByRole("link", { name: "0991234567" })).toHaveAttribute("href", "tel:0991234567");
+    expect(screen.getByText("Quito")).toBeInTheDocument();
+    expect(screen.getByText("Ingeniería en Sistemas · 3 años de experiencia")).toBeInTheDocument();
   });
 
   it("registra un seguimiento con compromiso y no acepta fecha futura", async () => {
