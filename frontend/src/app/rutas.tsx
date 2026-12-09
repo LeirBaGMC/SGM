@@ -50,6 +50,7 @@ const CONSTRUIDAS: Record<string, ReactNode> = {
   "/postulante/actividades": <MisActividades />,
   "/postulante/documentos": <MisDocumentos />,
   "/tutor/evidencias": <EvidenciasPorRevisar />,
+  "/coordinador/evidencias": <EvidenciasPorRevisar />,
   "/tutor/postulantes": <MisPostulantes />,
   "/dashboard": <Dashboard />,
   "/reportes": <Reportes />,

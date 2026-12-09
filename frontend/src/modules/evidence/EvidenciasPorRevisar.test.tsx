@@ -3,7 +3,10 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderConQuery, servidorFalso } from "@/test/render";
 
-vi.mock("react-oidc-context", () => ({ useAuth: () => ({ user: { access_token: "t" }, signinRedirect: vi.fn() }) }));
+import { tokenFalso } from "@/test/token";
+
+const auth = vi.hoisted(() => ({ token: "t" }));
+vi.mock("react-oidc-context", () => ({ useAuth: () => ({ user: { access_token: auth.token }, signinRedirect: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 const { toast } = await import("sonner");
 const { EvidenciasPorRevisar, textoEspera } = await import("./EvidenciasPorRevisar");
@@ -38,7 +41,37 @@ const detalle = {
 };
 
 describe("Evidencias por revisar", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    auth.token = "t";
+  });
+
+  it("el coordinador ve las evidencias de sus programas con nombres de academic", async () => {
+    auth.token = tokenFalso({ "cognito:groups": ["coordinador"] });
+    const sinNombres = { ...bandeja[1], postulanteNombre: undefined, cursoNombre: undefined };
+    const pedidas: string[] = [];
+    servidorFalso({
+      "GET /api/v1/evidence/tutor/evidencias-por-revisar": () => [200, pagina([sinNombres])],
+      "GET /api/v1/academic/inscripciones": () => [
+        200,
+        pagina([{ id: "i-e-1", postulanteId: "p-e-1", cursoId: "c-1", programaId: "pr-1", estado: "ACTIVA" }]),
+      ],
+      "GET /api/v1/academic/cursos/c-1": () => [200, { id: "c-1", nombre: "Fundamentos de programación" }],
+      "GET /api/v1/academic/programas/pr-1/postulaciones": () => [
+        200,
+        pagina([{ postulanteId: "p-e-1", postulante: { nombres: "Alex", apellidos: "Carrion" } }]),
+      ],
+      "GET /api/v1/followup/tutor/postulantes": () => {
+        pedidas.push("followup");
+        return [403, {}];
+      },
+    });
+    renderConQuery(<EvidenciasPorRevisar />);
+    const tabla = await screen.findByRole("table", { name: "Evidencias por revisar" });
+    expect(await within(tabla).findByText("Alex Carrion")).toBeInTheDocument();
+    expect(within(tabla).getByText("Fundamentos de programación")).toBeInTheDocument();
+    expect(pedidas).toEqual([]);
+  });
 
   it("lista primero la más antigua, resalta la espera y filtra por curso", async () => {
     servidorFalso({ "GET /api/v1/evidence/tutor/evidencias-por-revisar": () => [200, pagina(bandeja)] });
@@ -95,6 +128,7 @@ describe("Evidencias por revisar", () => {
   });
 
   it("completa nombres con los postulantes del tutor cuando evidence no los trae", async () => {
+    auth.token = tokenFalso({ "cognito:groups": ["tutor"] });
     const sinNombres = { ...bandeja[1], postulanteNombre: undefined, cursoNombre: undefined };
     servidorFalso({
       "GET /api/v1/evidence/tutor/evidencias-por-revisar": () => [200, pagina([sinNombres])],

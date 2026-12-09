@@ -35,6 +35,7 @@ export const PANTALLAS: Pantalla[] = [
   { ruta: "/admin/auditoria", etiqueta: "Bitácora de auditoría", icono: History, roles: ["admin", "coordinador"] },
   { ruta: "/coordinador/programas", etiqueta: "Mis programas", icono: FolderKanban, roles: ["coordinador"] },
   { ruta: "/coordinador/inscripciones", etiqueta: "Asignación de tutores", icono: Users, roles: ["coordinador"] },
+  { ruta: "/coordinador/evidencias", etiqueta: "Evidencias por revisar", icono: ClipboardCheck, roles: ["coordinador"] },
   { ruta: "/reportes", etiqueta: "Reportes", icono: BarChart3, roles: ["admin", "coordinador"] },
   { ruta: "/tutor/postulantes", etiqueta: "Mis postulantes", icono: Users, roles: ["tutor"] },
   { ruta: "/tutor/evidencias", etiqueta: "Evidencias por revisar", icono: ClipboardCheck, roles: ["tutor"] },

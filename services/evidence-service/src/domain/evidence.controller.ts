@@ -144,7 +144,7 @@ export class EvidenceController {
     return this.service.detail(u, id, true);
   }
   @Post("evidencias/:id/aprobacion")
-  @Roles("tutor")
+  @Roles("tutor", "coordinador")
   @HttpCode(200)
   approve(
     @CurrentUser() u: AuthUser,
@@ -154,7 +154,7 @@ export class EvidenceController {
     return this.service.review(u, id, true, b?.observacion);
   }
   @Post("evidencias/:id/rechazo")
-  @Roles("tutor")
+  @Roles("tutor", "coordinador")
   @HttpCode(200)
   reject(
     @CurrentUser() u: AuthUser,
@@ -164,7 +164,7 @@ export class EvidenceController {
     return this.service.review(u, id, false, b?.observacion);
   }
   @Get("tutor/evidencias-por-revisar")
-  @Roles("tutor")
+  @Roles("tutor", "coordinador")
   pending(@CurrentUser() u: AuthUser, @Query() q: Pending) {
     return this.service.pending(u, q);
   }
