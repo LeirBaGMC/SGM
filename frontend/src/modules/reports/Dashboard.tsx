@@ -25,6 +25,12 @@ import {
 } from "./Filtros";
 import { ActividadReciente } from "./ActividadReciente";
 import { CumplimientoPorCurso, DistribucionRiesgo } from "./Graficos";
+import {
+  ActividadesCompletadas,
+  CumplimientoFechas,
+  PostulantesPorPrograma,
+  SeguimientosPorTutor,
+} from "./GraficosGestion";
 import { NecesitanAtencion, type NivelAtencion } from "./NecesitanAtencion";
 import { Conteo, Relieve } from "@/shared/ui/Relieve";
 import type { Dashboard as DatosDashboard } from "./tipos";
@@ -210,6 +216,29 @@ export function Dashboard() {
               <CumplimientoPorCurso filtros={filtros} />
             </div>
           </section>
+
+          {d.graficos && (
+            <>
+              <section
+                aria-label="Actividades y plazos"
+                className="grid gap-4 lg:grid-cols-5"
+              >
+                <div className="lg:col-span-2">
+                  <ActividadesCompletadas datos={d.graficos.actividades} />
+                </div>
+                <div className="lg:col-span-3">
+                  <CumplimientoFechas datos={d.graficos.fechas} />
+                </div>
+              </section>
+              <section
+                aria-label="Programas y tutores"
+                className="grid gap-4 lg:grid-cols-2"
+              >
+                <PostulantesPorPrograma datos={d.graficos.porPrograma} />
+                <SeguimientosPorTutor datos={d.graficos.porTutor} />
+              </section>
+            </>
+          )}
 
           <div className="grid gap-4 xl:grid-cols-3">
             <div className="xl:col-span-2">

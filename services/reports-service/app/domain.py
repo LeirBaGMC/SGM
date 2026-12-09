@@ -16,6 +16,10 @@ def instant(value: str | None) -> datetime | None:
     return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(UTC)
 
 
+# Una actividad pendiente "por vencer" vence dentro de estos días (business-rules §8).
+DIAS_POR_VENCER = 7
+
+
 @dataclass(frozen=True)
 class Filters:
     programaId: str | None = None
@@ -171,4 +175,78 @@ class Snapshot:
                 )
                 for row in followups
             ),
+            "graficos": self.charts(active, followups, now, cutoff),
+        }
+
+    def charts(self, active: list[Data], followups: list[Data], now: datetime, cutoff: datetime) -> Data:
+        """Series de los gráficos del dashboard, con el mismo alcance y filtros que los indicadores."""
+        programs: dict[str, Data] = {}
+        for row in active:
+            item = programs.setdefault(
+                row["programaId"],
+                {"programaId": row["programaId"], "nombre": self.program(row), "ids": set(), "avance": []},
+            )
+            item["ids"].add(row["postulanteId"])
+            item["avance"].append(self.progress(row).get("avance", 0))
+        by_program = sorted(
+            (
+                {
+                    "programaId": item["programaId"],
+                    "nombre": item["nombre"],
+                    "postulantes": len(item["ids"]),
+                    "avancePromedio": round(sum(item["avance"]) / len(item["avance"]), 2),
+                }
+                for item in programs.values()
+            ),
+            key=lambda item: (-item["postulantes"], item["nombre"]),
+        )
+
+        enrollments = {row["inscripcionId"]: row for row in active}
+        tutors: dict[str, Data] = {}
+        for row in followups:
+            tutor = row.get("tutorId") or enrollments.get(row["inscripcionId"], {}).get("tutorId")
+            if not tutor:
+                continue
+            item = tutors.setdefault(
+                tutor, {"tutorId": tutor, "nombre": self.name(tutor), "seguimientos": 0, "sinRespuesta": 0}
+            )
+            item["seguimientos"] += 1
+            item["sinRespuesta"] += bool(
+                row.get("requiereRespuesta") and not row.get("fechaRespuesta") and instant(row["fechaHora"]) <= cutoff
+            )
+        by_tutor = sorted(tutors.values(), key=lambda item: (-item["seguimientos"], item["nombre"]))
+
+        # Primera carga de la evidencia aprobada de cada actividad (la revisión y la carga comparten evidenciaId).
+        delivered: dict[tuple[str, str], datetime | None] = {}
+        for key, review in self.rows("review").items():
+            if review["estado"] != "APROBADA":
+                continue
+            pair = (review["inscripcionId"], review["actividadId"])
+            loaded = instant(self.get("upload", key).get("fechaCarga")) or instant(review.get("fechaRevision"))
+            previous = delivered.get(pair)
+            delivered[pair] = loaded if previous is None or (loaded is not None and loaded < previous) else previous
+        dates = {"aTiempo": 0, "tarde": 0, "vencidas": 0, "porVencer": 0, "enPlazo": 0}
+        soon = now + timedelta(days=DIAS_POR_VENCER)
+        for row in active:
+            for activity in self.activity_ids(row):
+                deadline = instant(self.get("activity", activity).get("fechaLimite"))
+                pair = (row["inscripcionId"], activity)
+                if pair in delivered:
+                    loaded = delivered[pair]
+                    dates["tarde" if deadline and loaded and loaded > deadline else "aTiempo"] += 1
+                elif deadline and deadline < now:
+                    dates["vencidas"] += 1
+                elif deadline and deadline <= soon:
+                    dates["porVencer"] += 1
+                else:
+                    dates["enPlazo"] += 1
+        completed = dates["aTiempo"] + dates["tarde"]
+        return {
+            "porPrograma": by_program,
+            "porTutor": by_tutor,
+            "actividades": {
+                "completadas": completed,
+                "pendientes": dates["vencidas"] + dates["porVencer"] + dates["enPlazo"],
+            },
+            "fechas": dates,
         }
