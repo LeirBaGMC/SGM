@@ -1,110 +1,157 @@
-# CONTEXTO — Todo lo necesario para retomar el proyecto
+# CONTEXTO — Todo lo necesario para entender y retomar SGM
 
-> Punto de entrada para cualquier persona o IA que llegue al proyecto sin historia previa.
-> Resume y enlaza; las fuentes de verdad siguen siendo `MASTER_PLAN.md`, `docs/business-rules.md`,
-> `contracts/` y `PROJECT_STATUS.md`. Si algo aquí contradice esos archivos, mandan ellos.
-> Última actualización: 2026-12-06.
+> **Empieza aquí.** Si acabas de clonar el repositorio, este documento te dice:
+> - qué es SGM;
+> - qué funciona y qué falta;
+> - cómo levantarlo en local y en AWS;
+> - qué reglas de trabajo tiene el equipo;
+> - qué se puede mejorar.
+>
+> Resume y enlaza. Si algo aquí contradice a una fuente de verdad, manda la fuente: contratos en [`contracts/`](../contracts), reglas en [business-rules.md](business-rules.md), plan en [MASTER_PLAN.md](../MASTER_PLAN.md).
+>
+> Última actualización: **9 de diciembre de 2026**.
+
+**Índice**
+
+1. [Qué es](#1-qué-es)
+2. [Estado actual](#2-estado-actual)
+3. [Arquitectura en una página](#3-arquitectura-en-una-página)
+4. [Mapa del repositorio](#4-mapa-del-repositorio)
+5. [Levantarlo en local](#5-levantarlo-en-local)
+6. [Infraestructura AWS](#6-infraestructura-aws)
+7. [Calidad: pruebas y CI](#7-calidad-pruebas-y-ci)
+8. [Equipo y reglas de trabajo](#8-equipo-y-reglas-de-trabajo)
+9. [Trampas conocidas](#9-trampas-conocidas)
+10. [Limitaciones y deuda técnica](#10-limitaciones-y-deuda-técnica)
+11. [Mejoras futuras](#11-mejoras-futuras)
+12. [Mapa de toda la documentación](#12-mapa-de-toda-la-documentación)
+
+---
 
 ## 1. Qué es
 
-**SGM — Sistema de Gestión de Cursos Preparatorios para Programas de Maestría.** Proyecto universitario
-(UIDE). Exposición: **jueves 10 de diciembre de 2026**. Código congelado con el tag `demo-v1` el miércoles 9 a las 12:00.
+**SGM — Sistema de Gestión de Cursos Preparatorios para Programas de Maestría.** Es un proyecto universitario de la UIDE: la tarea "14. APP Maestrías" de Canvas.
 
-Flujo de negocio principal (D-20):
+- **Exposición:** jueves 10 de diciembre de 2026.
+- **Entrega en Canvas:** hasta el 20 de diciembre de 2026, solo en video MP4.
 
-1. El **administrador** crea programas y les asigna coordinadores.
-2. El **coordinador** crea convocatorias, cursos y actividades con ponderaciones (suman 100), publica el curso y luego la convocatoria.
-3. El **postulante** entra con Cognito, acepta el consentimiento LOPDP, completa su perfil y **elige un programa** (postulación).
-4. El coordinador le **asigna curso y tutor**.
-5. El postulante **se inscribe** en el curso asignado (o el coordinador lo inscribe en su nombre con motivo).
-6. El postulante sube **evidencias**; el **tutor** las aprueba o rechaza.
-7. followup calcula **avance y semáforo de riesgo**; el tutor registra **seguimientos**; notifications manda **correos y alertas** (15/10/5/3/1 días).
-8. reports da el **dashboard** (8 indicadores) y 3 **reportes** PDF/Excel; audit guarda la **bitácora** y el **historial**.
-9. chatbot responde preguntas frecuentes (RAG) y escala al coordinador (solo si sobra tiempo).
+Acompaña a cada postulante a una maestría durante su curso preparatorio, desde que elige el programa hasta que completa (o no) sus actividades.
 
-Fuera de alcance: notas, certificados, calendario académico, foro.
+**Roles:**
 
-## 2. Equipo y forma de trabajo
-
-| Quién | Rol |
+| Rol | Qué hace en SGM |
 |---|---|
-| **Katty** (GitHub `LeirBaGMC`) | Dueña del producto. Decide, aprueba cambios de contrato, ejecuta comandos `gh`, fusiona PRs, prueba en el navegador y expone. |
-| **Claude** | Directora técnica: arquitectura, contratos, librerías, frontend, revisión de PRs, mensajes de tarea para Codex. |
-| **Codex** | Programa los servicios backend asignados, cada uno en su rama y en su propio worktree (`C:/Users/Pandora/.codex/worktrees/...`). |
-| **ChatGPT** | Revisión, QA, documentación y matriz de skills. |
+| Administrador | Usuarios y roles, programas y sus coordinadores, parámetros de riesgo, bitácora, reportes globales |
+| Coordinador | Convocatorias, cursos, actividades (certificados y proyectos), asignación de curso y tutor, revisión de evidencias, dashboard y reportes de sus programas |
+| Tutor | Ficha de sus postulantes, revisión de evidencias, casos y seguimientos (llamada, correo, WhatsApp, videoconferencia, presencial) |
+| Postulante | Perfil y consentimiento LOPDP, elegir programa, inscribirse, subir evidencias y documentos, ver su avance y responder seguimientos |
 
-Reglas de trabajo que **no se rompen**:
+**Flujo principal:**
 
-- **Nunca coautoría de IA** en commits ni PRs (sin `Co-Authored-By` ni "Generated with"). El job de CI `sin-coautor-ia` lo rechaza.
-- **Contratos** (`contracts/`) solo los cambia Claude y solo con aprobación de Katty; se registra en `PROJECT_STATUS.md` → "Decisiones recientes".
-- Codex y Claude **nunca** trabajan en la misma carpeta ni la misma rama. Claude usa un worktree aparte (`C:/Users/Pandora/Desktop/SGM-coord`) con un *junction* a `frontend/node_modules` de la copia principal.
-- Katty trabaja en `C:/Users/Pandora/Desktop/SGM` (rama `main`), donde corre `npm run dev` y Docker.
-- **No se pegan contraseñas ni secretos en el chat.** Las credenciales viven en archivos ignorados por git (`.env`, `terraform.tfvars`, `frontend/.env.local`).
-- Todo se explica a Katty **en español**, con pasos simples y comandos listos para Git Bash.
-- Tareas para Codex con la plantilla de `MASTER_PLAN.md` §11: *Tarea / Lee / Rama / Solo puedes modificar / Entrega / Criterio de aceptación / No hagas*.
-- Flujo de PR: rama `feature/<modulo>` → PR → CI verde → **Squash and merge** en GitHub (lo hace Katty).
+1. El administrador crea el programa y le asigna coordinadores.
+2. El coordinador crea la convocatoria, el curso y las actividades. Las ponderaciones suman 100.
+3. El postulante entra con Microsoft o Google (la cuenta se crea en el primer ingreso), acepta el consentimiento, completa su perfil y elige un programa.
+4. El coordinador le asigna curso y tutor, y el postulante se inscribe.
+5. El postulante sube evidencias, y el tutor o el coordinador las aprueba o las rechaza con una observación.
+6. Se calculan el avance y el semáforo de riesgo, se envían alertas a 15, 10, 5, 3 y 1 días, y el tutor registra seguimientos.
+7. El dashboard muestra 8 indicadores y 6 gráficos. Hay 3 reportes (PDF y Excel), y la bitácora y el historial guardan quién hizo qué y cuándo.
 
-## 3. Arquitectura
+**Fuera de alcance:** notas, certificados oficiales, calendario académico y foro.
 
-- **7 microservicios**, cada uno con su base PostgreSQL propia; se comunican por **eventos en RabbitMQ** (outbox al publicar, inbox con deduplicación por `eventId` al consumir, `aggregateVersion` por entidad para ignorar eventos viejos) y, cuando hace falta, por API interna (`/internal/v1/...` con `X-Internal-Token`).
-- **Gateway NGINX** en `:8080`: `http://localhost:8080/api/v1/<servicio>/...`.
-- **Auth**: Cognito (Authorization Code + PKCE). Los roles salen de `cognito:groups` del **Access Token**; un usuario sin grupo es postulante. El ID de usuario siempre sale del token.
-- **Errores**: RFC 7807 (`application/problem+json`) con `code` (por ejemplo `CONVOCATORIA_BLOQUEADA`, `PONDERACIONES_INVALIDAS`, `PERFIL_INCOMPLETO`).
-- **Paginación**: `page`, `size` (1–100) → `{ items, page, size, total }`.
+Cómo se cumple cada parte del enunciado: [architecture/README.md §1](architecture/README.md#1-requisitos-del-enunciado-y-dónde-se-cumplen).
 
-| Servicio | Stack | Dueño de | Estado |
-|---|---|---|---|
-| `academic-service` | NestJS + Prisma | Usuarios, programas, convocatorias, cursos, actividades, ponderaciones, parámetros, perfil, consentimiento, postulaciones, asignaciones, inscripciones, tutores | ✅ |
-| `evidence-service` | NestJS | Documentos personales, evidencias, versiones, revisión (MinIO/S3) | ✅ |
-| `followup-service` | NestJS | Avance %, semáforo, casos, seguimientos, compromisos | ✅ |
-| `notifications-service` | NestJS | Correos (Mailpit/SES), alertas, revisión diaria | ✅ |
-| `reports-service` | FastAPI | Dashboard y reportes PDF/Excel (proyecciones) | ✅ |
-| `audit-service` | NestJS | Bitácora e historial | ⏳ asignado a Codex |
-| `chatbot-service` | FastAPI | RAG y FAQ | ⏳ opcional |
+## 2. Estado actual
 
-Librerías compartidas: `packages/auth` (`@sgm/auth`: guardas, roles, `ParseIdPipe`, `ID_REGEX`), `packages/events` (`@sgm/events`), `packages/py-common` (`sgm_common`: `auth.py`, `events.py`, `testing.py`).
+| Área | Estado | Notas |
+|---|---|---|
+| academic, evidence, followup, notifications, reports, audit | ✅ Funcionan | Probados en local con bases reales y en AWS real (7-dic) |
+| chatbot-service | 🟡 Solo esqueleto | Responde `/health` y tiene base con pgvector y contrato. El asistente con Bedrock no está implementado |
+| Frontend de los 4 roles | ✅ | Responsive de 320 a 2560 px, con la marca UIDE |
+| Dashboard | ✅ | 8 indicadores y 6 gráficos: riesgo, cumplimiento por curso, postulantes por programa, seguimientos por tutor, actividades completadas y pendientes, cumplimiento de fechas |
+| Reportes | ✅ | Individual (PDF), matriz consolidada y trazabilidad (Excel y PDF) |
+| Infraestructura AWS | ✅ | Terraform en dos capas. Se despliega en unos 15 min y se destruye sin dejar costos |
+| Documentación técnica | ✅ | [architecture/README.md](architecture/README.md) y [evidencias-validacion.md](architecture/evidencias-validacion.md) |
 
-### Trampas conocidas (aprendidas en el camino)
+**PRs abiertos el 9 de diciembre** (fusionar antes del tag `demo-v1`):
 
-- **Los `sub` de Cognito no son UUID RFC 4122** (versión 7, variante `f`). No usar `IsUUID` ni `ParseUUIDPipe` para IDs de usuario: usar `ParseIdPipe` / `@Matches(ID_REGEX)` (NestJS) o el patrón hex 8-4-4-4-12 (FastAPI).
-- **El usuario se crea en academic en el primer `GET /me`.** El frontend llama a `/me` en `AppLayout` antes de mostrar cualquier pantalla; sin eso, todo responde 404.
-- **academic necesita credenciales AWS** para leer Cognito: Compose monta `~/.aws` en solo lectura (`AWS_PROFILE`, `AWS_DIR` en `.env`). Sin eso: 503 "No se pudo consultar el perfil de Cognito".
-- **Fin de línea**: `.gitattributes` fuerza LF en `*.sh`, `*.sql`, `Dockerfile`, etc. Si Postgres falla con `bash\r`, borrar el volumen `sgm_postgres-data` y volver a levantar.
-- **MinIO** usa la imagen de Chainguard (las imágenes `minio/minio` y `minio/mc` ya no están en Docker Hub).
-- **Fechas**: zona `America/Guayaquil` (UTC−5, sin horario de verano). En el frontend usar siempre `src/shared/fechas.ts` (`formatInTimeZone`), nunca `format` de date-fns-tz: ese no convierte y falla en el CI (UTC).
-- Las **ponderaciones y requisitos se bloquean** cuando la convocatoria tiene inscritos (409 `CONVOCATORIA_BLOQUEADA`); los plazos se extienden con **prórroga por postulante**.
-- **Guardar el perfil exige consentimiento vigente**; **inscribirse exige perfil completo y consentimiento** (409).
-
-## 4. Frontend
-
-React 19 + TypeScript + Vite 8 + Tailwind v4 + React Router 7 + TanStack Query 5 + React Hook Form + Zod 3 + `react-oidc-context` + Sonner. Pruebas con Vitest + Testing Library (jsdom).
-
-- `src/shared/`: auth (`useSesion`, `useMe`, guardias por rol), API (`crearCliente`, `useApi`, `useMutacion` con toasts e invalidación), layout (`menu.ts` con `PANTALLAS`, `pantallaDe`, `AppLayout`), UI (`Tabla`, `TablaPaginada`, `Formulario` y campos, `Dialogo`, `ConfirmarAccion`, `Migas`, `Semaforo`, estados), `fechas.ts`.
-- `src/modules/academic/`: admin (`Usuarios`, `Programas`, `Parametros`), `coordinador/` (Mis programas, Convocatorias, Cursos, Actividades con validador de ponderaciones, Asignación de tutores), `postulante/` (Inscripción, Perfil y consentimiento).
-- `src/app/rutas.tsx`: rutas del menú (`CONSTRUIDAS`, carga diferida) + subrutas del coordinador; lo no construido muestra "Pendiente".
-- Diseño: `docs/diseno/` (paleta Coconut Milk / Faded Denim / Lacquer Red, `mapa-pantallas.md` con rutas, endpoints y reglas responsive). Responsive de 320 a 2560 px.
-
-| Pantalla | Estado |
+| PR | Qué agrega |
 |---|---|
-| Login, layout, menú por rol | ✅ |
-| Admin: usuarios, programas y coordinadores, parámetros | ✅ |
-| Coordinador: programas, convocatorias, cursos, actividades, asignación de tutores | ✅ probado de punta a punta con backend real |
-| Postulante: inscripción, perfil y consentimiento | 🔄 rama `feature/frontend-postulante` |
-| Postulante: mis actividades, subir evidencia, mis documentos, mi avance | ⏳ siguiente |
-| Tutor: mis postulantes, ficha, seguimientos, evidencias por revisar | ⏳ |
-| Dashboard y reportes | ⏳ (backend listo) |
-| Bitácora de auditoría | ⏳ (espera audit-service) |
-| FAQ, manual, consultas escaladas | ⏳ (espera chatbot) |
+| [#44](https://github.com/LeirBaGMC/SGM/pull/44) `feature/revision-coordinador` | El coordinador también aprueba y rechaza evidencias de sus programas |
+| `feature/seguimiento-trazabilidad` | Ficha del tutor con los datos de contacto del postulante; observaciones y compromisos en el historial; evento `compromiso.actualizado.v1` |
 
-## 5. Cómo levantarlo en local
+**Pendiente para la entrega:**
 
-Requisitos: Docker Desktop abierto, Node 22. En Git Bash:
+- capturas de pantalla del guion de validación, en `docs/evidencias/`;
+- el video MP4;
+- el aporte de cada integrante.
+
+**AWS el 9 de diciembre:** la capa demo está **destruida**, así que no hay nada cobrando por hora. Quedan solo:
+
+- la capa permanente (Cognito, ECR, SES, Budgets);
+- el bucket del estado de Terraform.
+
+Estado por módulo y decisiones recientes: [PROJECT_STATUS.md](../PROJECT_STATUS.md).
+
+## 3. Arquitectura en una página
+
+```
+Navegador ──HTTPS──▶ CloudFront ──┬── /        ▶ S3 (React compilado)
+     │                            └── /api/*   ▶ EC2: NGINX ▶ 7 microservicios (Docker Compose)
+     └──OAuth2 + PKCE──▶ Cognito (Microsoft · Google · cuentas demo)
+Microservicios ◀──eventos──▶ RabbitMQ      Cada servicio ▶ su propia base en RDS PostgreSQL 16
+evidence ▶ S3 privado       notifications ▶ SES      EventBridge Scheduler ▶ SQS ▶ revisión diaria
+```
+
+- **7 microservicios**, cada uno con **su propia base**. Nadie lee la base de otro.
+- **Eventos (RabbitMQ)** con outbox (no se pierden), inbox (no se procesan dos veces) y `aggregateVersion` (un evento viejo no pisa uno nuevo). Cada servicio arma **proyecciones** con los datos que necesita de los demás.
+- **Seguridad en tres capas:**
+  1. menú y rutas por rol;
+  2. roles por endpoint (`401`/`403`, denegado por defecto);
+  3. alcance de datos: el coordinador ve sus programas, el tutor sus asignados, el postulante lo suyo.
+- **Roles:** salen de los grupos de Cognito (`cognito:groups`). Un usuario sin grupo es postulante.
+- **Errores:** RFC 7807 con un `code` de negocio.
+- **Paginación:** `{ items, page, size, total }`.
+
+| Servicio | Stack | Dueño de |
+|---|---|---|
+| academic-service | NestJS + Prisma | Usuarios, perfil, consentimiento, programas, convocatorias, cursos, actividades, parámetros, postulaciones, asignaciones, inscripciones, prórrogas |
+| evidence-service | NestJS + Prisma | Documentos personales, evidencias con versiones, revisión; archivos en S3/MinIO |
+| followup-service | NestJS + Prisma | Avance, semáforo de riesgo, casos, seguimientos, compromisos |
+| notifications-service | NestJS + Prisma | Correos (SES/Mailpit), alertas de vencimiento, revisión diaria |
+| audit-service | NestJS + Prisma | Bitácora (solo anexado) e historial por postulante |
+| reports-service | FastAPI + SQLAlchemy | Dashboard y reportes PDF/Excel |
+| chatbot-service | FastAPI | Esqueleto del asistente (RAG con Bedrock: siguiente fase) |
+
+Detalle completo, con diagrama ER, eventos y 10 decisiones técnicas: [architecture/README.md](architecture/README.md).
+
+## 4. Mapa del repositorio
+
+| Carpeta | Contenido |
+|---|---|
+| `services/<servicio>/` | Cada microservicio, con su `README.md`, Dockerfile, migraciones y pruebas |
+| `frontend/` | React 19 + TypeScript + Vite + Tailwind v4. `src/shared/` (auth, API, layout, UI) y `src/modules/<servicio>/` (pantallas). Ver [frontend/README.md](../frontend/README.md) |
+| `contracts/openapi/` | Un OpenAPI por servicio: **la API se programa contra esto** |
+| `contracts/events/` | JSON Schema de cada evento y quién publica o escucha ([README](../contracts/events/README.md)); ejemplos en `contracts/examples/` |
+| `packages/` | `@sgm/auth` (JWT de Cognito, roles), `@sgm/events` (outbox, inbox, RabbitMQ), `py-common` (`sgm_common`, lo mismo para Python) |
+| `templates/` | Plantillas para crear un servicio nuevo (`scripts/nuevo-servicio.sh`) |
+| `infrastructure/terraform/permanent/` | Cognito, ECR, SES, Budgets. Se aplica una vez y no se destruye |
+| `infrastructure/terraform/demo/` | VPC, EC2, RDS, S3, CloudFront, SQS, Scheduler, Secrets Manager. Se crea y destruye en cada demo |
+| `infrastructure/terraform/marca/` | Estilo y logo UIDE del Managed Login de Cognito |
+| `infrastructure/aws/` | `docker-compose.aws.yml` y la guía de despliegue |
+| `infrastructure/nginx/`, `infrastructure/postgres/` | Gateway y scripts de base local |
+| `scripts/` | `demo-*.sh` (despliegue), `demo-datos.sh` (datos de la exposición), `tf.sh` (Terraform en Docker), `validar-eventos.py` |
+| `docs/` | Ver [§12](#12-mapa-de-toda-la-documentación) |
+| `.github/workflows/` | CI (`ci.yml`), Terraform (`terraform.yml`), control de coautoría (`verificar-coautoria.yml`) |
+
+## 5. Levantarlo en local
+
+**Requisitos:** Docker Desktop abierto, Node 22, Git Bash. Python 3.12 solo hace falta para correr pruebas Python fuera de Docker.
 
 ```bash
-cd ~/Desktop/SGM
-docker compose --profile apps up -d --build     # bases, RabbitMQ, MinIO, Mailpit, 7 servicios y NGINX
-docker compose --profile apps ps                # todos running/healthy
-cd frontend && npm run dev                      # http://localhost:5173
+cp .env.example .env                              # cambia las contraseñas de ejemplo
+docker compose --profile apps up -d --build       # bases, RabbitMQ, MinIO, Mailpit, 7 servicios y NGINX
+docker compose --profile apps ps                  # todos healthy
+cd frontend && cp .env.example .env.local && npm install && npm run dev   # http://localhost:5173
 ```
 
 | Herramienta | Dirección |
@@ -112,44 +159,171 @@ cd frontend && npm run dev                      # http://localhost:5173
 | Frontend | http://localhost:5173 |
 | API Gateway | http://localhost:8080/api/v1/<servicio>/... |
 | RabbitMQ | http://localhost:15672 |
-| MinIO | http://localhost:9001 |
-| Mailpit | http://localhost:8025 |
+| MinIO (S3 local) | http://localhost:9001 |
+| Mailpit (correos) | http://localhost:8025 |
 
-- Configuración: `.env` (raíz, desde `.env.example`) y `frontend/.env.local` (desde `frontend/.env.example`: authority, client ID y dominio de Cognito).
-- Cuentas demo: Gmail con alias `+rol` (por ejemplo `...+coordinador@gmail.com`); los roles se asignan en la pantalla "Usuarios y roles" o en los grupos de Cognito.
-- Si un servicio queda `exited`: `docker compose --profile apps logs --tail 30 <servicio>`.
-- Pruebas del frontend: `cd frontend && npm test` (y `TZ=UTC npm test` para imitar el CI), `npm run typecheck`, `npm run build`.
+- **Login:** el login es Cognito real también en local, con el cliente local de la capa permanente. El primer ingreso crea el usuario como postulante, y el administrador cambia su rol en "Usuarios y roles".
+- **Credenciales AWS:** academic las necesita para leer Cognito. Compose monta `~/.aws` en solo lectura (`AWS_PROFILE`, `AWS_DIR` en `.env`).
+- **Datos de ejemplo:** `bash scripts/demo-datos.sh` crea 6 postulantes en riesgo bajo, medio y alto. Antes deben haber entrado una vez el admin, el coordinador y el tutor.
+- **Si un servicio queda `exited`:** `docker compose --profile apps logs --tail 30 <servicio>`.
+- **Perfil `ai`:** levanta lo del chatbot. Es opcional.
 
-## 6. CI (GitHub Actions)
+## 6. Infraestructura AWS
 
-Jobs: TypeScript (librerías y servicios NestJS), Frontend (tipos, pruebas y build), Python (py-common y FastAPI), Contratos OpenAPI y eventos, Imágenes Docker + Trivy, Terraform y `sin-coautor-ia`. Un PR solo se fusiona con todo en verde.
+**Región:** `us-east-1`. Terraform corre en Docker (`scripts/tf.sh`), así que no hace falta instalarlo. Las credenciales salen de `aws configure`.
 
-## 7. AWS (demo)
+### Capa permanente (`infrastructure/terraform/permanent`)
 
-Opción A: EC2 + Docker Compose + servicios administrados (RDS, S3 + CloudFront, Cognito, SES, SQS/Scheduler, Bedrock para el chatbot). Terraform en dos capas: `infrastructure/terraform/permanent` (Cognito, SES, ECR, Budgets; ya aplicada) y `infrastructure/terraform/demo` (se crea y destruye con `scripts/demo-up.sh` y `scripts/demo-down.sh`). Cognito: pool `us-east-1_ACGYzAbX9`, dominio `sgm-katty-2026`. Login con Google y Microsoft (solo cuentas personales). **Siempre correr `demo-down.sh` después de usar AWS.**
+Ya está aplicada y **no se destruye**.
 
-## 8. Pendientes (orden sugerido)
-
-1. Fusionar `feature/frontend-postulante` y probar el flujo postulante ↔ coordinador.
-2. Frontend del postulante: Mis actividades, Subir evidencia, Mis documentos, Mi avance.
-3. Frontend del tutor: Mis postulantes, Ficha, Evidencias por revisar, Seguimientos.
-4. Frontend de Dashboard y Reportes.
-5. audit-service (Codex) y luego la pantalla de Bitácora.
-6. Datos demo y ensayo completo en AWS (`demo-up` → demo → `demo-down`).
-7. Opcional: chatbot-service y sus pantallas; mejora de rendimiento en reports (no leer toda la proyección en cada consulta).
-8. Subir `infrastructure/terraform/permanent/.terraform.lock.hcl` en un PR.
-
-## 9. Mapa de documentos
-
-| Archivo | Para qué |
+| Recurso | Para qué |
 |---|---|
-| `MASTER_PLAN.md` | Plan, stack, arquitectura, convenciones, cronograma, plantilla de tareas |
-| `docs/business-rules.md` | Reglas de negocio: riesgo, aprobación, evidencias, permisos (§6), auditoría (§7), indicadores y reportes (§8) |
-| `PROJECT_STATUS.md` | Estado por módulo, errores conocidos y decisiones recientes |
-| `contracts/openapi/*.yaml` | API de cada servicio |
-| `contracts/events/` | Catálogo de eventos, esquemas y quién se suscribe a qué |
-| `docs/diseno/mapa-pantallas.md` | Pantallas, rutas, endpoints y reglas responsive |
-| `docs/referencia/decisiones.md` | Decisiones D-xx (respuestas a preguntas de diseño) |
-| `docs/referencia/` | Requerimientos, especificación y modelo de datos del diseño anterior (fuente de requisitos) |
-| `AGENTS.md`, `CLAUDE.md` | Instrucciones para Codex y Claude |
-| `services/<servicio>/README.md` | Cómo probar cada servicio |
+| Cognito User Pool `us-east-1_ACGYzAbX9` y dominio `sgm-katty-2026` | Login con Microsoft (cuentas personales), Google y cuentas demo; Managed Login con la marca UIDE |
+| ECR `sgm/*` | Imágenes Docker de los 7 servicios y NGINX |
+| SES | Correo; en sandbox, solo a direcciones verificadas |
+| Budgets `sgm-mensual` | Alerta a los 10 USD al mes |
+
+### Capa demo (`infrastructure/terraform/demo`)
+
+Se crea para la exposición y **se destruye** al terminar.
+
+| Recurso | Para qué |
+|---|---|
+| VPC sin NAT, EC2 t3.medium | Docker Compose con NGINX, los 7 servicios y RabbitMQ. Sin SSH, IMDSv2, administrada por SSM |
+| RDS PostgreSQL 16 (db.t4g.micro) | Una base y un usuario por servicio; privada, solo accesible desde la EC2 |
+| S3 + CloudFront (OAC) | Frontend y evidencias. Privados y cifrados; CloudFront con cabeceras de seguridad |
+| EventBridge Scheduler → SQS | Revisión diaria de las 08:00 (alertas de vencimiento) |
+| Secrets Manager, SSM, CloudWatch Logs | Secretos (la EC2 los lee con su rol IAM), despliegue remoto y logs (7 días) |
+| IAM | Rol de la EC2 con permisos mínimos: sus imágenes, su bucket, sus secretos, su cola, SES y lectura de Cognito |
+
+**Costo:** unos **0,07 USD por hora** (≈ 1,7 USD por día) mientras la capa demo existe.
+
+**Flujo del día de la exposición** (unos 15 minutos con las imágenes ya en ECR):
+
+```bash
+bash scripts/demo-revisar.sh            # solo revisa y avisa de lo que falta
+bash scripts/demo-images.sh             # construye y sube imágenes (la víspera)
+bash scripts/demo-todo.sh               # demo-up + demo-deploy con una sola confirmación
+SOLO=datos bash scripts/demo-deploy.sh  # datos de la exposición
+bash scripts/demo-down.sh               # AL TERMINAR: destruye todo y verifica que no quede nada cobrando
+```
+
+**Guías:**
+
+- [infrastructure/aws/README.md](../infrastructure/aws/README.md): pasos, qué hay en la EC2 y qué hacer si algo falla.
+- [despliegue/dia-de-la-exposicion.md](despliegue/dia-de-la-exposicion.md): el guion del día.
+- [despliegue/auditoria-2026-12-07.md](despliegue/auditoria-2026-12-07.md): la auditoría de seguridad.
+
+**Lo que queda en la cuenta, de proyectos anteriores:** los repositorios ECR de `microservicios` y un snapshot de RDS. Se pueden borrar si ya no se necesitan.
+
+## 7. Calidad: pruebas y CI
+
+| Qué | Cómo correrlo |
+|---|---|
+| Frontend | `cd frontend && npm test` (Vitest), `npm run typecheck`, `npm run build`. Con `TZ=UTC npm test` imitas la CI |
+| Servicios NestJS | `npm ci && npm run build:packages && npm test -w services/<servicio>`. Las suites con base de datos necesitan `TEST_DATABASE_URL` y su `compose.test.yml`: ver el README de cada servicio |
+| Servicios Python | En Docker: `python:3.12-slim`, `pip install -e "packages/py-common[test]" -r services/<servicio>/requirements-dev.txt`, `ruff check` y `pytest` |
+| Contratos | `openapi-spec-validator contracts/openapi/*.yaml` y `python scripts/validar-eventos.py` |
+| Terraform | `scripts/tf.sh fmt`, `validate` y `test` |
+
+**CI en GitHub Actions**, en cada PR:
+
+- TypeScript (librerías y servicios);
+- frontend (tipos, pruebas, build);
+- Python (ruff, pytest);
+- contratos y ejemplos de eventos;
+- imágenes Docker con Trivy;
+- Terraform (fmt, validate, test);
+- sintaxis de los scripts;
+- `sin-coautor-ia`.
+
+Un PR solo se fusiona con todo en verde.
+
+**Ojo:** las suites con PostgreSQL real de los servicios NestJS **no corren en la CI**, porque necesitan `TEST_DATABASE_URL`. Hay que correrlas en local antes de fusionar un cambio de backend.
+
+Inventario de pruebas y qué regla cubre cada una: [architecture/evidencias-validacion.md](architecture/evidencias-validacion.md).
+
+## 8. Equipo y reglas de trabajo
+
+| Quién | Rol |
+|---|---|
+| **Katty** (GitHub `LeirBaGMC`) | Dueña del producto: decide, aprueba cambios de contrato, crea y fusiona PRs, prueba y expone |
+| **Claude** | Directora técnica: arquitectura, contratos, frontend, infraestructura, revisión ([CLAUDE.md](../CLAUDE.md)) |
+| **Codex** | Implementó los servicios backend, cada uno en su rama ([AGENTS.md](../AGENTS.md)) |
+| **ChatGPT** | Revisión, QA y documentación |
+
+**Reglas que no se rompen:**
+
+- **Nunca coautoría de IA** en commits ni PRs: sin `Co-Authored-By` ni "Generated with". La CI (`sin-coautor-ia`) lo rechaza.
+- **Contratos** (`contracts/`): solo se cambian con aprobación de Katty, y se registran en `PROJECT_STATUS.md`. Los cambios deben ser compatibles: campos opcionales y eventos nuevos, nunca quitar ni cambiar.
+- **Sin secretos** en el repositorio ni en el chat. Viven en `.env`, `*.tfvars`, `frontend/.env.local` (todos ignorados) y en Secrets Manager.
+- **Nada que cobre en AWS** se crea ni se destruye sin el OK de Katty. Siempre se corre `demo-down.sh` al terminar.
+- **Ramas:** `feature/<tema>` → PR → CI en verde → *Squash and merge*. No hay rama `develop`.
+- **Idioma:** interfaz y dominio en español (`Postulante`, `evidencia.aprobada.v1`), código técnico en inglés. Las fechas se guardan en UTC y se muestran en `America/Guayaquil`.
+
+## 9. Trampas conocidas
+
+- **IDs de Cognito:** los `sub` no son UUID RFC 4122. Hay que usar `ParseIdPipe` / `ID_REGEX`, nunca `IsUUID` ni `ParseUUIDPipe`.
+- **Primer `GET /me`:** ahí se crea el usuario en academic. Sin esa llamada, todo responde 404. El frontend la hace en `AppLayout`.
+- **Colas de RabbitMQ:** un evento publicado antes de que exista la cola de un consumidor **se pierde** para ese consumidor. Por eso `demo-remoto.sh` arranca en orden, y por eso, al agregar un consumidor, hay que sumar su cola a `COLAS`.
+- **Fechas:**
+  - en el frontend, siempre con `src/shared/fechas.ts` (`formatInTimeZone`);
+  - `format` de date-fns-tz no convierte de zona y falla en la CI, que corre en UTC.
+- **Fin de línea:** `.gitattributes` fuerza LF en `*.sh`, `*.sql` y `Dockerfile`. Si Postgres falla con `bash\r`, borra el volumen `sgm_postgres-data`.
+- **Ponderaciones:** se bloquean cuando la convocatoria tiene inscritos (`409 CONVOCATORIA_BLOQUEADA`). Para dar más tiempo, se usa una **prórroga por postulante**.
+- **SES sandbox:** `nombre+rol@gmail.com` cuenta como otra identidad, distinta de `nombre@gmail.com`, y cada una debe verificarse.
+- **Docker Desktop:** debe estar abierto para usar `tf.sh`, las suites de pruebas y los scripts de demo.
+- **Prettier:** no se aplica en la CI y varios archivos tienen líneas largas a propósito. Formatea solo los archivos nuevos, para no generar diffs enormes.
+
+## 10. Limitaciones y deuda técnica
+
+Esto es lo que se puede decir con honestidad si preguntan en la exposición.
+
+| Tema | Estado |
+|---|---|
+| Chatbot (RAG con Bedrock) | Solo el esqueleto. El servicio, la base y el contrato están listos |
+| "Cumplimiento de fechas" del dashboard | No considera prórrogas individuales; el avance y el semáforo sí las consideran |
+| CloudFront → EC2 | Viaja por HTTP dentro de AWS, protegido con una cabecera secreta. HTTPS de punta a punta requiere un dominio propio |
+| Access token de Cognito | Dura 60 min: revocar un rol puede tardar hasta eso |
+| Demo | Sin respaldos y con una sola EC2, a propósito (es desechable) |
+| Dependencias | `npm audit`: avisos en la cadena de Prisma CLI y en Zod 3 (ver la auditoría) |
+| Pruebas | Las suites con base de datos no corren en la CI; no hay pruebas E2E automatizadas ni de carga |
+| Versiones de contrato | Varios OpenAPI siguen en `1.0.0` aunque recibieron cambios compatibles |
+| reports | Lee toda la proyección en cada consulta; suficiente para decenas de inscripciones, no para miles |
+
+## 11. Mejoras futuras
+
+Detalle y prioridades: [mejoras-futuras.md](mejoras-futuras.md). En resumen:
+
+1. **Chatbot:** RAG con Bedrock (Titan Embeddings + Nova Micro) sobre las FAQ y el manual, con escalamiento al coordinador.
+2. **Producción en AWS:**
+   - ECS Fargate o un ASG detrás de un ALB;
+   - RDS Multi-AZ con respaldos;
+   - Amazon MQ;
+   - dominio propio con ACM;
+   - WAF.
+3. **CI/CD:** publicar imágenes y desplegar desde GitHub Actions con OIDC, y correr las suites con base de datos en la CI.
+4. **Seguridad:**
+   - access token de 15 min;
+   - Zod 4 y Prisma actualizado;
+   - SES fuera de sandbox;
+   - MFA para admin.
+5. **Producto:**
+   - prórrogas en "Cumplimiento de fechas";
+   - notificaciones dentro de la app;
+   - exportar la bitácora;
+   - pruebas E2E con Playwright.
+
+## 12. Mapa de toda la documentación
+
+Índice comentado de cada archivo `.md`: [docs/README.md](README.md).
+
+| Si quieres… | Lee |
+|---|---|
+| Entender el proyecto en 10 minutos | Este documento |
+| Ver la arquitectura, los módulos y las decisiones | [architecture/README.md](architecture/README.md) |
+| Conocer las reglas exactas (avance, semáforo, permisos, alertas) | [business-rules.md](business-rules.md) |
+| Saber qué está hecho y quién lo hizo | [PROJECT_STATUS.md](../PROJECT_STATUS.md) |
+| Desplegar en AWS | [infrastructure/aws/README.md](../infrastructure/aws/README.md) |
+| Preparar la exposición | [despliegue/dia-de-la-exposicion.md](despliegue/dia-de-la-exposicion.md) |
+| Ver qué se puede mejorar | [mejoras-futuras.md](mejoras-futuras.md) |
