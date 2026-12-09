@@ -25,9 +25,10 @@ export function useRiesgo(inscripcionId: string) {
 export const CLAVE_MIS_POSTULANTES = ["followup", "tutor", "postulantes"] as const;
 
 /** Postulantes asignados al tutor, con nombres de postulante y curso (followup). */
-export function useMisPostulantes() {
+export function useMisPostulantes(habilitado = true) {
   const api = useApi();
   return useQuery({
+    enabled: habilitado,
     queryKey: [...CLAVE_MIS_POSTULANTES],
     queryFn: ({ signal }) => api.get<Pagina<PostulanteDelTutor>>("followup", "/tutor/postulantes", { query: { size: 100 }, signal }),
   });

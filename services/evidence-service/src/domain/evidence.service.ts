@@ -380,8 +380,23 @@ export class EvidenceService {
   ) {
     const row =
       (await this.db.evidencia.findUnique({ where: { id } })) ?? missing();
+    // Revisa el tutor vigente (confirmado con academic, fail closed) o el coordinador del programa.
+    const enrollment = await this.db.inscripcionProyectada.findUnique({
+      where: { id: row.inscripcionId },
+    });
+    const byCoordinator =
+      enrollment?.estado === "ACTIVA" &&
+      (await this.coordinator(u, enrollment.programaId));
     if (
-      !(await this.academic.confirm(row.inscripcionId, u.sub, row.postulanteId))
+      !byCoordinator &&
+      !(
+        u.roles.includes("tutor") &&
+        (await this.academic.confirm(
+          row.inscripcionId,
+          u.sub,
+          row.postulanteId,
+        ))
+      )
     )
       denied();
     const observacion = observation?.trim() || null;
@@ -427,9 +442,23 @@ export class EvidenceService {
     });
   }
   async pending(u: AuthUser, q: Query) {
+    // Tutor: sus asignados. Coordinador: además, las inscripciones de sus programas.
+    const programs = u.roles.includes("coordinador")
+      ? (
+          await this.db.programaProyectado.findMany({
+            where: { coordinadorIds: { has: u.sub } },
+            select: { id: true },
+          })
+        ).map((p) => p.id)
+      : [];
+    const scope = [
+      ...(u.roles.includes("tutor") ? [{ tutorId: u.sub }] : []),
+      ...(programs.length ? [{ programaId: { in: programs } }] : []),
+    ];
+    if (!scope.length) return this.page([], q);
     const enrollments = await this.db.inscripcionProyectada.findMany({
       where: {
-        tutorId: u.sub,
+        OR: scope,
         estado: "ACTIVA",
         id: q.inscripcionId,
         cursoId: q.cursoId,

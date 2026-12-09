@@ -39,6 +39,7 @@ const url = process.env.TEST_DATABASE_URL;
       tutor: randomUUID(),
       outsider: randomUUID(),
       coordinator: randomUUID(),
+      ownCoordinator: randomUUID(),
     };
     const tokens: Record<string, string> = {};
     const endpoint =
@@ -133,7 +134,7 @@ const url = process.env.TEST_DATABASE_URL;
         const role: Rol =
           key === "tutor" || key === "outsider"
             ? "tutor"
-            : key === "coordinator"
+            : key === "coordinator" || key === "ownCoordinator"
               ? "coordinador"
               : "postulante";
         tokens[key] = await auth.token({ sub, roles: [role] });
@@ -207,6 +208,14 @@ const url = process.env.TEST_DATABASE_URL;
           }),
         ),
       ).toBe("ack");
+      expect(
+        await consume(
+          event("programa.coordinadores.actualizados.v1", program, 1, {
+            programaId: program,
+            coordinadorIds: [users.ownCoordinator],
+          }),
+        ),
+      ).toBe("ack");
     }, 30000);
     afterAll(async () => {
       await app?.close();
@@ -256,6 +265,35 @@ const url = process.env.TEST_DATABASE_URL;
         version: 2,
         estado: "EN_REVISION",
       });
+    });
+    it("el coordinador revisa solo evidencias de sus programas", async () => {
+      const api = request(app.getHttpServer());
+      const as = (user: string) => "Bearer " + tokens[user];
+      const inbox = async (user: string) =>
+        (
+          await api
+            .get("/tutor/evidencias-por-revisar")
+            .set("Authorization", as(user))
+            .expect(200)
+        ).body.items;
+      const pending = await inbox("ownCoordinator");
+      expect(pending).toEqual([
+        expect.objectContaining({ inscripcionId: id, version: 2 }),
+      ]);
+      expect(await inbox("coordinator")).toEqual([]);
+      const route = "/evidencias/" + pending[0].evidenciaId + "/aprobacion";
+      await api.post(route).set("Authorization", as("coordinator")).expect(403);
+      await api.post(route).set("Authorization", as("owner")).expect(403);
+      expect(
+        (
+          await api
+            .post(route)
+            .set("Authorization", as("ownCoordinator"))
+            .send({ observacion: "Cumple" })
+            .expect(200)
+        ).body,
+      ).toMatchObject({ estado: "APROBADA", revisadoPor: users.ownCoordinator });
+      expect(await inbox("tutor")).toEqual([]);
     });
     it("permite leer evidencias propias tras cancelar la inscripción", async () => {
       expect(

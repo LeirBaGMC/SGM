@@ -12,6 +12,8 @@ import { ErrorEstado, Esqueleto, Vacio } from "@/shared/ui/Estados";
 import { Tabla, type Columna } from "@/shared/ui/Tabla";
 import { EncabezadoPagina, Tarjeta } from "@/shared/ui/Tarjeta";
 import { useMisPostulantes } from "@/modules/followup/consultas";
+import { useSesion } from "@/shared/auth/useSesion";
+import { useNombresCoordinador } from "./nombresCoordinador";
 import { useAbrirEvidencia } from "./descarga";
 import { tamano } from "./archivo";
 import { CLAVE_EVIDENCIAS, type Evidencia, type EvidenciaPorRevisar } from "./tipos";
@@ -23,7 +25,7 @@ const DIAS_ALERTA = 3;
 export const textoEspera = (dias?: number) =>
   dias === undefined ? "" : dias <= 0 ? "Hoy" : dias === 1 ? "Hace 1 día" : `Hace ${dias} días`;
 
-/** Evidencias por revisar (tutor, RF-16 y RF-17): bandeja con aprobar y rechazar con observación. */
+/** Evidencias por revisar (tutor y coordinador, RF-16 y RF-17): bandeja con aprobar y rechazar con observación. */
 export function EvidenciasPorRevisar() {
   const api = useApi();
   const abrir = useAbrirEvidencia();
@@ -36,19 +38,22 @@ export function EvidenciasPorRevisar() {
       api.get<Pagina<EvidenciaPorRevisar>>("evidence", "/tutor/evidencias-por-revisar", { query: { size: 100 }, signal }),
   });
 
-  // evidence no siempre trae los nombres: se completan con los postulantes asignados (followup).
-  const postulantes = useMisPostulantes();
+  // evidence no siempre trae los nombres: el tutor los toma de sus asignados (followup) y el coordinador de academic.
+  const { tieneRol } = useSesion();
+  const postulantes = useMisPostulantes(tieneRol("tutor"));
+  const deCoordinador = useNombresCoordinador(tieneRol("coordinador"));
   const items = useMemo(() => {
     const porInscripcion = new Map((postulantes.data?.items ?? []).map((p) => [p.inscripcionId, p]));
     return (bandeja.data?.items ?? []).map((e) => {
       const p = porInscripcion.get(e.inscripcionId);
+      const c = deCoordinador.get(e.inscripcionId);
       return {
         ...e,
-        postulanteNombre: e.postulanteNombre || p?.postulanteNombre || undefined,
-        cursoNombre: e.cursoNombre || p?.cursoNombre || undefined,
+        postulanteNombre: e.postulanteNombre || p?.postulanteNombre || c?.postulanteNombre || undefined,
+        cursoNombre: e.cursoNombre || p?.cursoNombre || c?.cursoNombre || undefined,
       };
     });
-  }, [bandeja.data, postulantes.data]);
+  }, [bandeja.data, postulantes.data, deCoordinador]);
   const cursos = useMemo(() => {
     const m = new Map<string, string>();
     items.forEach((e) => e.cursoId && m.set(e.cursoId, e.cursoNombre ?? "Curso"));

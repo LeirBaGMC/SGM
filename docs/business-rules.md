@@ -56,7 +56,7 @@ Consentimiento LOPDP: se guarda fecha y versión del texto aceptado. El postulan
 Estados: `PENDIENTE → EN_REVISION → APROBADA | RECHAZADA`.
 - Rechazar exige observación.
 - Tras un rechazo, el postulante carga una nueva versión (`version + 1`), que vuelve a `EN_REVISION`.
-- Solo el **tutor asignado** aprueba o rechaza (verificación síncrona, fail closed).
+- Aprueban o rechazan el **tutor asignado** (verificación síncrona con academic, fail closed) y el **coordinador del programa** (solo inscripciones activas). Queda registrado quién revisó (`revisadoPor`).
 - Se registra: fecha de carga, estado, observaciones, revisado por, fecha de revisión.
 
 ## 4. Casos y seguimientos (dueño: followup-service)
@@ -90,7 +90,7 @@ Estados de envío: `PENDING → SENDING → SENT | FAILED`. Se guarda el ID de m
 | Convocatorias, cursos, actividades y ponderaciones | ✅ | solo de sus programas | — | — |
 | Parámetros (umbrales de riesgo, plazos) | ✅ | — | — | — |
 | Asignar curso, asignar o reasignar tutor, prórrogas | ✅ | solo de sus programas | — | — |
-| Aprobar/rechazar evidencias | — | — | solo asignados | — |
+| Aprobar/rechazar evidencias | — | sus programas | solo asignados | — |
 | Registrar seguimientos | — | — | solo asignados | responder los suyos |
 | Cargar evidencias y documentos | — | — | — | solo los suyos |
 | Dashboard | global | sus programas | sus postulantes | su avance |

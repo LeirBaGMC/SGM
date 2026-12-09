@@ -349,8 +349,9 @@ paths:
       summary: Aprobar una evidencia
       tags:
       - revision
-      description: 'Roles: tutor (solo postulantes asignados). Verifica la asignación vigente con academic (fail
-        closed: 403 ASIGNACION_NO_VERIFICABLE). Solo desde EN_REVISION (409 ESTADO_INVALIDO). Publica evidencia.aprobada.v1.'
+      description: 'Roles: tutor (solo postulantes asignados; verifica la asignación vigente con academic, fail
+        closed: 403 ASIGNACION_NO_VERIFICABLE) y coordinador (solo inscripciones activas de sus programas). Solo
+        desde EN_REVISION (409 ESTADO_INVALIDO). Publica evidencia.aprobada.v1 con revisadoPor = quien revisa.'
       parameters:
       - name: evidenciaId
         in: path
@@ -388,7 +389,8 @@ paths:
       summary: Rechazar una evidencia
       tags:
       - revision
-      description: 'Roles: tutor (solo postulantes asignados). Observación obligatoria (422 OBSERVACION_REQUERIDA).
+      description: 'Roles: tutor (solo postulantes asignados) y coordinador (solo inscripciones activas de sus
+        programas). Observación obligatoria (422 OBSERVACION_REQUERIDA).
         Publica evidencia.rechazada.v1. El postulante sube una versión nueva.'
       parameters:
       - name: evidenciaId
@@ -426,11 +428,11 @@ paths:
   /tutor/evidencias-por-revisar:
     get:
       operationId: listarEvidenciasPorRevisar
-      summary: 'Bandeja del tutor: evidencias por revisar'
+      summary: 'Bandeja de revisión: evidencias por revisar'
       tags:
       - revision
-      description: 'Roles: tutor (solo postulantes asignados). Evidencias EN_REVISION de las inscripciones donde
-        el usuario es el tutor vigente.'
+      description: 'Roles: tutor y coordinador. Evidencias EN_REVISION de las inscripciones activas donde el
+        usuario es el tutor vigente o coordinador del programa.'
       parameters:
       - name: inscripcionId
         in: query
