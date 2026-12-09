@@ -119,6 +119,17 @@ Tomados del enunciado de la universidad. Todos se filtran por rol (sección 6) y
 | 7 | Seguimientos realizados | Total de seguimientos registrados en el periodo |
 | 8 | Seguimientos sin respuesta | Seguimientos que cumplen la definición de "sin respuesta" (sección 2) |
 
+**Gráficos del dashboard** (`GET /dashboard` → `graficos`, mismo alcance por rol y mismos filtros que los indicadores; solo inscripciones activas):
+
+| Gráfico | Cálculo |
+|---|---|
+| Distribución del riesgo | Inscripciones por nivel del semáforo |
+| Cumplimiento por curso | Avance promedio de las inscripciones de cada curso |
+| Postulantes por programa | Postulantes distintos por programa y su avance promedio |
+| Seguimientos por tutor | Seguimientos del periodo por tutor; aparte, los que siguen sin respuesta pasadas las horas del parámetro |
+| Actividades completadas y pendientes | Completada = actividad con evidencia aprobada; el resto, pendiente |
+| Cumplimiento de fechas | Por actividad: **a tiempo** o **tarde** comparando la carga de la evidencia aprobada con la fecha límite de la actividad; pendientes **vencidas** (fecha pasada), **por vencer** (vence en 7 días) o **en plazo**. No considera prórrogas individuales |
+
 **Reporte 1. Individual del postulante** (PDF). Datos personales, programa, cursos asignados, actividades realizadas, evidencias entregadas, seguimientos realizados, observaciones, estado actual, nivel de cumplimiento (avance % y semáforo).
 
 **Reporte 2. Matriz consolidada de seguimiento** (Excel y PDF). Una fila por inscripción: nombre del postulante, programa, fecha de inscripción, avance %, días pendientes, tutor asignado, número de seguimientos, estado, riesgo.

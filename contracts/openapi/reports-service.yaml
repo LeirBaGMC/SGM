@@ -474,6 +474,71 @@ components:
           - string
           - 'null'
           format: date-time
+    GraficosDashboard:
+      type: object
+      description: 'Series de los gráficos del dashboard, con el mismo alcance (rol) y filtros que los indicadores.
+        Solo inscripciones activas.'
+      properties:
+        porPrograma:
+          type: array
+          description: Distribución de postulantes por programa, de mayor a menor.
+          items:
+            type: object
+            properties:
+              programaId:
+                type: string
+              nombre:
+                type: string
+              postulantes:
+                type: integer
+              avancePromedio:
+                type: number
+                minimum: 0
+                maximum: 100
+            required: [programaId, nombre, postulantes, avancePromedio]
+        porTutor:
+          type: array
+          description: Seguimientos realizados por tutor en el periodo, de mayor a menor.
+          items:
+            type: object
+            properties:
+              tutorId:
+                type: string
+              nombre:
+                type: string
+              seguimientos:
+                type: integer
+              sinRespuesta:
+                type: integer
+                description: Sin respuesta pasadas las horas del parámetro.
+            required: [tutorId, nombre, seguimientos, sinRespuesta]
+        actividades:
+          type: object
+          description: Actividades de las inscripciones activas; completada = con evidencia aprobada.
+          properties:
+            completadas:
+              type: integer
+            pendientes:
+              type: integer
+          required: [completadas, pendientes]
+        fechas:
+          type: object
+          description: 'Cumplimiento de fechas por actividad. aTiempo/tarde comparan la carga de la evidencia
+            aprobada con la fecha límite de la actividad; vencidas = pendientes con la fecha pasada; porVencer =
+            pendientes que vencen en los próximos 7 días; enPlazo = el resto de pendientes.'
+          properties:
+            aTiempo:
+              type: integer
+            tarde:
+              type: integer
+            vencidas:
+              type: integer
+            porVencer:
+              type: integer
+            enPlazo:
+              type: integer
+          required: [aTiempo, tarde, vencidas, porVencer, enPlazo]
+      required: [porPrograma, porTutor, actividades, fechas]
     Dashboard:
       type: object
       properties:
@@ -516,6 +581,8 @@ components:
         seguimientosSinRespuesta:
           type: integer
           description: 8. Seguimientos sin respuesta pasadas las horas del parámetro (72).
+        graficos:
+          $ref: '#/components/schemas/GraficosDashboard'
       required:
       - generadoEn
       - totalPostulantes
