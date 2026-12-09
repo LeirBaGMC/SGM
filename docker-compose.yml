@@ -178,6 +178,9 @@ services:
       DATABASE_URL: postgresql+psycopg://chatbot:${DB_SERVICES_PASSWORD}@postgres:5432/chatbot
       LLM_PROVIDER: ollama
       OLLAMA_URL: http://ollama:11434
+      # Opcional: n8n como cerebro del asistente (vacío = solo reglas locales). Ver app/n8n.py.
+      N8N_WEBHOOK_URL: ${N8N_WEBHOOK_URL:-}
+      N8N_WEBHOOK_TOKEN: ${N8N_WEBHOOK_TOKEN:-}
 
 volumes:
   postgres-data:

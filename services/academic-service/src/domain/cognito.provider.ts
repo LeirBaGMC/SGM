@@ -40,9 +40,37 @@ export class CognitoProvider extends IdentityProvider {
         apellidos: attrs.family_name ?? "",
       };
     } catch {
+      const local = await this.profileFromUserInfo(user);
+      if (local) return local;
       throw new ServiceUnavailableException(
         "No se pudo consultar el perfil de Cognito.",
       );
+    }
+  }
+
+  /**
+   * Solo desarrollo local: si COGNITO_DOMAIN está definido y no hay credenciales de AWS con acceso
+   * al User Pool, el perfil sale de /oauth2/userInfo con el Access Token del propio usuario.
+   */
+  private async profileFromUserInfo(
+    user: AuthUser,
+  ): Promise<IdentityProfile | null> {
+    const domain = process.env.COGNITO_DOMAIN;
+    if (!domain || !user.accessToken) return null;
+    try {
+      const res = await fetch(`${domain.replace(/\/$/, "")}/oauth2/userInfo`, {
+        headers: { Authorization: `Bearer ${user.accessToken}` },
+      });
+      if (!res.ok) return null;
+      const attrs = (await res.json()) as Record<string, string | undefined>;
+      if (!attrs.email || attrs.sub !== user.sub) return null;
+      return {
+        email: attrs.email,
+        nombres: attrs.given_name ?? attrs.name ?? "",
+        apellidos: attrs.family_name ?? "",
+      };
+    } catch {
+      return null;
     }
   }
 
