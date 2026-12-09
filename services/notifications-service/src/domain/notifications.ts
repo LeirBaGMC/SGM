@@ -10,6 +10,7 @@ const notices: Record<string, [string, string]> = {
   "postulante.registrado.v1": ["REGISTRO", "Registro completado"],
   "inscripcion.creada.v1": ["INSCRIPCION", "Inscripción registrada"],
   "documento.cargado.v1": ["CARGA_DOCUMENTACION", "Documento cargado"],
+  "evidencia.cargada.v1": ["CARGA_DOCUMENTACION", "Evidencia recibida"],
   "evidencia.aprobada.v1": ["EVIDENCIA_APROBADA", "Evidencia aprobada"],
   "evidencia.rechazada.v1": ["EVIDENCIA_RECHAZADA", "Evidencia rechazada"],
   "riesgo.cambiado.v1": ["RIESGO_ALTO", "Postulante en riesgo alto"],
@@ -60,7 +61,6 @@ export class Notifications implements OnModuleInit {
         "tutor.reasignado.v1",
         "actividad.actualizada.v1",
         "plazo.prorrogado.v1",
-        "evidencia.cargada.v1",
         "avance.actualizado.v1",
         "revision.diaria.solicitada.v1",
       ],
@@ -182,18 +182,21 @@ export class Notifications implements OnModuleInit {
           (x) => x.tipo === "inscripcion" && !cancelled.has(x.id),
         )) {
           const d = i.datos as Data,
-            fechaLimiteEfectiva = new Date(
-              String(deadlines.get(i.id) ?? d.fechaLimite),
-            );
-          const days = remaining(fecha, fechaLimiteEfectiva),
-            umbral = threshold(days);
-          if (umbral === undefined) continue;
-          const names: string[] = [];
+            prorroga = deadlines.get(i.id);
+          /* Cada actividad avisa según su propia fecha límite. Una prórroga extiende todo el
+             plazo del postulante, y siempre es posterior a la fecha de cada actividad. */
+          const groups = new Map<number, string[]>();
           for (const a of activities.filter(
             (x) =>
               (x.datos as Data).cursoId === d.cursoId &&
               !approved.has(i.id + ":" + x.id),
           )) {
+            const fechaLimiteEfectiva = new Date(
+              String(prorroga ?? (a.datos as Data).fechaLimite ?? d.fechaLimite),
+            );
+            const days = remaining(fecha, fechaLimiteEfectiva),
+              umbral = threshold(days);
+            if (umbral === undefined) continue;
             const created = await tx.recordatorio.createMany({
               data: {
                 inscripcionId: i.id,
@@ -203,13 +206,19 @@ export class Notifications implements OnModuleInit {
               },
               skipDuplicates: true,
             });
-            if (created.count) names.push(String((a.datos as Data).nombre));
+            if (!created.count) continue;
+            groups.set(days, [
+              ...(groups.get(days) ?? []),
+              String((a.datos as Data).nombre),
+            ]);
           }
-          if (names.length)
+          for (const [days, names] of [...groups].sort(
+            ([a], [b]) => a - b,
+          ))
             await queue(
               tx,
               {
-                origen: id + ":" + i.id,
+                origen: id + ":" + i.id + ":" + days,
                 destinatarioId: String(d.postulanteId),
                 postulanteId: String(d.postulanteId),
                 inscripcionId: i.id,

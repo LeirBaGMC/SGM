@@ -70,9 +70,10 @@ Estados: `PENDIENTE → EN_REVISION → APROBADA | RECHAZADA`.
 
 ## 5. Notificaciones (dueño: notifications-service)
 
-Correos al postulante: registro, inscripción, carga de documentación, evidencia aprobada, evidencia rechazada (con observación), recordatorios de vencimiento. Correo al tutor: postulante pasa a riesgo alto.
+Correos al postulante: registro, inscripción, carga de documentación (documentos del perfil y evidencias recibidas), evidencia aprobada, evidencia rechazada (con observación), recordatorios de vencimiento. Correo al tutor: postulante pasa a riesgo alto.
 
 **Alertas por vencimiento.** Revisión diaria 08:00 `America/Guayaquil`. Para cada actividad pendiente cuya fecha límite efectiva esté a 15, 10, 5, 3 o 1 día, se envía un recordatorio.
+- La fecha límite efectiva de una actividad es su propia fecha límite o, si el postulante tiene una prórroga vigente, la fecha prorrogada (siempre posterior). Las actividades que vencen el mismo día van en un solo correo.
 - Clave única: `inscripcionId + actividadId + umbral + fechaLimiteEfectiva`. Una prórroga cambia la fecha y habilita recordatorios nuevos.
 - Se envía el recordatorio del umbral `U` en la primera revisión en que `díasRestantes ≤ U`, si todavía no se envió y `díasRestantes` es mayor que el siguiente umbral más bajo. Así, si el sistema estuvo apagado el día 15 y hoy faltan 12, se envía **un** recordatorio. Nunca se envían dos el mismo día.
 - El texto del correo siempre muestra los días **reales** que faltan ("Te quedan 12 días"), no el número del umbral.
