@@ -99,7 +99,20 @@ export interface Postulacion {
   asignacion: Asignacion | null;
 }
 
+/** Datos de contacto y formación del postulante (solo en GET /inscripciones/{id}). */
+export interface ContactoPostulante {
+  nombres: string;
+  apellidos: string;
+  email: string;
+  telefono?: string | null;
+  ciudad?: string | null;
+  tituloTercerNivel?: string | null;
+  institucionTitulo?: string | null;
+  aniosExperiencia?: number | null;
+}
+
 export interface Inscripcion {
+  postulante?: ContactoPostulante | null;
   id: string;
   postulanteId: string;
   cursoId: string;

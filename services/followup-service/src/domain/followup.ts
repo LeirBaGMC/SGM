@@ -499,6 +499,13 @@ export class Followup {
         requiereRespuesta: row.requiereRespuesta,
         proximaAccion: row.proximaAccion,
         fechaProximaAccion: row.fechaProximaAccion?.toISOString() ?? null,
+        observaciones: row.observaciones,
+        recomendaciones: row.recomendaciones,
+        compromisos: row.compromisos.map((x) => ({
+          compromisoId: x.id,
+          descripcion: x.descripcion,
+          fechaLimite: x.fechaLimite?.toISOString() ?? null,
+        })),
       });
       if (fechaRespuesta) {
         row = await tx.seguimiento.update({
@@ -584,6 +591,37 @@ export class Followup {
       );
     });
   }
+  /** compromiso.actualizado.v1: deja en la bitácora y el historial quién agregó o cerró cada compromiso. */
+  private emitCommitment(
+    tx: Tx,
+    u: AuthUser,
+    f: {
+      id: string;
+      aggregateVersion: number;
+      casoId: string;
+      inscripcionId: string;
+      postulanteId: string;
+    },
+    c: {
+      id: string;
+      descripcion: string;
+      fechaLimite: Date | null;
+      cumplido: boolean;
+    },
+    operacion: "AGREGADO" | "CUMPLIDO" | "REABIERTO",
+  ) {
+    return this.emit(tx, u, "compromiso.actualizado.v1", f, {
+      compromisoId: c.id,
+      seguimientoId: f.id,
+      casoId: f.casoId,
+      inscripcionId: f.inscripcionId,
+      postulanteId: f.postulanteId,
+      operacion,
+      descripcion: c.descripcion,
+      fechaLimite: c.fechaLimite?.toISOString() ?? null,
+      cumplido: c.cumplido,
+    });
+  }
   async agregarCompromiso(u: AuthUser, id: string, b: D.CrearCompromiso) {
     return this.db.$transaction(async (tx) => {
       await this.followup(tx, u, id, "write");
@@ -594,10 +632,11 @@ export class Followup {
           fechaLimite: parse(b.fechaLimite),
         },
       });
-      await tx.seguimiento.update({
+      const f = await tx.seguimiento.update({
         where: { id },
         data: { aggregateVersion: { increment: 1 } },
       });
+      await this.emitCommitment(tx, u, f, c, "AGREGADO");
       return c;
     });
   }
@@ -617,10 +656,17 @@ export class Followup {
       const { seguimientoId, ...c } = await tx.compromiso.findUniqueOrThrow({
         where: { id: compromisoId },
       });
-      await tx.seguimiento.update({
+      const f = await tx.seguimiento.update({
         where: { id },
         data: { aggregateVersion: { increment: 1 } },
       });
+      await this.emitCommitment(
+        tx,
+        u,
+        f,
+        c,
+        c.cumplido ? "CUMPLIDO" : "REABIERTO",
+      );
       return c;
     });
   }

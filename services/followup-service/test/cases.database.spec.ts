@@ -196,8 +196,23 @@ const url = process.env.TEST_DATABASE_URL;
       where: { payload: { path: ["aggregateId"], equals: seguimiento } },
     });
     expect(events.map((e) => e.eventType).sort()).toEqual([
+      "compromiso.actualizado.v1",
       "seguimiento.registrado.v1",
       "seguimiento.respondido.v1",
     ]);
+    const data = (type: string) =>
+      (
+        events.find((e) => e.eventType === type)?.payload as {
+          data: Record<string, unknown>;
+        }
+      ).data;
+    expect(data("seguimiento.registrado.v1").compromisos).toEqual([
+      { compromisoId: compromiso, descripcion: "Enviar evidencia", fechaLimite: null },
+    ]);
+    expect(data("compromiso.actualizado.v1")).toMatchObject({
+      compromisoId: compromiso,
+      operacion: "CUMPLIDO",
+      cumplido: true,
+    });
   });
 });

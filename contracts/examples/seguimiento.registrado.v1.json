@@ -22,6 +22,15 @@
     "resultado": "ejemplo de resultado",
     "requiereRespuesta": true,
     "proximaAccion": "ejemplo de proximaAccion",
-    "fechaProximaAccion": "2026-12-03T15:00:00Z"
+    "fechaProximaAccion": "2026-12-03T15:00:00Z",
+    "observaciones": "El postulante tiene poco tiempo esta semana",
+    "recomendaciones": "Reservar dos horas diarias",
+    "compromisos": [
+      {
+        "compromisoId": "5c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+        "descripcion": "Entregar el proyecto final",
+        "fechaLimite": "2026-12-10T23:59:00Z"
+      }
+    ]
   }
 }

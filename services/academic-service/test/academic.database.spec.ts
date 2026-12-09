@@ -391,7 +391,17 @@ suite("Flujo HTTP con PostgreSQL real y outbox transaccional", () => {
     ).expect(409);
   });
   it("limita visibilidad y revoca acceso del tutor anterior", async () => {
-    await call("tutor", "get", `/inscripciones/${inscripcionId}`).expect(200);
+    const ficha = await call(
+      "tutor",
+      "get",
+      `/inscripciones/${inscripcionId}`,
+    ).expect(200);
+    expect(ficha.body.postulante).toMatchObject({
+      nombres: "Ana",
+      apellidos: "Demo",
+    });
+    expect(ficha.body.postulante).not.toHaveProperty("numeroIdentificacion");
+    expect(ficha.body.postulante).not.toHaveProperty("fechaNacimiento");
     await call("tutor2", "get", `/inscripciones/${inscripcionId}`).expect(403);
     await call("coordinador", "put", `/inscripciones/${inscripcionId}/tutor`, {
       tutorId: ids.tutor2,

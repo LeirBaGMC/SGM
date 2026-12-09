@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ClipboardCheck, Eye, FileText } from "lucide-react";
+import { ClipboardCheck, Eye, FileText, GraduationCap, Mail, MapPin, Phone } from "lucide-react";
 import { useApi } from "@/shared/api/useApi";
 import type { Pagina } from "@/shared/api/cliente";
 import { formatearFecha, formatearFechaHora } from "@/shared/fechas";
@@ -12,7 +12,7 @@ import { Migas } from "@/shared/ui/Migas";
 import { Semaforo } from "@/shared/ui/Semaforo";
 import { Tabla, type Columna } from "@/shared/ui/Tabla";
 import { EncabezadoPagina, Tarjeta } from "@/shared/ui/Tarjeta";
-import type { Actividad, Inscripcion, ListaActividades } from "@/modules/academic/tipos";
+import type { Actividad, ContactoPostulante, Inscripcion, ListaActividades } from "@/modules/academic/tipos";
 import { useDescarga } from "@/modules/reports/Reportes";
 import { DialogoRevisar } from "@/modules/evidence/EvidenciasPorRevisar";
 import { useAbrirEvidencia } from "@/modules/evidence/descarga";
@@ -46,7 +46,12 @@ export function FichaPostulante() {
   });
   const riesgo = useRiesgo(inscripcionId);
 
-  const nombre = resumen ? nombrePostulante(resumen) : "Postulante";
+  const contacto = inscripcion.data?.postulante;
+  const nombre = resumen
+    ? nombrePostulante(resumen)
+    : contacto
+      ? `${contacto.nombres} ${contacto.apellidos}`.trim()
+      : "Postulante";
   const cursoId = inscripcion.data?.cursoId ?? resumen?.cursoId;
 
   if (inscripcion.isError && avance.isError)
@@ -78,6 +83,8 @@ export function FichaPostulante() {
       {resumen && (
         <p className="-mt-3 mb-4 text-sm text-tinta/70">{[resumen.cursoNombre, resumen.programaNombre].filter(Boolean).join(" · ")}</p>
       )}
+
+      {contacto && <DatosPostulante c={contacto} />}
 
       <div className="mb-4 grid gap-4 md:grid-cols-3">
         <Tarjeta>
@@ -276,6 +283,38 @@ function ActividadesDelPostulante(p: { inscripcionId: string; cursoId?: string; 
         }}
       />
       {revisando && <DialogoRevisar item={revisando} alCerrar={() => setRevisando(null)} />}
+    </Tarjeta>
+  );
+}
+
+/** Información del postulante: cómo contactarlo y su formación. Sin identificación ni fecha de nacimiento. */
+function DatosPostulante({ c }: { c: ContactoPostulante }) {
+  const formacion = [c.tituloTercerNivel, c.institucionTitulo].filter(Boolean).join(" · ");
+  const experiencia =
+    c.aniosExperiencia == null ? null : `${c.aniosExperiencia} ${c.aniosExperiencia === 1 ? "año" : "años"} de experiencia`;
+  const enlace = "underline-offset-2 hover:underline";
+  const datos: { Icono: typeof Mail; texto: string; valor: React.ReactNode }[] = [
+    { Icono: Mail, texto: "Correo", valor: <a className={enlace} href={`mailto:${c.email}`}>{c.email}</a> },
+  ];
+  if (c.telefono)
+    datos.push({ Icono: Phone, texto: "Teléfono", valor: <a className={enlace} href={`tel:${c.telefono}`}>{c.telefono}</a> });
+  if (c.ciudad) datos.push({ Icono: MapPin, texto: "Ciudad", valor: c.ciudad });
+  if (formacion || experiencia)
+    datos.push({ Icono: GraduationCap, texto: "Formación", valor: [formacion, experiencia].filter(Boolean).join(" · ") });
+  return (
+    <Tarjeta className="mb-4">
+      <h2 className="sr-only">Información del postulante</h2>
+      <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 xl:grid-cols-4">
+        {datos.map((d) => (
+          <div key={d.texto} className="flex min-w-0 items-start gap-2">
+            <d.Icono aria-hidden className="mt-0.5 size-4 shrink-0 text-dato" />
+            <div className="min-w-0">
+              <dt className="text-xs text-tinta/70">{d.texto}</dt>
+              <dd className="break-words">{d.valor}</dd>
+            </div>
+          </div>
+        ))}
+      </dl>
     </Tarjeta>
   );
 }

@@ -1265,7 +1265,25 @@ export class AcademicService {
       throw new ForbiddenException(
         "La inscripción no está asignada a tu usuario.",
       );
-    return row;
+    // Datos de contacto y formación para quien acompaña al postulante. No incluye la identificación ni
+    // la fecha de nacimiento (mínimo privilegio, LOPDP).
+    const u = await this.db.usuario.findUnique({
+      where: { id: row.postulanteId },
+      include: { perfil: true },
+    });
+    return {
+      ...row,
+      postulante: u && {
+        nombres: u.nombres,
+        apellidos: u.apellidos,
+        email: u.email,
+        telefono: u.perfil?.telefono ?? u.telefono ?? null,
+        ciudad: u.perfil?.ciudad ?? null,
+        tituloTercerNivel: u.perfil?.tituloTercerNivel ?? null,
+        institucionTitulo: u.perfil?.institucionTitulo ?? null,
+        aniosExperiencia: u.perfil?.aniosExperiencia ?? null,
+      },
+    };
   }
   async inscribirme(user: AuthUser, body: D.InscribirseAsignadoDto) {
     return this.enroll(user, body.asignacionId);

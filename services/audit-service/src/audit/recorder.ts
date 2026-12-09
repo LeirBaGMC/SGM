@@ -23,7 +23,40 @@ const HISTORY: Record<string, [typeof HISTORY_TYPES[number], string]> = {
   'tutor.reasignado': ['ASIGNACION', 'Tutor reasignado'],
   'plazo.prorrogado': ['PRORROGA', 'Plazo prorrogado'],
   'riesgo.cambiado': ['CAMBIO_RIESGO', 'Nivel de riesgo actualizado'],
+  'compromiso.actualizado': ['SEGUIMIENTO', 'Compromiso actualizado'],
 };
+const COMMITMENT: Record<string, [string, string]> = {
+  AGREGADO: ['CREAR', 'Compromiso agregado'],
+  CUMPLIDO: ['CUMPLIR', 'Compromiso cumplido'],
+  REABIERTO: ['REABRIR', 'Compromiso marcado como pendiente'],
+};
+const MAX_TEXT = 300;
+
+function text(value: unknown): string | null {
+  if (typeof value !== 'string' || !value.trim()) return null;
+  const clean = value.trim().replace(/\s+/g, ' ');
+  return clean.length > MAX_TEXT ? clean.slice(0, MAX_TEXT - 1) + '…' : clean;
+}
+
+/** Descripción del historial: para seguimientos y compromisos incluye observaciones y compromisos. */
+export function describe(kind: string, data: Record<string, unknown>, base: string | null): string | null {
+  if (kind === 'seguimiento.registrado') {
+    const parts = [base];
+    const observations = text(data.observaciones);
+    if (observations) parts.push(`Observaciones: ${observations}`);
+    const commitments = Array.isArray(data.compromisos)
+      ? data.compromisos.map((c) => text((c as { descripcion?: unknown })?.descripcion)).filter(Boolean)
+      : [];
+    if (commitments.length) parts.push(`Compromisos: ${commitments.join('; ')}`);
+    return parts.join('. ');
+  }
+  if (kind === 'compromiso.actualizado') {
+    const label = COMMITMENT[String(data.operacion)]?.[1] ?? base;
+    const detail = text(data.descripcion);
+    return detail ? `${label}: ${detail}` : label;
+  }
+  return base;
+}
 const OPERATIONS: Record<string, string> = {
   creada: 'CREAR', registrado: 'REGISTRAR', actualizada: 'ACTUALIZAR', actualizado: 'ACTUALIZAR',
   aprobada: 'APROBAR', rechazada: 'RECHAZAR', asignado: 'ASIGNAR', reasignado: 'REASIGNAR',
@@ -52,7 +85,11 @@ export class Recorder implements OnModuleInit {
     const resourceId = id(event.aggregateId) ?? eventId;
     const applicant = id(data.postulanteId);
     const enrollment = id(data.inscripcionId);
-    const [historyType, description] = HISTORY[kind] ?? [null, null];
+    const [historyType, base] = HISTORY[kind] ?? [null, null];
+    const description = describe(kind, data, base);
+    const operation = kind === 'compromiso.actualizado'
+      ? COMMITMENT[String(data.operacion)]?.[0] ?? 'ACTUALIZAR'
+      : OPERATIONS[action] ?? action.toUpperCase();
     const contact = typeof data.tipoContacto === 'string' && CONTACT_TYPES.includes(data.tipoContacto)
       ? data.tipoContacto : null;
 
@@ -65,7 +102,7 @@ export class Recorder implements OnModuleInit {
         $11::uuid, $12::uuid, $13, $14, $15)`,
       eventId, eventType, id(event.actorId) ?? 'system',
       event.actorRoles.find((role) => ['admin', 'coordinador', 'tutor', 'postulante'].includes(role)) ?? null,
-      OPERATIONS[action] ?? action.toUpperCase(), resource, resourceId, applicant,
+      operation, resource, resourceId, applicant,
       action === 'fallido' ? 'FALLO' : 'EXITO', event.occurredAt, event.correlationId,
       enrollment, historyType, description, contact,
     );
