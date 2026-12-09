@@ -23,12 +23,52 @@ jobs:
       - run: npm run build:packages
       - name: Generar clientes de Prisma
         run: for s in academic evidence followup notifications audit; do npm run prisma:generate -w @sgm/$s-service; done
-      - name: Tipos y pruebas
+      - name: Tipos y pruebas de librerías
         run: |
           npm test -w @sgm/events -w @sgm/auth
-          for s in academic evidence followup notifications audit; do
-            npm run lint:types -w @sgm/$s-service
-            npm test -w @sgm/$s-service
+          for service in academic evidence followup notifications audit; do
+            npm run lint:types -w "@sgm/$service-service"
+          done
+      - name: Pruebas de servicios NestJS con integraciones
+        shell: bash
+        run: |
+          for spec in academic:55432 evidence:55433 followup:55435 notifications:55434 audit:55437; do
+            service=${spec%:*}
+            port=${spec#*:}
+            compose=(docker compose -p "sgm-ci-$service" -f "services/$service-service/compose.test.yml")
+            dependencies=(postgres)
+            case "$service" in
+              evidence) dependencies+=(minio) ;;
+              notifications) dependencies+=(mailpit) ;;
+              audit) dependencies+=(rabbitmq) ;;
+            esac
+            "${compose[@]}" up -d --wait --wait-timeout 90 "${dependencies[@]}"
+
+            export TEST_DATABASE_URL="postgresql://${service}_test:${service}_test_only@127.0.0.1:$port/${service}_test"
+            case "$service" in
+              evidence)
+                curl -fsS --retry 15 --retry-all-errors --retry-delay 1 --max-time 3 \
+                  http://127.0.0.1:59000/minio/health/ready
+                ;;
+              notifications)
+                curl -fsS --retry 15 --retry-all-errors --retry-delay 1 --max-time 3 \
+                  http://127.0.0.1:58025/api/v1/info >/dev/null
+                ;;
+              audit)
+                export DATABASE_URL="$TEST_DATABASE_URL"
+                export TEST_AUDIT_RABBITMQ_URL="amqp://audit_test:audit_test_only@127.0.0.1:56737"
+                npm run migrate:deploy -w @sgm/audit-service
+                ;;
+            esac
+            npm test -w "@sgm/$service-service" -- --runInBand
+          done
+      - name: Recoger logs y limpiar contenedores de prueba
+        if: always()
+        run: |
+          for service in academic evidence followup notifications audit; do
+            compose=(docker compose -p "sgm-ci-$service" -f "services/$service-service/compose.test.yml")
+            if [ "${{ job.status }}" = failure ]; then "${compose[@]}" logs --tail=80; fi
+            "${compose[@]}" down --volumes
           done
 
   frontend:
@@ -61,7 +101,18 @@ jobs:
       - run: ruff check packages/py-common services/reports-service services/chatbot-service templates/fastapi-service
       - run: ruff format --check packages/py-common services/reports-service services/chatbot-service templates/fastapi-service
       - run: cd packages/py-common && pytest -q
-      - run: cd services/reports-service && pytest -q
+      - name: Pruebas de reports con PostgreSQL
+        env:
+          TEST_DATABASE_URL: postgresql+psycopg://reports_test:reports_test_only@127.0.0.1:55436/reports_test
+        run: |
+          docker compose -p sgm-ci-reports -f services/reports-service/compose.test.yml up -d --wait --wait-timeout 90 postgres
+          cd services/reports-service && pytest -q
+      - name: Recoger logs y limpiar PostgreSQL de reports
+        if: always()
+        run: |
+          compose=(docker compose -p sgm-ci-reports -f services/reports-service/compose.test.yml)
+          if [ "${{ job.status }}" = failure ]; then "${compose[@]}" logs --tail=80; fi
+          "${compose[@]}" down --volumes
       - run: cd services/chatbot-service && pytest -q
 
   contratos:

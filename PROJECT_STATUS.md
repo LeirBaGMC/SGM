@@ -37,6 +37,7 @@
 | El coordinador revisa evidencias de sus programas | Claude | #44 | 🔄 En revisión | Contrato aprobado por Katty el 2026-12-09 |
 | Ficha del tutor con contacto del postulante; observaciones y compromisos en el historial | Claude | `feature/seguimiento-trazabilidad` | 🔄 En revisión | Nuevo evento `compromiso.actualizado.v1`. Contrato aprobado el 2026-12-09 |
 | Contexto del proyecto, índice de documentación y mejoras futuras | Claude | `feature/contexto-proyecto` | 🔄 En revisión | docs/CONTEXTO.md, docs/README.md, docs/mejoras-futuras.md |
+| Pruebas de integración en CI | Codex | `feature/ci-integracion` | Implementado | El workflow reutiliza los Compose de prueba y activa las suites existentes de academic, evidence, followup, notifications, audit y reports. |
 | Matriz de skills | ChatGPT | `docs/skills-matrix.md` | ⏳ Pendiente | Llenar con evidencia real, día a día |
 
 Leyenda: ⏳ Pendiente · 🔨 En curso · ✅ Terminado · ❌ Bloqueado
