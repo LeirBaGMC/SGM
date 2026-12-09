@@ -5,11 +5,9 @@ import {
   FileText,
   FolderKanban,
   Gauge,
-  HelpCircle,
   History,
   LayoutDashboard,
   ListChecks,
-  MessageSquareWarning,
   Settings,
   UserCircle,
   UserCog,
@@ -25,7 +23,10 @@ export interface Pantalla {
   roles: readonly Rol[];
 }
 
-/** Pantallas del menú (docs/diseno/mapa-pantallas.md §4). */
+/**
+ * Pantallas del menú (docs/diseno/mapa-pantallas.md §4). Preguntas frecuentes y Consultas escaladas
+ * dependen del chatbot (opcional, sin implementar) y no se muestran hasta que exista.
+ */
 export const PANTALLAS: Pantalla[] = [
   { ruta: "/dashboard", etiqueta: "Dashboard", icono: LayoutDashboard, roles: ["admin", "coordinador"] },
   { ruta: "/admin/programas", etiqueta: "Programas y coordinadores", icono: FolderKanban, roles: ["admin"] },
@@ -35,8 +36,6 @@ export const PANTALLAS: Pantalla[] = [
   { ruta: "/coordinador/programas", etiqueta: "Mis programas", icono: FolderKanban, roles: ["coordinador"] },
   { ruta: "/coordinador/inscripciones", etiqueta: "Asignación de tutores", icono: Users, roles: ["coordinador"] },
   { ruta: "/coordinador/evidencias", etiqueta: "Evidencias por revisar", icono: ClipboardCheck, roles: ["coordinador"] },
-  { ruta: "/coordinador/faq", etiqueta: "Preguntas frecuentes", icono: HelpCircle, roles: ["coordinador"] },
-  { ruta: "/coordinador/consultas", etiqueta: "Consultas escaladas", icono: MessageSquareWarning, roles: ["coordinador"] },
   { ruta: "/reportes", etiqueta: "Reportes", icono: BarChart3, roles: ["admin", "coordinador"] },
   { ruta: "/tutor/postulantes", etiqueta: "Mis postulantes", icono: Users, roles: ["tutor"] },
   { ruta: "/tutor/evidencias", etiqueta: "Evidencias por revisar", icono: ClipboardCheck, roles: ["tutor"] },
