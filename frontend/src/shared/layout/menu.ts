@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  Bot,
   BookOpen,
   ClipboardCheck,
   FileText,
@@ -44,6 +45,12 @@ export const PANTALLAS: Pantalla[] = [
   { ruta: "/postulante/actividades", etiqueta: "Mis actividades", icono: ListChecks, roles: ["postulante"] },
   { ruta: "/postulante/documentos", etiqueta: "Mis documentos", icono: FileText, roles: ["postulante"] },
   { ruta: "/postulante/perfil", etiqueta: "Perfil", icono: UserCircle, roles: ["postulante"] },
+  {
+    ruta: "/asistente",
+    etiqueta: "Asistente virtual",
+    icono: Bot,
+    roles: ["admin", "coordinador", "tutor", "postulante"],
+  },
 ];
 
 export const TITULO_ROL: Record<Rol, string> = {

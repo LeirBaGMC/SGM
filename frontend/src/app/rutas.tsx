@@ -29,6 +29,10 @@ const MisDocumentos = lazy(() => import("@/modules/evidence/MisDocumentos").then
 const Bitacora = lazy(() => import("@/modules/audit/Bitacora").then((m) => ({ default: m.Bitacora })));
 const Dashboard = lazy(() => import("@/modules/reports/Dashboard").then((m) => ({ default: m.Dashboard })));
 const Reportes = lazy(() => import("@/modules/reports/Reportes").then((m) => ({ default: m.Reportes })));
+const chatbot = () => import("@/modules/chatbot");
+const Asistente = lazy(() => chatbot().then((m) => ({ default: m.Asistente })));
+const GestionFaq = lazy(() => chatbot().then((m) => ({ default: m.GestionFaq })));
+const ConsultasEscaladas = lazy(() => chatbot().then((m) => ({ default: m.ConsultasEscaladas })));
 const tutor = () => import("@/modules/followup/tutor");
 const MisPostulantes = lazy(() => tutor().then((m) => ({ default: m.MisPostulantes })));
 const FichaPostulante = lazy(() => tutor().then((m) => ({ default: m.FichaPostulante })));
@@ -54,6 +58,9 @@ const CONSTRUIDAS: Record<string, ReactNode> = {
   "/tutor/postulantes": <MisPostulantes />,
   "/dashboard": <Dashboard />,
   "/reportes": <Reportes />,
+  "/asistente": <Asistente />,
+  "/coordinador/faq": <GestionFaq />,
+  "/coordinador/consultas": <ConsultasEscaladas />,
 };
 
 /** Pantallas internas sin entrada en el menú (se llega desde "Mis programas"). */

@@ -8,6 +8,7 @@ from . import problems
 from .config import settings
 from .db import engine
 from .events import bus, relay
+from .routes import router
 
 logging.basicConfig(
     level=logging.INFO, format='{"time":"%(asctime)s","level":"%(levelname)s","logger":"%(name)s","msg":"%(message)s"}'
@@ -62,4 +63,4 @@ async def health(response: Response) -> dict:
     return {"status": "ok", "db": db, "rabbit": rabbit}
 
 
-# Aquí se incluyen los routers del dominio: app.include_router(...)
+app.include_router(router)
