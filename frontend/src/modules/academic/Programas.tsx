@@ -15,11 +15,11 @@ import { nombreCompleto, type Programa, type Usuario } from "./tipos";
 
 const CLAVE = ["academic", "programas"] as const;
 
-const esquemaPrograma = z.object({
+export const esquemaPrograma = z.object({
   nombre: z.string().trim().min(3, "Mínimo 3 caracteres.").max(150, "Máximo 150 caracteres."),
   descripcion: z.string().trim().max(2000, "Máximo 2000 caracteres."),
 });
-type ValoresPrograma = z.infer<typeof esquemaPrograma>;
+export type ValoresPrograma = z.infer<typeof esquemaPrograma>;
 
 const columnas: Columna<Programa>[] = [
   { clave: "nombre", titulo: "Programa", celda: (p) => p.nombre },

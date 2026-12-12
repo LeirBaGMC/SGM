@@ -87,7 +87,8 @@ Estados de envío: `PENDING → SENDING → SENT | FAILED`. Se guarda el ID de m
 | Acción | admin | coordinador | tutor | postulante |
 |---|---|---|---|---|
 | Usuarios y roles | ✅ | — | — | — |
-| Crear, editar y desactivar programas; asignar coordinadores | ✅ | solo lectura de sus programas | — | — |
+| Crear programas | ✅ | ✅ (asignado como coordinador del programa creado) | — | — |
+| Editar y desactivar programas; asignar coordinadores | ✅ | solo lectura de sus programas | — | — |
 | Convocatorias, cursos, actividades y ponderaciones | ✅ | solo de sus programas | — | — |
 | Parámetros (umbrales de riesgo, plazos) | ✅ | — | — | — |
 | Asignar curso, asignar o reasignar tutor, prórrogas | ✅ | solo de sus programas | — | — |

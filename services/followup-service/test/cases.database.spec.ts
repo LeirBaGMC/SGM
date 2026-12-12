@@ -206,6 +206,7 @@ const url = process.env.TEST_DATABASE_URL;
           data: Record<string, unknown>;
         }
       ).data;
+    expect(data("seguimiento.registrado.v1").numeroSeguimiento).toBe(data("seguimiento.registrado.v1").numeroCaso + "-01");
     expect(data("seguimiento.registrado.v1").compromisos).toEqual([
       { compromisoId: compromiso, descripcion: "Enviar evidencia", fechaLimite: null },
     ]);

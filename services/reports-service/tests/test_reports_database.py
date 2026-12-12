@@ -126,6 +126,8 @@ async def test_reports_with_postgres(monkeypatch, tmp_path):
                     "inscripcionId": enrollment,
                     "tutorId": tutor,
                     "casoId": case,
+                    "numeroSeguimiento": "SEG-2026-000123-01",
+                    "observaciones": "Nota de seguimiento",
                     "fechaHora": "2026-02-01T00:00:00Z",
                     "tipoContacto": "CORREO",
                     "accion": "=Texto",
@@ -176,6 +178,7 @@ async def test_reports_with_postgres(monkeypatch, tmp_path):
                     pdf.write_bytes(report.content)
                     extracted = subprocess.check_output(["pdftotext", str(pdf), "-"]).decode()
                     assert "Ana Reportes" in extracted and "Validada" in extracted
+                    assert ("Nota de seguimiento" in extracted) == (role != "postulante")
 
             for subject, role in [(old, "tutor"), (guest, "coordinador"), (guest, "postulante")]:
                 assert (await get("/dashboard", subject, role, programaId=program)).json()["totalPostulantes"] == 0
@@ -197,6 +200,7 @@ async def test_reports_with_postgres(monkeypatch, tmp_path):
                         assert sheet["A2"].value == "Ana Reportes"
                     if endpoint == "trazabilidad" and count == 2:
                         assert sheet["E2"].data_type == "s" and sheet["E2"].value == "=Texto"
+                        assert sheet["A2"].value == "SEG-2026-000123-01"
                         assert sheet["I2"].value == "CERRADO_RESUELTO"
                 assert (await get("/reportes/" + endpoint, user, "postulante", formato="pdf")).status_code == 403
                 pdf_report = await get("/reportes/" + endpoint, tutor, "tutor", formato="pdf", programaId=program)

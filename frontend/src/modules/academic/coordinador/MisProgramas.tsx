@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { CalendarRange, Users } from "lucide-react";
+import { CalendarRange, Plus, Users } from "lucide-react";
+import { Boton } from "@/shared/ui/Boton";
+import { Dialogo } from "@/shared/ui/Dialogo";
+import { CampoArea, CampoTexto, Formulario } from "@/shared/ui/Formulario";
+import { useMutacion } from "@/shared/api/useMutacion";
+import { esquemaPrograma, type ValoresPrograma } from "../Programas";
 import { useApi } from "@/shared/api/useApi";
 import type { Pagina } from "@/shared/api/cliente";
 import { EncabezadoPagina, Tarjeta } from "@/shared/ui/Tarjeta";
@@ -28,10 +33,16 @@ const columnas: Columna<Programa>[] = [
   },
 ];
 
-/** Mis programas (coordinador, solo lectura: D-19). Punto de entrada a convocatorias y postulantes. */
+/** Mis programas (coordinador). Punto de entrada a convocatorias y postulantes. */
 export function MisProgramas() {
   const api = useApi();
   const [filtros, setFiltros] = useState({ page: 1, size: 20 });
+  const [creando, setCreando] = useState(false);
+  const cerrar = () => setCreando(false);
+  const crear = useMutacion(
+    (datos: ValoresPrograma) => api.post<Programa>("academic", "/programas", datos),
+    { exito: "Programa creado.", invalidar: [CLAVES.programas], alTerminar: cerrar },
+  );
   const consulta = useQuery({
     queryKey: [...CLAVES.programas, filtros],
     queryFn: ({ signal }) => api.get<Pagina<Programa>>("academic", "/programas", { query: filtros, signal }),
@@ -40,7 +51,10 @@ export function MisProgramas() {
 
   return (
     <>
-      <EncabezadoPagina titulo="Mis programas" />
+      <EncabezadoPagina
+        titulo="Mis programas"
+        acciones={<Boton onClick={() => setCreando(true)}><Plus aria-hidden className="size-4" />Agregar programa</Boton>}
+      />
       <Tarjeta>
         <TablaPaginada
           etiqueta="Mis programas"
@@ -51,7 +65,7 @@ export function MisProgramas() {
           reintentar={() => void consulta.refetch()}
           claveFila={(p) => p.id}
           alCambiarPagina={(page) => setFiltros((f) => ({ ...f, page }))}
-          vacio="Todavía no coordinas ningún programa. Pide al administrador que te asigne uno."
+          vacio="Todavía no coordinas ningún programa."
           acciones={(p) => (
             <>
               <Link to={`/coordinador/programas/${p.id}/convocatorias`} className={claseEnlaceBoton} aria-label={`Convocatorias de ${p.nombre}`}>
@@ -66,6 +80,19 @@ export function MisProgramas() {
           )}
         />
       </Tarjeta>
+      <Dialogo abierto={creando} alCerrar={cerrar} titulo="Nuevo programa">
+        <Formulario
+          esquema={esquemaPrograma}
+          valoresIniciales={{ nombre: "", descripcion: "" }}
+          alEnviar={(datos) => crear.mutateAsync(datos).catch(() => {})}
+          alCancelar={cerrar}
+        >
+          <div className="grid gap-4">
+            <CampoTexto<ValoresPrograma> nombre="nombre" etiqueta="Nombre" requerido />
+            <CampoArea<ValoresPrograma> nombre="descripcion" etiqueta="Descripción" />
+          </div>
+        </Formulario>
+      </Dialogo>
     </>
   );
 }

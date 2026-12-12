@@ -229,7 +229,9 @@ class Snapshot:
         soon = now + timedelta(days=DIAS_POR_VENCER)
         for row in active:
             for activity in self.activity_ids(row):
-                deadline = instant(self.get("activity", activity).get("fechaLimite"))
+                extension = self.get("deadline_extension", row["inscripcionId"]).get("fechaLimite")
+                activity_deadline = self.get("activity", activity).get("fechaLimite")
+                deadline = instant(extension or activity_deadline or row.get("fechaLimite"))
                 pair = (row["inscripcionId"], activity)
                 if pair in delivered:
                     loaded = delivered[pair]

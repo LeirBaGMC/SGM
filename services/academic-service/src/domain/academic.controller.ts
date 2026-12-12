@@ -132,7 +132,7 @@ export class AcademicController {
   }
 
   @Post("programas")
-  @Roles("admin")
+  @Roles("admin", "coordinador")
   @HttpCode(201)
   crearPrograma(
     @CurrentUser() user: AuthUser,
