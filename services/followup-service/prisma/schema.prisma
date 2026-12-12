@@ -63,6 +63,7 @@ model Caso {
   abiertoEn DateTime @default(now()) @db.Timestamptz(6)
   cerradoEn DateTime? @db.Timestamptz(6)
   aggregateVersion Int @default(1)
+  ultimoSeguimiento Int @default(0)
   seguimientos Seguimiento[]
   @@index([inscripcionId])
 }

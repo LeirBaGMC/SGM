@@ -189,6 +189,22 @@ suite("Flujo HTTP con PostgreSQL real y outbox transaccional", () => {
     expect(await db.outboxEvent.count({ where })).toBe(1);
   });
 
+  it("asigna el programa nuevo al coordinador que lo crea", async () => {
+    const body = { nombre: "Programa " + randomUUID() };
+    await call("tutor", "post", "/programas", body).expect(403);
+    const created = await call("coordinador", "post", "/programas", body).expect(201);
+    const id = created.body.id;
+    await call("coordinador", "get", "/programas/" + id).expect(200);
+    await call("ajeno", "get", "/programas/" + id).expect(403);
+    const events = await db.outboxEvent.findMany({
+      where: { eventType: "programa.coordinadores.actualizados.v1" },
+    });
+    expect(events.some((event) => {
+      const payload = event.payload as { aggregateId?: string; data?: { coordinadorIds?: string[] } };
+      return payload.aggregateId === id && payload.data?.coordinadorIds?.includes(ids.coordinador);
+    })).toBe(true);
+  });
+
   it("crea el catálogo, impide gestionar programas ajenos y exige ponderaciones", async () => {
     programaId = (
       await call("admin", "post", "/programas", {

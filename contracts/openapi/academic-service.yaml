@@ -3,7 +3,7 @@
 openapi: 3.1.0
 info:
   title: SGM - academic-service
-  version: 1.1.0
+  version: 1.2.0
   description: Programas, convocatorias, cursos, actividades, ponderaciones, parámetros, perfil del postulante,
     consentimiento LOPDP, postulaciones, inscripciones, asignación de tutor, prórrogas y gestión de roles (grupos
     de Cognito).
@@ -406,7 +406,7 @@ paths:
       summary: Crear un programa
       tags:
       - programas
-      description: 'Roles: admin.'
+      description: 'Roles: admin, coordinador. Si solo actua como coordinador, queda asignado al programa creado.'
       requestBody:
         required: true
         content:

@@ -4,7 +4,7 @@ Los cuatro endpoints de negocio usan una proyección local de PostgreSQL que se 
 
 El dashboard calcula los ocho indicadores sobre las inscripciones visibles. El intervalo desde/hasta se aplica a los seguimientos. El umbral de horas sin respuesta se consulta por HTTP a academic y se conserva en memoria durante PARAMETERS_TTL_SECONDS, incluso si una actualización posterior falla. El valor inicial es 72 horas.
 
-La trazabilidad usa el identificador del seguimiento en la primera columna. El catálogo no proporciona otro número ni observaciones internas del seguimiento. El PDF individual muestra la observación de revisión de evidencia cuando el evento la trae y los datos personales disponibles en la proyección. Los ejemplos de prueba usan datos sintéticos.
+La trazabilidad usa el número propio para los seguimientos nuevos y el identificador para los registros anteriores. El PDF individual incluye las observaciones de seguimiento cuando están disponibles. El PDF individual muestra la observación de revisión de evidencia cuando el evento la trae y los datos personales disponibles en la proyección. Los ejemplos de prueba usan datos sintéticos.
 
 En PowerShell desde la raíz:
 

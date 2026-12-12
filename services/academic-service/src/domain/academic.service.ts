@@ -490,10 +490,24 @@ export class AcademicService {
   }
   async crearPrograma(user: AuthUser, body: D.CrearProgramaDto) {
     return this.transaction(async (tx) => {
-      await this.admin(user, tx);
-      return programView(
-        await tx.programa.create({ data: body, include: programInclude }),
-      );
+      await this.active(user, tx);
+      if (!user.roles.includes("admin") && !user.roles.includes("coordinador"))
+        throw new ForbiddenException();
+      const coordinadorId = user.roles.includes("admin") ? undefined : user.sub;
+      const programa = await tx.programa.create({
+        data: {
+          ...body,
+          coordinadores: coordinadorId ? { create: { usuarioId: coordinadorId } } : undefined,
+        },
+        include: programInclude,
+      });
+      if (coordinadorId) {
+        await this.emit(tx, user, "programa.coordinadores.actualizados.v1", programa, {
+          programaId: programa.id,
+          coordinadorIds: [coordinadorId],
+        });
+      }
+      return programView(programa);
     });
   }
   async actualizarPrograma(

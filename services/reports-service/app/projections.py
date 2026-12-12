@@ -12,6 +12,7 @@ KINDS = {
     "postulante.registrado.v1": "applicant",
     "inscripcion.creada.v1": "enrollment",
     "inscripcion.cancelada.v1": "cancelled",
+    "plazo.prorrogado.v1": "deadline_extension",
     "tutor.asignado.v1": "tutor",
     "tutor.reasignado.v1": "tutor",
     "curso.actualizado.v1": "course",

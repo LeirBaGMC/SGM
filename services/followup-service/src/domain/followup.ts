@@ -457,6 +457,12 @@ export class Followup {
       const fechaRespuesta = b.fechaRespuesta
         ? responseTime(b.fechaRespuesta, fechaHora, now)
         : undefined;
+      const { ultimoSeguimiento } = await tx.caso.update({
+        where: { id },
+        data: { ultimoSeguimiento: { increment: 1 } },
+        select: { ultimoSeguimiento: true },
+      });
+      const numeroSeguimiento = c.numero + "-" + String(ultimoSeguimiento).padStart(2, "0");
       let row = await tx.seguimiento.create({
         include,
         data: {
@@ -489,6 +495,7 @@ export class Followup {
         seguimientoId: row.id,
         casoId: id,
         numeroCaso: c.numero,
+        numeroSeguimiento,
         inscripcionId: c.inscripcionId,
         postulanteId: c.postulanteId,
         tutorId: u.sub,

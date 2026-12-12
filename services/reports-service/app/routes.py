@@ -93,7 +93,8 @@ async def individual(
         raise BusinessError(404, "NO_ENCONTRADO", "No se encontró el postulante o la inscripción.")
     if not rows and "admin" not in user.roles and not ("postulante" in user.roles and user.sub == postulanteId):
         raise BusinessError(403, "ACCESO_DENEGADO", "No tienes acceso a este postulante.")
-    content = await run_in_threadpool(exports.individual, data, postulanteId, rows)
+    staff_enrollments = {row["inscripcionId"] for row in rows if data.can_read(user, row, personal=False)}
+    content = await run_in_threadpool(exports.individual, data, postulanteId, rows, staff_enrollments)
     return file(content, "reporte-individual", "pdf")
 
 

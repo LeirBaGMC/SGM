@@ -70,7 +70,7 @@ def matrix(snapshot: Snapshot, rows: list[Data]) -> list[tuple]:
 def trace(snapshot: Snapshot, rows: list[Data], filters: Filters) -> list[tuple]:
     return [
         (
-            f["seguimientoId"],
+            f.get("numeroSeguimiento") or f["seguimientoId"],
             local(f["fechaHora"]),
             snapshot.name(f["tutorId"]),
             f["tipoContacto"],
@@ -136,7 +136,7 @@ def pdf_table(title: str, headers: tuple[str, ...], rows: list[tuple]) -> bytes:
     return output.getvalue()
 
 
-def individual(snapshot: Snapshot, subject: str, rows: list[Data]) -> bytes:
+def individual(snapshot: Snapshot, subject: str, rows: list[Data], staff_enrollments: set[str]) -> bytes:
     output = BytesIO()
     page = SimpleDocTemplate(output, pagesize=A4, title="Reporte individual")
     styles = getSampleStyleSheet()
@@ -178,9 +178,12 @@ def individual(snapshot: Snapshot, subject: str, rows: list[Data]) -> bytes:
             for label, field in (
                 ("Acción", "accion"),
                 ("Resultado", "resultado"),
+                ("Observaciones", "observaciones"),
                 ("Respuesta", "respuesta"),
                 ("Próxima acción", "proximaAccion"),
             ):
+                if field == "observaciones" and key not in staff_enrollments:
+                    continue
                 if followup.get(field):
                     add(f"{label} — {followup[field]}")
     page.build(story)

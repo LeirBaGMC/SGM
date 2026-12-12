@@ -125,3 +125,19 @@ def test_chart_series():
     mine = data.dashboard(user("t2", "tutor"), Filters(), now, 72)["graficos"]
     assert [t["tutorId"] for t in mine["porTutor"]] == ["t2"]
     assert [p["programaId"] for p in mine["porPrograma"]] == ["q"]
+
+
+def test_extension_changes_deadline_only_for_its_enrollment():
+    snapshot = Snapshot(
+        {
+            "activity": {"a": {"cursoId": "c", "eliminada": False, "fechaLimite": "2026-07-01T00:00:00Z"}},
+            "deadline_extension": {"e1": {"fechaLimite": "2026-08-01T00:00:00Z"}},
+        }
+    )
+    rows = [
+        {"inscripcionId": key, "programaId": "p", "convocatoriaId": "v", "cursoId": "c", "postulanteId": key}
+        for key in ("e1", "e2")
+    ]
+    now = datetime(2026, 7, 4, tzinfo=UTC)
+    dates = snapshot.charts(rows, [], now, now)["fechas"]
+    assert dates == {"aTiempo": 0, "tarde": 0, "vencidas": 1, "porVencer": 0, "enPlazo": 1}
