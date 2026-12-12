@@ -265,5 +265,89 @@ const url = process.env.TEST_DATABASE_URL;
       await review(year + "-01-14").expect(202);
       expect(await db.notificacion.count({ where })).toBe(2);
     });
+    it("avisa según la fecha límite de cada actividad, no la del curso", async () => {
+      const own = randomUUID(),
+        ownCourse = randomUUID(),
+        early = randomUUID(),
+        late = randomUUID(),
+        y = year + 1;
+      await db.$transaction(async (tx) => {
+        await project(tx, "inscripcion", own, 1, {
+          inscripcionId: own,
+          postulanteId: person,
+          tutorId: tutor,
+          programaId: program,
+          cursoId: ownCourse,
+          fechaLimite: y + "-03-31T13:00:00Z",
+        });
+        await project(tx, "actividad", early, 1, {
+          cursoId: ownCourse,
+          nombre: "Certificado",
+          fechaLimite: y + "-03-11T13:00:00Z",
+          eliminada: false,
+        });
+        await project(tx, "actividad", late, 1, {
+          cursoId: ownCourse,
+          nombre: "Proyecto final",
+          fechaLimite: y + "-03-31T13:00:00Z",
+          eliminada: false,
+        });
+      });
+      const review = (fecha: string) =>
+        request(app.getHttpServer())
+          .post("/internal/v1/revision-diaria")
+          .set("X-Internal-Token", "notifications-test-only")
+          .send({ fecha })
+          .expect(202);
+      const where = { inscripcionId: own, tipo: "RECORDATORIO_VENCIMIENTO" };
+      await review(y + "-03-01");
+      expect(await db.notificacion.findMany({ where })).toEqual([
+        expect.objectContaining({
+          mensaje: "Te quedan 10 días. Actividades pendientes: Certificado.",
+        }),
+      ]);
+      await review(y + "-03-16");
+      expect(
+        (
+          await db.notificacion.findMany({ where, orderBy: { creadaEn: "asc" } })
+        ).map((n) => n.mensaje),
+      ).toEqual([
+        "Te quedan 10 días. Actividades pendientes: Certificado.",
+        "Te quedan 15 días. Actividades pendientes: Proyecto final.",
+      ]);
+    });
+    it("avisa al postulante cuando recibe una evidencia", async () => {
+      const own = randomUUID();
+      const received = createEvent({
+        eventType: "evidencia.cargada.v1",
+        aggregateId: randomUUID(),
+        aggregateVersion: 1,
+        producer: "evidence-service",
+        data: {
+          evidenciaId: randomUUID(),
+          inscripcionId: own,
+          postulanteId: person,
+          actividadId: randomUUID(),
+          version: 1,
+          nombreArchivo: "certificado.pdf",
+          fechaCarga: new Date().toISOString(),
+        },
+      });
+      expect(
+        await processWithInbox(
+          JSON.stringify(received),
+          db,
+          (e, tx) => app.get(Notifications).consume(e, tx),
+          { maxAttempts: 1 },
+        ),
+      ).toBe("ack");
+      expect(
+        await db.notificacion.findFirst({ where: { origen: received.eventId } }),
+      ).toMatchObject({
+        destinatarioId: person,
+        tipo: "CARGA_DOCUMENTACION",
+        titulo: "Evidencia recibida",
+      });
+    });
   },
 );
