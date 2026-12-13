@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Bot, Check, MessageSquarePlus, Send, User, X } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useApi } from "@/shared/api/useApi";
 import type { Pagina } from "@/shared/api/cliente";
@@ -138,10 +138,17 @@ export function Asistente() {
       <EncabezadoPagina
         titulo="Asistente virtual"
         acciones={
-          <Boton variante="secundario" onClick={nueva}>
-            <MessageSquarePlus aria-hidden className="size-4" />
-            Nueva conversación
-          </Boton>
+          <>
+            {roles.includes("coordinador") && (
+              <Link to="/coordinador/consultas" className="self-center text-sm font-medium underline underline-offset-2">
+                Consultas escaladas
+              </Link>
+            )}
+            <Boton variante="secundario" onClick={nueva}>
+              <MessageSquarePlus aria-hidden className="size-4" />
+              Nueva conversación
+            </Boton>
+          </>
         }
       />
       <div className="grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)]">
