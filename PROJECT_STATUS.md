@@ -39,13 +39,15 @@
 | Contexto del proyecto, índice de documentación y mejoras futuras | Claude | `feature/contexto-proyecto` | 🔄 En revisión | docs/CONTEXTO.md, docs/README.md, docs/mejoras-futuras.md |
 | Pruebas de integración en CI | Codex | `feature/ci-integracion` | Implementado | El workflow reutiliza los Compose de prueba y activa las suites existentes de academic, evidence, followup, notifications, audit y reports. |
 | Matriz de skills | ChatGPT | `docs/skills-matrix.md` | ⏳ Pendiente | Llenar con evidencia real, día a día |
+| Correcciones de auditoría AWS | Codex | `codex/fixes-auditoria` | 🔨 En revisión | Corrige el marcador de Scheduler, fechas y textos del asistente, mensajes de archivos, descarga, actualización tras inscripción y foco en bitácora. Validar en AWS después de publicarla. |
 
 Leyenda: ⏳ Pendiente · 🔨 En curso · ✅ Terminado · ❌ Bloqueado
 
 ## Errores conocidos
-- (ninguno)
+- Auditoría AWS: el historial del tutor muestra el número del caso. Mostrar el número propio del seguimiento requiere persistirlo y exponerlo en OpenAPI.
 
 ## Solicitudes a la directora
+- followup: autorizar que el historial de seguimientos exponga el número propio, ya disponible en el evento y en trazabilidad.
 - academic-service: actualización del lockfile raíz para el SDK de Cognito autorizada por el usuario el 2026-12-06, limitada a esa dependencia y sus subdependencias. Se documentará en el PR.
 
 ## Decisiones recientes

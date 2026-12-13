@@ -1,7 +1,7 @@
 # Se construye desde la RAÍZ del repo: docker build -f services/chatbot-service/Dockerfile .
 FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 ENVIRONMENT=production SERVICE_NAME=chatbot-service
-RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/* \
+RUN apt-get update && apt-get install -y --no-install-recommends curl tzdata && rm -rf /var/lib/apt/lists/* \
  && useradd --create-home app
 WORKDIR /app
 COPY packages/py-common /tmp/py-common

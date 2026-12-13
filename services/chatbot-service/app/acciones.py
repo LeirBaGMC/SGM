@@ -7,10 +7,14 @@ intenciones.py con reglas; cuando haya un LLM (Bedrock), el mismo registro se of
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import datetime
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from zoneinfo import ZoneInfo
 
 from sgm_common.auth import AuthUser
 
 from .servicios import ServicioNoDisponible, llamar
+
+ZONA_ECUADOR = ZoneInfo("America/Guayaquil")
 
 TIPOS_DOCUMENTO = {
     "CEDULA_PASAPORTE": "Cédula o pasaporte",
@@ -68,15 +72,19 @@ def fecha(iso: str | None) -> str:
     if not iso:
         return "sin fecha"
     try:
-        return datetime.fromisoformat(iso.replace("Z", "+00:00")).strftime("%d/%m/%Y")
+        valor = datetime.fromisoformat(iso.replace("Z", "+00:00"))
+        if valor.tzinfo is not None:
+            valor = valor.astimezone(ZONA_ECUADOR)
+        return valor.strftime("%d/%m/%Y")
     except ValueError:
         return iso
 
 
 def pct(valor) -> str:
     try:
-        return f"{round(float(valor))} %"
-    except (TypeError, ValueError):
+        redondeado = Decimal(str(valor)).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+        return f"{redondeado} %"
+    except (InvalidOperation, TypeError, ValueError):
         return "—"
 
 
@@ -105,9 +113,16 @@ async def consultar_avance(user: AuthUser, _: str) -> Resultado:
         pendientes = a.get("actividadesPendientes")
         if pendientes:
             oblig = a.get("obligatoriasPendientes") or 0
-            lineas.append(f"  Te faltan {pendientes} actividades ({oblig} obligatorias).")
+            if pendientes == 1:
+                tipo = "actividad obligatoria" if oblig else "actividad opcional"
+                lineas.append(f"  Te falta 1 {tipo}.")
+            else:
+                obligatorias = "obligatoria" if oblig == 1 else "obligatorias"
+                lineas.append(f"  Te faltan {pendientes} actividades ({oblig} {obligatorias}).")
         if a.get("diasRestantes") is not None and a.get("estadoProceso") != "COMPLETADO":
-            lineas.append(f"  Quedan {a['diasRestantes']} días; fecha límite {fecha(a.get('fechaLimiteEfectiva'))}.")
+            dias = a["diasRestantes"]
+            plazo = "Queda 1 día" if dias == 1 else f"Quedan {dias} días"
+            lineas.append(f"  {plazo}; fecha límite {fecha(a.get('fechaLimiteEfectiva'))}.")
         if (a.get("brecha") or 0) > 10:
             lineas.append("  Vas por detrás de lo esperado: te conviene entregar tus actividades pendientes pronto.")
     return Resultado(

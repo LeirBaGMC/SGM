@@ -33,7 +33,10 @@ resource "aws_scheduler_schedule" "daily" {
   target {
     arn      = aws_sqs_queue.daily.arn
     role_arn = aws_iam_role.scheduler.arn
-    input    = jsonencode({ tipo = "revision.diaria", scheduledTime = "<aws.scheduler.scheduled-time>" })
+    # Scheduler sustituye el marcador literal. jsonencode escapa los delimitadores.
+    input = <<-JSON
+      {"tipo":"revision.diaria","scheduledTime":"<aws.scheduler.scheduled-time>"}
+    JSON
     retry_policy {
       maximum_event_age_in_seconds = 3600
       maximum_retry_attempts       = 3

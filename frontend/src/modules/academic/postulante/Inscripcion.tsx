@@ -12,6 +12,7 @@ import { Boton } from "@/shared/ui/Boton";
 import { ConfirmarAccion } from "@/shared/ui/Dialogo";
 import { ErrorEstado, Esqueleto, Vacio } from "@/shared/ui/Estados";
 import { EncabezadoPagina, Tarjeta } from "@/shared/ui/Tarjeta";
+import { CLAVE_AVANCES } from "@/modules/followup/consultas";
 import type { Curso, Postulacion } from "../tipos";
 
 export interface ProgramaAbierto {
@@ -54,7 +55,7 @@ export function Inscripcion() {
   });
   const inscribir = useMutacion((asignacionId: string) => api.post("academic", "/me/inscripciones", { asignacionId }), {
     exito: "¡Te inscribiste! Ya puedes ver tus actividades.",
-    invalidar: [CLAVE_POSTULACIONES],
+    invalidar: [CLAVE_POSTULACIONES, CLAVE_AVANCES],
     alTerminar: cerrar,
   });
 
@@ -200,7 +201,7 @@ function TarjetaPostulacion(p: {
             <CheckCircle2 aria-hidden className="size-4" />
             Inscrito en {curso.data?.nombre ?? "tu curso"}
           </p>
-          <Link to="/postulante/actividades" className="mt-3 inline-block text-sm font-medium underline underline-offset-2">
+          <Link to={`/postulante/actividades?inscripcion=${encodeURIComponent(a.inscripcionId)}`} className="mt-3 inline-block text-sm font-medium underline underline-offset-2">
             Ver mis actividades
           </Link>
         </div>
