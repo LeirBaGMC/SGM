@@ -1,5 +1,5 @@
 import { TONO } from "@/shared/ui/tonos";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { FileSearch } from "lucide-react";
 import { useApi } from "@/shared/api/useApi";
@@ -63,6 +63,11 @@ export function Bitacora() {
   const api = useApi();
   const [filtros, setFiltros] = useState({ page: 1, size: 20, ...FILTROS_VACIOS });
   const [detalle, setDetalle] = useState<RegistroAuditoria | null>(null);
+  const botonDetalle = useRef<HTMLButtonElement>(null);
+  const cerrarDetalle = () => {
+    setDetalle(null);
+    requestAnimationFrame(() => botonDetalle.current?.focus());
+  };
   const consulta = useQuery({
     queryKey: ["audit", "bitacora", filtros],
     queryFn: ({ signal }) => api.get<Pagina<RegistroAuditoria>>("audit", "/bitacora", { query: consultaBitacora(filtros), signal }),
@@ -146,14 +151,14 @@ export function Bitacora() {
           alCambiarTamano={(size) => setFiltros((f) => ({ ...f, size, page: 1 }))}
           vacio={hayFiltros ? "No hay registros con esos filtros." : "Todavía no hay registros en la bitácora."}
           acciones={(r) => (
-            <Boton variante="secundario" tam="chico" onClick={() => setDetalle(r)} aria-label={`Ver detalle: ${nombreEvento(r.tipoEvento)}, ${formatearFechaHora(r.ocurridoEn)}`}>
+            <Boton variante="secundario" tam="chico" onClick={(e) => { botonDetalle.current = e.currentTarget; setDetalle(r); }} aria-label={`Ver detalle: ${nombreEvento(r.tipoEvento)}, ${formatearFechaHora(r.ocurridoEn)}`}>
               <FileSearch aria-hidden className="size-3.5" />
               <span className="hidden laptop:inline">Detalle</span>
             </Boton>
           )}
         />
       </Tarjeta>
-      {detalle && <DialogoDetalle registro={detalle} alCerrar={() => setDetalle(null)} />}
+      {detalle && <DialogoDetalle registro={detalle} alCerrar={cerrarDetalle} />}
     </>
   );
 }

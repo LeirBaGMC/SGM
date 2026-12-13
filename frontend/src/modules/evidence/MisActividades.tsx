@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Eye, Upload } from "lucide-react";
 import { useApi } from "@/shared/api/useApi";
@@ -29,12 +29,16 @@ function Estado({ e }: { e?: Evidencia }) {
 /** Mis actividades (postulante, RF-13 a RF-15): actividades del curso con la última evidencia y la acción de subir. */
 export function MisActividades() {
   const api = useApi();
-  const avances = useMisAvances();
+  const [parametros] = useSearchParams();
+  const inscripcionEsperada = parametros.get("inscripcion") ?? undefined;
+  const avances = useMisAvances(inscripcionEsperada);
   const [elegida, setElegida] = useState<string>();
   const [subiendo, setSubiendo] = useState<Fila | null>(null);
 
   const inscripciones = avances.data?.items ?? [];
-  const actual = inscripciones.find((i) => i.inscripcionId === elegida) ?? inscripciones[0];
+  const seleccion = elegida ?? inscripcionEsperada;
+  const actual = inscripciones.find((i) => i.inscripcionId === seleccion)
+    ?? (inscripcionEsperada && !elegida ? undefined : inscripciones[0]);
 
   const actividades = useQuery({
     queryKey: ["academic", "actividades", actual?.cursoId],
@@ -100,11 +104,19 @@ export function MisActividades() {
       <>
         <EncabezadoPagina titulo="Mis actividades" />
         <Vacio
-          mensaje="Todavía no estás inscrito en ningún curso."
+          mensaje={inscripcionEsperada
+            ? "Estamos preparando las actividades de tu inscripción. Si todavía no aparecen, vuelve a consultar."
+            : "Todavía no estás inscrito en ningún curso."}
           accion={
-            <Link to="/postulante/inscripcion" className="font-medium underline underline-offset-2">
-              Ir a Inscripción
-            </Link>
+            inscripcionEsperada ? (
+              <Boton variante="secundario" onClick={() => void avances.refetch()} disabled={avances.isFetching}>
+                Volver a consultar
+              </Boton>
+            ) : (
+              <Link to="/postulante/inscripcion" className="font-medium underline underline-offset-2">
+                Ir a Inscripción
+              </Link>
+            )
           }
         />
       </>
@@ -207,6 +219,8 @@ function DialogoSubir({ inscripcionId, fila, alCerrar }: { inscripcionId: string
     },
   );
 
+  const errorVisible = error ?? subir.error?.message;
+
   return (
     <Dialogo abierto alCerrar={alCerrar} titulo={`Subir evidencia: ${fila.nombre}`}>
       <form
@@ -231,7 +245,7 @@ function DialogoSubir({ inscripcionId, fila, alCerrar }: { inscripcionId: string
           <label
             className={cn(
               "flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed p-6 text-center text-sm hover:bg-fondo/50",
-              intentado && error ? "border-riesgo-alto" : "border-tinta/30",
+              intentado && errorVisible ? "border-riesgo-alto" : "border-tinta/30",
             )}
           >
             <Upload aria-hidden className="size-6 text-tinta/70" />
@@ -249,14 +263,17 @@ function DialogoSubir({ inscripcionId, fila, alCerrar }: { inscripcionId: string
               type="file"
               className="sr-only"
               accept={regla.extensiones.join(",")}
-              aria-invalid={intentado && !!error}
-              aria-describedby={intentado && error ? "archivo-error" : undefined}
-              onChange={(e) => setArchivo(e.target.files?.[0] ?? null)}
+              aria-invalid={intentado && !!errorVisible}
+              aria-describedby={intentado && errorVisible ? "archivo-error" : undefined}
+              onChange={(e) => {
+                subir.reset();
+                setArchivo(e.target.files?.[0] ?? null);
+              }}
             />
           </label>
-          {intentado && error && (
+          {intentado && errorVisible && (
             <p id="archivo-error" role="alert" className="text-xs text-riesgo-alto">
-              {error}
+              {errorVisible}
             </p>
           )}
         </div>

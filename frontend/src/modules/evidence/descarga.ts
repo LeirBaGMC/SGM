@@ -1,19 +1,22 @@
+import { toast } from "sonner";
 import { useApi } from "@/shared/api/useApi";
 import type { UrlDescarga } from "./tipos";
 
-/** Abre un archivo de evidence con su URL prefirmada (5 min). La ventana se abre antes de la espera para que el navegador no la bloquee. */
+/** Descarga el archivo con la URL prefirmada que autoriza evidence. */
 function useAbrirDescarga() {
   const api = useApi();
   return async (ruta: string) => {
-    const ventana = window.open("", "_blank");
     try {
       const { url } = await api.get<UrlDescarga>("evidence", ruta);
-      if (ventana) {
-        ventana.opener = null;
-        ventana.location.href = url;
-      }
-    } catch {
-      ventana?.close();
+      const enlace = document.createElement("a");
+      enlace.href = url;
+      enlace.download = "";
+      enlace.rel = "noreferrer";
+      document.body.append(enlace);
+      enlace.click();
+      enlace.remove();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "No se pudo descargar el archivo. Intenta de nuevo.");
     }
   };
 }

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useApi } from "@/shared/api/useApi";
 import type { Pagina } from "@/shared/api/cliente";
@@ -6,10 +7,18 @@ import type { AvanceInscripcion, PostulanteDelTutor, Riesgo } from "./tipos";
 export const CLAVE_AVANCES = ["followup", "me", "avances"] as const;
 
 /** Mis inscripciones con su avance (followup). Es la lista de inscripciones del postulante. */
-export function useMisAvances() {
+export function useMisAvances(inscripcionEsperada?: string) {
   const api = useApi();
-  return useQuery({
+  const [esperarHasta] = useState(() => Date.now() + 15_000);
+  return useQuery<Pagina<AvanceInscripcion>>({
     queryKey: [...CLAVE_AVANCES],
+    refetchInterval: ({ state }) =>
+      inscripcionEsperada &&
+      state.status === "success" &&
+      !state.data?.items.some((avance) => avance.inscripcionId === inscripcionEsperada) &&
+      Date.now() < esperarHasta
+        ? 1500
+        : false,
     queryFn: ({ signal }) => api.get<Pagina<AvanceInscripcion>>("followup", "/me/avances", { query: { size: 100 }, signal }),
   });
 }

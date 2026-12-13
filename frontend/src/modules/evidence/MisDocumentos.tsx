@@ -169,6 +169,8 @@ function DialogoDocumento({ fila, alCerrar }: { fila: Fila; alCerrar: () => void
     { exito: "Documento cargado.", invalidar: [CLAVE_DOCUMENTOS], alTerminar: alCerrar },
   );
 
+  const errorVisible = error ?? subir.error?.message;
+
   return (
     <Dialogo abierto alCerrar={alCerrar} titulo={`${fila.documento ? "Reemplazar" : "Subir"}: ${fila.nombre}`}>
       <form
@@ -192,7 +194,7 @@ function DialogoDocumento({ fila, alCerrar }: { fila: Fila; alCerrar: () => void
           <label
             className={cn(
               "flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed p-6 text-center text-sm hover:bg-fondo/50",
-              intentado && error ? "border-riesgo-alto" : "border-tinta/30",
+              intentado && errorVisible ? "border-riesgo-alto" : "border-tinta/30",
             )}
           >
             <Upload aria-hidden className="size-6 text-tinta/70" />
@@ -210,14 +212,17 @@ function DialogoDocumento({ fila, alCerrar }: { fila: Fila; alCerrar: () => void
               type="file"
               className="sr-only"
               accept={REGLA.extensiones.join(",")}
-              aria-invalid={intentado && !!error}
-              aria-describedby={intentado && error ? "documento-error" : undefined}
-              onChange={(e) => setArchivo(e.target.files?.[0] ?? null)}
+              aria-invalid={intentado && !!errorVisible}
+              aria-describedby={intentado && errorVisible ? "documento-error" : undefined}
+              onChange={(e) => {
+                subir.reset();
+                setArchivo(e.target.files?.[0] ?? null);
+              }}
             />
           </label>
-          {intentado && error && (
+          {intentado && errorVisible && (
             <p id="documento-error" role="alert" className="text-xs text-riesgo-alto">
-              {error}
+              {errorVisible}
             </p>
           )}
         </div>

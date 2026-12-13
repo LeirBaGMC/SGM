@@ -112,6 +112,47 @@ describe("Mis actividades", () => {
     expect(enviado?.get("comentario")).toBe("Adjunto el certificado");
   });
 
+  it("conserva el comentario y muestra junto al archivo el rechazo del servidor", async () => {
+    servidorFalso({
+      ...rutas([]),
+      "POST /api/v1/evidence/inscripciones/i-1/actividades/a-1/evidencias": () =>
+        [422, { code: "ARCHIVO_INVALIDO", detail: "El archivo no es un PDF válido." }],
+    });
+    render(<MisActividades />);
+    await userEvent.click(await screen.findByRole("button", { name: "Subir evidencia de Certificado AWS" }));
+    const dialogo = within(screen.getByRole("dialog"));
+    const input = dialogo.getByLabelText(/Archivo/);
+    const comentario = dialogo.getByLabelText("Comentario para tu tutor");
+    await userEvent.upload(input, new File(["texto"], "invalido.pdf", { type: "application/pdf" }));
+    await userEvent.type(comentario, "Comentario de prueba");
+    await userEvent.click(dialogo.getByRole("button", { name: "Enviar" }));
+    expect(await dialogo.findByRole("alert")).toHaveTextContent("El archivo no es un PDF válido.");
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    await userEvent.upload(input, new File(["%PDF-1.7"], "valido.pdf", { type: "application/pdf" }));
+    expect(dialogo.queryByRole("alert")).not.toBeInTheDocument();
+    expect(comentario).toHaveValue("Comentario de prueba");
+  });
+
+  it("espera la inscripción recién creada sin mostrar un curso anterior", async () => {
+    let consultado = false;
+    const anterior = { ...avance, inscripcionId: "i-anterior", cursoId: "c-anterior" };
+    servidorFalso({
+      ...rutas([]),
+      "GET /api/v1/followup/me/avances": () => {
+        if (consultado) return [200, pagina([anterior, avance])];
+        consultado = true;
+        return [200, pagina([anterior])];
+      },
+    });
+    renderConQuery(
+      <MemoryRouter initialEntries={["/postulante/actividades?inscripcion=i-1"]}>
+        <MisActividades />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText(/Estamos preparando las actividades/)).toBeInTheDocument();
+    expect(await screen.findByText("Certificado AWS", {}, { timeout: 4000 })).toBeInTheDocument();
+  });
+
   it("sin inscripciones invita a inscribirse", async () => {
     servidorFalso({ "GET /api/v1/followup/me/avances": () => [200, pagina([])] });
     render(<MisActividades />);

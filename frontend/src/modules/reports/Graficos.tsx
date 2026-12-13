@@ -270,7 +270,7 @@ export function CumplimientoPorCurso({ filtros }: { filtros: ValorFiltros }) {
             return (
               <li
                 key={f.id}
-                title={`${f.nombre}: ${valor} % · ${f.d!.totalPostulantes} postulantes`}
+                title={`${f.nombre}: ${valor} % · ${f.d!.totalPostulantes} ${f.d!.totalPostulantes === 1 ? "postulante" : "postulantes"}`}
               >
                 <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
                   <span className="truncate">{f.nombre}</span>
@@ -292,7 +292,7 @@ export function CumplimientoPorCurso({ filtros }: { filtros: ValorFiltros }) {
                   />
                 </div>
                 <p className="mt-1 text-xs text-tinta/70">
-                  {f.d!.totalPostulantes} postulantes ·{" "}
+                  {f.d!.totalPostulantes} {f.d!.totalPostulantes === 1 ? "postulante" : "postulantes"} ·{" "}
                   {f.d!.postulantesEnRiesgo.alto} en riesgo alto
                 </p>
               </li>

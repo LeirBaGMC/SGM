@@ -1,5 +1,5 @@
 from app import intenciones
-from app.acciones import extraer_respuesta
+from app.acciones import extraer_respuesta, fecha, pct
 from app.busqueda import mejor_faq
 from app.n8n import botones_validos, herramientas_para
 from sgm_common.auth import AuthUser
@@ -61,3 +61,10 @@ def test_n8n_solo_propone_preguntas_y_enlaces_internos():
 def test_n8n_recibe_solo_herramientas_del_rol():
     nombres = {h["nombre"] for h in herramientas_para(usuario("tutor"))}
     assert nombres == {"resumen_tutor"}
+
+
+def test_fecha_y_avance_coinciden_con_la_interfaz_ecuatoriana():
+    assert fecha("2026-12-17T04:59:59Z") == "16/12/2026"
+    assert fecha("2026-12-17T05:00:00Z") == "17/12/2026"
+    assert fecha("2026-12-16") == "16/12/2026"
+    assert pct(12.5) == "13 %"
