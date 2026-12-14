@@ -8,6 +8,10 @@ from .acciones import Resultado, atajos, enlace, fecha, pregunta
 from .busqueda import normalizar
 from .servicios import ServicioNoDisponible, llamar
 
+PRIMEROS_PASOS = re.compile(
+    r"\b(?:por (?:donde|que) empiezo|guiame para empezar|soy nuev[oa](?: aqui)?|soy nuevit[oa]|"
+    r"(?:es )?mi primera vez|recien (?:entre|me registre)|acabo de (?:entrar|registrarme)|como empiezo|no se por donde empezar)\b"
+)
 EXPLICAR_SGM = re.compile(
     r"\b(?:que es|para que sirve|como funciona|explicame|cuentame (?:de|sobre)|de que trata|informacion sobre)"
     r" (?:sgm|(?:la |esta )?plataforma|(?:el |este )?programa(?: preparatorio)?|(?:el |este )?curso preparatorio)$"
@@ -176,7 +180,40 @@ def explicar(user: AuthUser) -> Resultado:
     )
 
 
+def primeros_pasos(user: AuthUser) -> Resultado:
+    if "admin" in user.roles:
+        return Resultado(
+            "Puedes empezar por revisar los programas registrados. Desde esa pantalla podrás crear un programa y "
+            "asignarle coordinadores. Si prefieres, puedo mostrarte el catálogo o pedirte el nombre para crearlo aquí.",
+            enlaces_programas(user) + [pregunta("Ver programas"), pregunta("Quiero crear un programa")],
+        )
+    if "coordinador" in user.roles:
+        return Resultado(
+            "Abre Mis programas y elige uno de los que tienes asignados. Desde allí puedes gestionar "
+            "la convocatoria, preparar el curso y sus actividades. Cuando haya postulantes, asigna un curso y un tutor.",
+            enlaces_programas(user)
+            + [pregunta("Ver mis programas", "Ver programas"), pregunta("¿Cómo asigno un tutor?")],
+        )
+    if "tutor" in user.roles:
+        return Resultado(
+            "Empieza por Mis postulantes para ver a quién acompañas. Después revisa las evidencias "
+            "pendientes y registra el seguimiento que corresponda.",
+            [enlace("Mis postulantes", "/tutor/postulantes"), pregunta("Resumen de mis pendientes")],
+        )
+    return Resultado(
+        "Para comenzar, revisa tu perfil y el consentimiento. Luego abre Inscripción y elige un programa "
+        "con convocatoria abierta. Cuando coordinación te asigne curso y tutor, podrás confirmar la inscripción.",
+        [
+            enlace("Abrir mi perfil", "/postulante/perfil"),
+            enlace("Abrir Inscripción", "/postulante/inscripcion"),
+            pregunta("Ver programas abiertos"),
+        ],
+    )
+
+
 def orientar(user: AuthUser, mensaje: str, texto: str, historial: list[dict]) -> Resultado | None:
+    if PRIMEROS_PASOS.search(texto):
+        return primeros_pasos(user)
     if EXPLICAR_SGM.search(texto) or texto in {"explicame el programa", "como funciona esto", "de que trata esto"}:
         return explicar(user)
     if CREAR.search(texto):

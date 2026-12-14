@@ -26,6 +26,13 @@ const SUGERENCIAS: Record<string, string[]> = {
   admin: ["Ver programas", "Resumen global del dashboard", "¿Cómo asigno un coordinador?"],
 };
 
+const BIENVENIDA_POR_ROL = {
+  admin: "Empieza revisando los programas registrados. Puedo orientarte para crear uno o asignar coordinadores.",
+  coordinador: "Tu primer paso es abrir Mis programas y elegir el que vas a gestionar.",
+  tutor: "Empieza revisando tus postulantes asignados y sus entregas pendientes.",
+  postulante: "Empieza por tu perfil. Después podrás elegir un programa y consultar el estado de tu inscripción.",
+};
+
 interface Burbuja {
   id: string;
   emisor: "USUARIO" | "BOT";
@@ -151,6 +158,11 @@ export function Asistente() {
   }
 
   const historial = conversaciones.data?.items ?? [];
+  const primerIngreso = conversaciones.isSuccess && historial.length === 0;
+  const rolInicial = (["admin", "coordinador", "tutor", "postulante"] as const).find((rol) => roles.includes(rol));
+  const bienvenida = primerIngreso && rolInicial
+    ? BIENVENIDA_POR_ROL[rolInicial]
+    : "Cuéntame qué quieres hacer en SGM o elige una opción para empezar.";
 
   return (
     <div>
@@ -207,11 +219,16 @@ export function Asistente() {
                 <img src={logoAlma} alt="" className="size-16 rounded-2xl" />
                 <div>
                   <p className="font-semibold">{nombre ? `¡Hola, ${nombre}! Soy Alma.` : "¡Hola! Soy Alma."}</p>
-                  <p className="text-sm text-tinta/70">
-                    Cuéntame qué quieres hacer en SGM o elige una opción para empezar.
-                  </p>
+                  <p className="max-w-md text-sm text-tinta/70">{bienvenida}</p>
                 </div>
                 <div className="flex flex-wrap justify-center gap-2">
+                  <Boton
+                    variante={primerIngreso ? "primario" : "secundario"}
+                    tam="chico"
+                    onClick={() => void enviar("¿Por dónde empiezo?")}
+                  >
+                    Guíame para empezar
+                  </Boton>
                   {sugerencias.map((s) => (
                     <Boton key={s} variante="secundario" tam="chico" onClick={() => void enviar(s)}>
                       {s}

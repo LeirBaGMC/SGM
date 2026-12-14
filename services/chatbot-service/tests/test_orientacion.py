@@ -135,3 +135,22 @@ async def test_boton_selecciona_etiqueta_original_si_dos_programas_se_normalizan
         usuario("admin"), boton["mensaje"], [{"emisor": "BOT", "contenido": respuesta, "acciones": botones}]
     )
     assert respondida and "Ficha exacta." in ficha
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("rol", "mensaje", "paso", "ruta"),
+    [
+        ("admin", "¿Por dónde empiezo?", "revisar los programas registrados", "/admin/programas"),
+        ("coordinador", "Acabo de entrar", "gestionar la convocatoria", "/coordinador/programas"),
+        ("tutor", "Soy nuevito", "revisa las evidencias pendientes", "/tutor/postulantes"),
+        ("postulante", "Es mi primera vez", "revisa tu perfil y el consentimiento", "/postulante/perfil"),
+    ],
+)
+async def test_orienta_a_quien_ingresa_por_primera_vez(monkeypatch, rol, mensaje, paso, ruta):
+    n8n = AsyncMock()
+    monkeypatch.setattr(routes.n8n, "consultar", n8n)
+    respuesta, _, opciones, _, respondida = await decidir(usuario(rol), mensaje)
+    assert respondida and paso in respuesta
+    assert any(b.get("ruta") == ruta for b in opciones)
+    n8n.assert_not_awaited()
