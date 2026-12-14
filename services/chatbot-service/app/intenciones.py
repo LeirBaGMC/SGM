@@ -8,7 +8,9 @@ from sgm_common.auth import AuthUser
 from .acciones import HERRAMIENTAS, Resultado, atajos, enlace
 from .busqueda import normalizar
 
-SALUDOS = re.compile(r"(hola|holi|buen[oa]s?( dias| tardes| noches)?|hey|que tal|saludos)( (sgm|asistente|bot|alma|de nuevo|como estas))?")
+SALUDOS = re.compile(
+    r"(hola|holi|buen[oa]s?( dias| tardes| noches)?|hey|que tal|saludos)( (sgm|asistente|bot|alma|de nuevo|como estas))?"
+)
 GRACIAS = re.compile(r"(gracias|muchas gracias|ok|okay|vale|listo|perfecto|genial)( alma)?")
 AYUDA = re.compile(
     r"\b(?:que(?: (?:no ?mas|mas|cosas))? (?:puedes|podes|sabes) hacer|"
@@ -43,7 +45,9 @@ REGLAS: list[tuple[re.Pattern, str]] = [
     (re.compile(r"(resumen|pendientes|que tengo|por revisar|en riesgo|mi dia|novedades)"), "resumen_tutor"),
     (re.compile(r"(resumen|pendientes|que tengo|consultas|en riesgo|mi dia|novedades)"), "resumen_coordinador"),
     (
-        re.compile(r"(resumen|datos|cifras|estadisticas|indicadores|metricas).*(dashboard|panel|global)|resumen global"),
+        re.compile(
+            r"(resumen|datos|cifras|estadisticas|indicadores|metricas).*(dashboard|panel|global)|resumen global"
+        ),
         "resumen_admin",
     ),
 ]

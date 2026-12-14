@@ -24,9 +24,13 @@ PROGRAMAS = re.compile(
 CREAR_GUIA = "Puedo crear el programa por ti. ¿Qué nombre quieres ponerle?"
 CREAR = re.compile(r"\b(?:crea(?:r|me)?|creo|registre?mos|registra(?:r)?|anade|agrega(?:r)?) (?:un |el )?programa\b")
 NOMBRE_NUEVO = re.compile(r"(?:\b(?:llamad[oa]|con (?:el )?nombre|que se llame)\s+|:\s*)(.+)$", re.I)
-OPCION = re.compile(r"(?:(?:quiero|dame|muestrame) )?(?:(?:la|el|opcion|numero) )?(?P<ordinal>[1-4]|primer[oa]?|segund[oa]|tercer[oa]?|cuart[oa])(?: opcion)?")
+OPCION = re.compile(
+    r"(?:(?:quiero|dame|muestrame) )?(?:(?:la|el|opcion|numero) )?(?P<ordinal>[1-4]|primer[oa]?|segund[oa]|tercer[oa]?|cuart[oa])(?: opcion)?"
+)
 ORDINALES = {"primer": 1, "segund": 2, "tercer": 3, "cuart": 4}
-CONTINUAR = re.compile(r"(?:y )?(?:de que trata|que incluye|me lo explicas|dame mas detalles|cuentame mas|explicame mas|que sigue)")
+CONTINUAR = re.compile(
+    r"(?:y )?(?:de que trata|que incluye|me lo explicas|dame mas detalles|cuentame mas|explicame mas|que sigue)"
+)
 CUANDO = re.compile(r"(?:y )?(?:cuando cierra|cual es la fecha de cierre|cuando termina|cuando abre|hay convocatoria)")
 GUIAS = (
     (
@@ -61,7 +65,9 @@ GUIAS = (
         "/reportes",
     ),
     (
-        re.compile(r"\b(?:crear|registrar|agregar|cambiar|gestion(ar|o)|asign(ar|o)|donde|quiero).*\b(?:usuarios?|roles?)\b"),
+        re.compile(
+            r"\b(?:crear|registrar|agregar|cambiar|gestion(ar|o)|asign(ar|o)|donde|quiero).*\b(?:usuarios?|roles?)\b"
+        ),
         ("admin",),
         "En Usuarios y roles, busca a la persona por nombre o correo, abre su registro y revisa sus roles. "
         "Puedes guardar los cambios desde esa pantalla.",
@@ -69,7 +75,9 @@ GUIAS = (
         "/admin/usuarios",
     ),
     (
-        re.compile(r"\b(?:como|donde|quiero|necesito)\s+(?:me\s+)?(?:inscrib\w*|postular\w*|postulo|matricul\w*)\b|^inscripcion$"),
+        re.compile(
+            r"\b(?:como|donde|quiero|necesito)\s+(?:me\s+)?(?:inscrib\w*|postular\w*|postulo|matricul\w*)\b|^inscripcion$"
+        ),
         ("postulante",),
         "Primero completa tu perfil y acepta el consentimiento. Luego elige un programa con convocatoria abierta. "
         "Cuando coordinación te asigne curso y tutor, podrás confirmar la inscripción desde la misma pantalla.",
@@ -124,8 +132,10 @@ def expandir_seguimiento(mensaje: str, historial: list[dict]) -> str:
     ordinal = OPCION.fullmatch(texto)
     if ordinal and botones:
         palabra = ordinal["ordinal"]
-        indice = int(palabra) if palabra.isdigit() else next(
-            numero for prefijo, numero in ORDINALES.items() if palabra.startswith(prefijo)
+        indice = (
+            int(palabra)
+            if palabra.isdigit()
+            else next(numero for prefijo, numero in ORDINALES.items() if palabra.startswith(prefijo))
         )
         if indice <= len(botones):
             return botones[indice - 1]["mensaje"]
@@ -146,7 +156,9 @@ def expandir_seguimiento(mensaje: str, historial: list[dict]) -> str:
             return "Crea un programa llamado " + nombre[1]
         if (
             3 <= len(mensaje.strip()) <= 150
-            and not re.match(r"^(?:no|si|dale|cancela|olvida|ayuda|quiero|como|que|donde|cuando|ver|hola|gracias)\b", texto)
+            and not re.match(
+                r"^(?:no|si|dale|cancela|olvida|ayuda|quiero|como|que|donde|cuando|ver|hola|gracias)\b", texto
+            )
             and "?" not in mensaje
         ):
             return "Crea un programa llamado " + mensaje
@@ -194,7 +206,9 @@ def orientar(user: AuthUser, mensaje: str, texto: str, historial: list[dict]) ->
         if patron.search(texto) and any(r in user.roles for r in roles):
             if ruta == "/tutor/evidencias" and "tutor" not in user.roles:
                 ruta = "/coordinador/evidencias"
-            return Resultado(explicacion, [enlace(etiqueta, ruta), pregunta("Ver otras opciones", "¿Qué puedes hacer?")])
+            return Resultado(
+                explicacion, [enlace(etiqueta, ruta), pregunta("Ver otras opciones", "¿Qué puedes hacer?")]
+            )
     return None
 
 
@@ -230,7 +244,11 @@ async def catalogo(user: AuthUser, texto: str, programa_id: str | None) -> Resul
             if mi_programa and not programa_id and len(postulaciones) == 1:
                 programa_id = postulaciones[0]["programaId"]
         if not programas:
-            texto_vacio = "No encontré programas en tu catálogo." if gestor else "Por ahora no hay convocatorias abiertas con cupo."
+            texto_vacio = (
+                "No encontré programas en tu catálogo."
+                if gestor
+                else "Por ahora no hay convocatorias abiertas con cupo."
+            )
             return Resultado(texto_vacio, enlaces)
         nombre = solicitud["nombre"].removeprefix("la ").removeprefix("el ") if solicitud and not mi_programa else ""
         if nombre in {"programa", "mi programa", "el programa", "este programa", "las convocatorias"}:
@@ -281,5 +299,6 @@ async def catalogo(user: AuthUser, texto: str, programa_id: str | None) -> Resul
             [pregunta(item["nombre"], f"Explícame el programa «{item['nombre']}»") for item in candidatos] + enlaces,
         )
     except ServicioNoDisponible:
-        return Resultado("No pude consultar el catálogo de Academic en este momento. Puedes abrirlo desde aquí.", enlaces)
-
+        return Resultado(
+            "No pude consultar el catálogo de Academic en este momento. Puedes abrirlo desde aquí.", enlaces
+        )

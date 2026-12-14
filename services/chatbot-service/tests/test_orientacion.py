@@ -96,4 +96,3 @@ async def test_impide_crear_programa_sin_rol_y_texto_no_confirma_la_accion(monke
     respuesta, _, _, accion, _ = await decidir(usuario("admin"), "sí", [ultima])
     assert "usa el botón" in respuesta and not accion
     n8n.assert_not_awaited()
-
