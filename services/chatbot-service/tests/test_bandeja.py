@@ -14,10 +14,15 @@ COORDINADOR = AuthUser(sub="coord", username="coord", roles=("coordinador",), ac
 
 @pytest.mark.asyncio
 async def test_verifica_asignacion_incluso_si_academic_devuelve_programas_ajenos(monkeypatch):
-    mock = AsyncMock(return_value={"total": 2, "items": [
-        {"id": PROPIO, "coordinadores": [{"id": "coord"}]},
-        {"id": AJENO, "coordinadores": [{"id": "otra-persona"}]},
-    ]})
+    mock = AsyncMock(
+        return_value={
+            "total": 2,
+            "items": [
+                {"id": PROPIO, "coordinadores": [{"id": "coord"}]},
+                {"id": AJENO, "coordinadores": [{"id": "otra-persona"}]},
+            ],
+        }
+    )
     monkeypatch.setattr(bandeja, "llamar", mock)
     assert await bandeja.programas_del_usuario(COORDINADOR) == {PROPIO}
     mock.assert_awaited_once_with(COORDINADOR, "academic", "GET", "/programas", {"page": 1, "size": 100})
@@ -34,7 +39,10 @@ async def test_bandeja_bloquea_detalle_respuesta_y_descarte_de_programa_ajeno(mo
     monkeypatch.setattr(routes, "cargar_pendiente", AsyncMock(return_value=SimpleNamespace(programa_id=AJENO)))
     for operacion, argumentos in [
         (routes.bandeja_una, ("pregunta", COORDINADOR)),
-        (routes.bandeja_responder, ("pregunta", routes.ResponderPregunta(respuesta="Respuesta de prueba", categoria="OTROS"), COORDINADOR)),
+        (
+            routes.bandeja_responder,
+            ("pregunta", routes.ResponderPregunta(respuesta="Respuesta de prueba", categoria="OTROS"), COORDINADOR),
+        ),
         (routes.bandeja_descartar, ("pregunta", routes.DescartarPregunta(), COORDINADOR)),
     ]:
         with pytest.raises(BusinessError) as error:

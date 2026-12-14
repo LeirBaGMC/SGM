@@ -14,15 +14,15 @@ async def programas_del_usuario(user: AuthUser, *, postulaciones: bool = False) 
         try:
             resultado = await llamar(user, "academic", "GET", ruta, {"page": page, "size": 100})
         except ServicioNoDisponible as exc:
-            raise BusinessError(503, "PROGRAMAS_NO_VERIFICABLES", "No se pudo verificar el acceso al programa.") from exc
+            raise BusinessError(
+                503, "PROGRAMAS_NO_VERIFICABLES", "No se pudo verificar el acceso al programa."
+            ) from exc
         items = resultado["items"]
         if postulaciones:
             ids.update(str(item["programaId"]) for item in items)
         else:
             ids.update(
-                str(item["id"])
-                for item in items
-                if any(str(c["id"]) == user.sub for c in item["coordinadores"])
+                str(item["id"]) for item in items if any(str(c["id"]) == user.sub for c in item["coordinadores"])
             )
         if not items or page * 100 >= resultado["total"]:
             return ids

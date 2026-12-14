@@ -187,8 +187,8 @@ async def preguntar(body: Pregunta, user: Usuario):
             respuesta = (
                 "Todavía no tengo información suficiente para responder. "
                 "Selecciona un programa de tu postulación para enviar la consulta a coordinación."
-                if permitidos else
-                "Todavía no tengo información suficiente para responder y no hay un programa asociado a tu consulta."
+                if permitidos
+                else "Todavía no tengo información suficiente para responder y no hay un programa asociado a tu consulta."
             )
 
     async with engine.begin() as conn:
@@ -564,7 +564,9 @@ async def bandeja(
         params["e"] = estado
     where = " AND ".join(condiciones)
     async with engine.connect() as conn:
-        total = await conn.scalar(consulta_por_programas(f"SELECT count(*) FROM pregunta_pendiente WHERE {where}"), params)
+        total = await conn.scalar(
+            consulta_por_programas(f"SELECT count(*) FROM pregunta_pendiente WHERE {where}"), params
+        )
         filas = await conn.execute(
             consulta_por_programas(
                 f"SELECT {PEND_COLS} FROM pregunta_pendiente WHERE {where} "
