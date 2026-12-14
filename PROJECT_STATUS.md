@@ -40,6 +40,7 @@
 | Pruebas de integración en CI | Codex | `feature/ci-integracion` | Implementado | El workflow reutiliza los Compose de prueba y activa las suites existentes de academic, evidence, followup, notifications, audit y reports. |
 | Matriz de skills | ChatGPT | `docs/skills-matrix.md` | ⏳ Pendiente | Llenar con evidencia real, día a día |
 | Correcciones de auditoría AWS | Codex | `codex/fixes-auditoria` | 🔨 En revisión | Corrige el marcador de Scheduler, fechas y textos del asistente, mensajes de archivos, descarga, actualización tras inscripción y foco en bitácora. Validar en AWS después de publicarla. |
+| Cierre de auditoría para la entrega | Codex | `codex/cierre-auditoria` | 🔨 En revisión | El tutor puede vincular evidencia al registrar un seguimiento. [Resultados y pendientes](docs/auditoria-entrega-sgm.md). |
 | Bandeja de consultas escaladas | Codex | `codex/bandeja-consultas` | 🔨 En revisión | Ruta para coordinación y acceso desde Asistente virtual. Validar publicación de la respuesta como FAQ. |
 
 Leyenda: ⏳ Pendiente · 🔨 En curso · ✅ Terminado · ❌ Bloqueado
