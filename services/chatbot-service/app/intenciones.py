@@ -250,7 +250,11 @@ def charla(user: AuthUser, texto: str, respuesta_previa: str = "") -> Resultado 
     if not (solicita_ayuda(texto) or repregunta):
         return None
 
-    ejemplos_extra = repregunta or bool(sigue_ayuda and set(texto.split()) & {"mas", "otras", "otros", "ejemplos"})
+    pide_variantes = repregunta or bool(
+        sigue_ayuda
+        and set(texto.split()) & {"ejemplo", "ejemplos", "mas", "nomas", "otras", "otros", "pedir", "pedirte"}
+    )
+    ejemplos_extra = pide_variantes and not respuesta_previa.startswith(INTRO_EJEMPLOS)
     grupo = 1 if ejemplos_extra else 0
     ejemplos = {
         frase: explicacion for rol in user.roles for frase, explicacion in CAPACIDADES.get(rol, ((), ()))[grupo]

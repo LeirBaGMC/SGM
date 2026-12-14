@@ -195,3 +195,15 @@ async def test_la_repregunta_mantiene_el_contexto_de_ayuda_del_rol():
 async def test_una_peticion_concreta_sigue_el_flujo_de_la_tarea():
     respuesta, _, _, accion, respondida = await decidir(usuario("admin"), "¿Me puedes ayudar a crear un programa?")
     assert respondida and not accion and "¿Qué nombre quieres ponerle?" in respuesta
+
+
+@pytest.mark.asyncio
+async def test_las_dos_preguntas_seguidas_ofrecen_ejemplos_distintos():
+    actor = usuario("admin")
+    primera, _, opciones, _, _ = await decidir(actor, "que me puedes ayudar a hacer?")
+    anterior = {"emisor": "BOT", "contenido": primera, "acciones": opciones}
+    segunda, _, _, accion, respondida = await decidir(actor, "pero que nomas te puedo pedir?", [anterior])
+    assert respondida and not accion
+    assert "«Quiero crear un programa»" in primera
+    assert "«¿Qué reportes hay?»" in segunda
+    assert "«Quiero cambiar los roles de un usuario»" in segunda
