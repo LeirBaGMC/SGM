@@ -31,7 +31,7 @@
 
 ## Registro de cuentas
 
-El grupo de usuarios de Cognito en AWS exige alta administrativa para las cuentas nativas. El cliente de SGM tiene habilitados Cognito, Google y Microsoft. La auditoría verificó el acceso, perfil y recuperación con una cuenta de prueba habilitada en Cognito. La consigna pide crear una cuenta e iniciar sesión, y queda por confirmar con el equipo de evaluación si el alta institucional o federada satisface el requisito o si se exige un formulario de autoservicio nativo.
+La Parte 2 de la consigna establece que el postulante debe poder «Crear una cuenta e iniciar sesión». El texto deja abierto el mecanismo de alta. En AWS, las cuentas nativas de Cognito requieren alta administrativa. Google y Microsoft están habilitados. La auditoría verificó el acceso, perfil y recuperación con una cuenta previamente habilitada. Falta demostrar que una identidad federada nueva pueda entrar por primera vez, quedar registrada como postulante y completar su perfil sin alta previa por un administrador.
 
 ## Revisión diaria en AWS
 
@@ -42,7 +42,7 @@ El grupo de usuarios de Cognito en AWS exige alta administrativa para las cuenta
 ## Pendientes para la entrega
 
 - Documentar el procesamiento del disparo regular de las 08:00 con la configuración corregida y la recepción de los recordatorios de 15, 10, 5 y 1 día. El correo de tres días se observó con la revisión disparada manualmente.
-- Confirmar el criterio de alta de cuentas descrito arriba.
+- Probar el alta y primer ingreso de un postulante desde una identidad federada nueva.
 - Grabar el video y confirmar la entrega del MP4 en Canvas.
 
 ## Número individual de seguimiento
