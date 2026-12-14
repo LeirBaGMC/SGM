@@ -17,8 +17,13 @@ paso() { printf '\n==> %s   [%s]\n' "$*" "$(reloj)"; }
 SOLO="${SOLO:-todo}"
 case "$SOLO" in todo|api|frontend|humo|datos) ;; *) echo "SOLO debe ser api, frontend, humo o datos" >&2; exit 1 ;; esac
 
-paso "Leyendo los outputs de Terraform (capa demo)"
-SALIDAS="$(bash scripts/tf.sh demo output -json | tr -d '\r')"
+if [ -n "${SGM_DEPLOY_OUTPUTS_FILE:-}" ]; then
+  paso "Leyendo la configuración de publicación"
+  SALIDAS="$(cat "$SGM_DEPLOY_OUTPUTS_FILE")"
+else
+  paso "Leyendo los outputs de Terraform (capa demo)"
+  SALIDAS="$(bash scripts/tf.sh demo output -json | tr -d '\r')"
+fi
 salida() { printf '%s' "$SALIDAS" | python -c 'import json,sys; print(json.load(sys.stdin)[sys.argv[1]]["value"])' "$1"; }
 REGION="$(salida cleanup_region)"
 INSTANCIA="$(salida instance_id)"
@@ -215,6 +220,9 @@ if [ "$SOLO" = todo ] || [ "$SOLO" = frontend ]; then
   publicar_frontend "$BUCKET"
   INVALIDACION="$(AWS cloudfront create-invalidation --distribution-id "$(salida cloudfront_distribution_id)" --paths '/*' --query Invalidation.Id --output text)"
   echo "Invalidación de CloudFront ${INVALIDACION} en curso."
+  if [ -n "${SGM_DEPLOY_OUTPUTS_FILE:-}" ]; then
+    AWS cloudfront wait invalidation-completed --distribution-id "$(salida cloudfront_distribution_id)" --id "$INVALIDACION"
+  fi
 fi
 
 # Terraform no espera la propagación de CloudFront (wait_for_deployment = false): se espera aquí.
