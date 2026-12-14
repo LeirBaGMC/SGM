@@ -17,4 +17,4 @@ bash scripts/tf.sh demo output -json |
   gh variable set SGM_AWS_DEPLOY_CONFIG
 ```
 
-La rama de incorporación `codex/deploy-aws` solo se usa para la primera publicación. Retira su permiso OIDC después de la prueba.
+El rol OIDC admite publicaciones de `main`. El workflow reutiliza el Bloque 2 existente y no ejecuta cambios de Terraform.
