@@ -39,12 +39,12 @@ jobs:
         with:
           aws-region: us-east-1
           role-to-assume: ${{ vars.SGM_AWS_DEPLOY_ROLE_ARN }}
-          allowed-account-ids: "520369550160"
       - name: Leer configuración de publicación
         env:
           DEPLOY_CONFIG: ${{ vars.SGM_AWS_DEPLOY_CONFIG }}
         run: |
           test -n "$DEPLOY_CONFIG"
+          test "$(aws sts get-caller-identity --query Account --output text)" = 520369550160
           config="$RUNNER_TEMP/sgm-deploy.json"
           printf '%s\n' "$DEPLOY_CONFIG" > "$config"
           python -m json.tool "$config" >/dev/null
