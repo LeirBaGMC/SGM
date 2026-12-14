@@ -33,6 +33,8 @@
 
 La Parte 2 de la consigna establece que el postulante debe poder «Crear una cuenta e iniciar sesión». El texto deja abierto el mecanismo de alta. En AWS, las cuentas nativas de Cognito requieren alta administrativa. Google y Microsoft están habilitados. La auditoría verificó el acceso, perfil y recuperación con una cuenta previamente habilitada. Falta demostrar que una identidad federada nueva pueda entrar por primera vez, quedar registrada como postulante y completar su perfil sin alta previa por un administrador.
 
+Se comprobó una cuenta real de prueba habilitada en Cognito con estado `EXTERNAL_PROVIDER` e identidad primaria de Google. En **Usuarios y roles** de SGM, la misma cuenta aparece activa con el rol **Postulante** y con nombre registrado. Esta evidencia corresponde a una identidad ya existente. Queda pendiente grabar el flujo de primer ingreso con una cuenta nueva.
+
 ## Revisión diaria en AWS
 
 - EventBridge Scheduler tiene `sgm-demo/daily-review` habilitado a las 08:00 de **America/Guayaquil** y entrega a la cola SQS `sgm-demo-daily-review`.
