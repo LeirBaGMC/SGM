@@ -44,6 +44,8 @@
 | Bandeja de consultas escaladas | Codex | `codex/bandeja-consultas` | 🔨 En revisión | Ruta para coordinación y acceso desde Asistente virtual. Validar publicación de la respuesta como FAQ. |
 | Alcance de consultas escaladas | Codex | codex/bandeja-por-programa | 🔨 En revisión | La API verifica los programas asignados para listar, leer, responder y descartar consultas. Las consultas históricas sin programa quedan excluidas. |
 
+| Publicación de SGM en AWS desde GitHub Actions | Codex | `codex/deploy-aws` | 🔨 En revisión | Publicación manual con OIDC desde `main`, imágenes en ECR, actualización por SSM y verificación en CloudFront. [Guía](docs/despliegue/github-actions.md). |
+
 Leyenda: ⏳ Pendiente · 🔨 En curso · ✅ Terminado · ❌ Bloqueado
 
 ## Errores conocidos
