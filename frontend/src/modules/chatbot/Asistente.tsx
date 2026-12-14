@@ -11,6 +11,7 @@ import { cn } from "@/shared/ui/cn";
 import { Cargando } from "@/shared/ui/Estados";
 import { EncabezadoPagina, Tarjeta } from "@/shared/ui/Tarjeta";
 import { useSesion } from "@/shared/auth/useSesion";
+import type { Postulacion } from "@/modules/academic/tipos";
 import type { BotonBot, Conversacion, Fuente, Mensaje, RespuestaBot, ResultadoAccion } from "./tipos";
 
 const CLAVE = ["chatbot", "conversaciones"] as const;
@@ -44,6 +45,13 @@ export function Asistente() {
   const fin = useRef<HTMLDivElement>(null);
   const navegar = useNavigate();
   const { roles } = useSesion();
+  const [programaId, setProgramaId] = useState("");
+  const postulaciones = useQuery({
+    queryKey: ["academic", "mis-postulaciones"],
+    enabled: roles.includes("postulante"),
+    queryFn: ({ signal }) => api.get<Pagina<Postulacion>>("academic", "/me/postulaciones", { query: { size: 100 }, signal }),
+  });
+  const programas = postulaciones.data?.items ?? [];
   const sugerencias = [...new Set(roles.flatMap((r) => SUGERENCIAS[r] ?? []))];
 
   const conversaciones = useQuery({
@@ -84,6 +92,7 @@ export function Asistente() {
     try {
       const r = await api.post<RespuestaBot>("chatbot", "/preguntas", {
         mensaje: limpio,
+        ...(programaId ? { programaId } : {}),
         ...(conversacionId ? { conversacionId } : {}),
       });
       setConversacionId(r.conversacionId);
@@ -95,7 +104,7 @@ export function Asistente() {
           contenido: r.respuesta,
           fuentes: r.fuentes,
           acciones: r.acciones,
-          escalada: !r.respondida,
+          escalada: Boolean(r.preguntaPendienteId),
         },
       ]);
       void qc.invalidateQueries({ queryKey: CLAVE });
@@ -211,6 +220,21 @@ export function Asistente() {
             )}
             <div ref={fin} />
           </div>
+          {programas.length > 1 && (
+            <label className="flex flex-wrap items-center gap-2 px-3 pt-3 text-sm sm:px-4">
+              Programa de la consulta
+              <select
+                className="max-w-full rounded-lg border border-tinta/30 bg-white px-2 py-1.5"
+                value={programaId}
+                onChange={(e) => setProgramaId(e.target.value)}
+              >
+                <option value="">Selecciona un programa</option>
+                {programas.map((p) => (
+                  <option key={p.programaId} value={p.programaId}>{p.programaNombre ?? "Programa"}</option>
+                ))}
+              </select>
+            </label>
+          )}
           <form
             className="flex items-end gap-2 border-t border-tinta/10 p-3 sm:p-4"
             onSubmit={(e) => {

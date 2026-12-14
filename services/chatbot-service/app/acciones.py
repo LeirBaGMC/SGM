@@ -276,7 +276,7 @@ async def resumen_coordinador(user: AuthUser, _: str) -> Resultado:
     from .bandeja import contar_pendientes  # evita import circular
 
     partes, botones = [], []
-    pendientes = await contar_pendientes()
+    pendientes = await contar_pendientes(user)
     partes.append(
         f"Tienes {pendientes} consultas escaladas del asistente por responder."
         if pendientes

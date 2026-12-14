@@ -41,6 +41,7 @@
 | Matriz de skills | ChatGPT | `docs/skills-matrix.md` | ⏳ Pendiente | Llenar con evidencia real, día a día |
 | Correcciones de auditoría AWS | Codex | `codex/fixes-auditoria` | 🔨 En revisión | Corrige el marcador de Scheduler, fechas y textos del asistente, mensajes de archivos, descarga, actualización tras inscripción y foco en bitácora. Validar en AWS después de publicarla. |
 | Bandeja de consultas escaladas | Codex | `codex/bandeja-consultas` | 🔨 En revisión | Ruta para coordinación y acceso desde Asistente virtual. Validar publicación de la respuesta como FAQ. |
+| Alcance de consultas escaladas | Codex | codex/bandeja-por-programa | 🔨 En revisión | La API verifica los programas asignados para listar, leer, responder y descartar consultas. Las consultas históricas sin programa quedan excluidas. |
 
 Leyenda: ⏳ Pendiente · 🔨 En curso · ✅ Terminado · ❌ Bloqueado
 
