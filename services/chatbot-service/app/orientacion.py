@@ -17,7 +17,8 @@ EXPLICAR_SGM = re.compile(
     r" (?:sgm|(?:la |esta )?plataforma|(?:el |este )?programa(?: preparatorio)?|(?:el |este )?curso preparatorio)$"
 )
 CATALOGO = re.compile(
-    r"^(?:ver|listar|muestra(?:me)?|dime|que|cuales son|quiero ver|quisiera ver) "
+    r"^(?:ver|listar|muestra(?:me)?|dime|que|cuales son|quiero ver|quisiera ver|"
+    r"me (?:puedes|podrias) mostrar|(?:puedo|puedes) ver|necesito ver) "
     r"(?:(?:los|mis) )?programas(?: (?:disponibles|activos|abiertos|registrados|hay|tenemos))?$"
 )
 PROGRAMAS = re.compile(
@@ -26,7 +27,9 @@ PROGRAMAS = re.compile(
     r"(?:(?:el |del )?programa (?:de )?)?(?P<nombre>.+)$"
 )
 CREAR_GUIA = "Puedo crear el programa por ti. ¿Qué nombre quieres ponerle?"
-CREAR = re.compile(r"\b(?:crea(?:r|me)?|creo|registre?mos|registra(?:r)?|anade|agrega(?:r)?) (?:un |el )?programa\b")
+CREAR = re.compile(
+    r"\b(?:crea(?:r|me)?|creo|registre?mos|registra(?:r)?|anade|agrega(?:r)?|hacer) (?:un |el |nuevo )?programa\b"
+)
 NOMBRE_NUEVO = re.compile(r"(?:\b(?:llamad[oa]|con (?:el )?nombre|que se llame)\s+|:\s*)(.+)$", re.I)
 OPCION = re.compile(
     r"(?:(?:quiero|dame|muestrame) )?(?:(?:la|el|opcion|numero) )?(?P<ordinal>[1-4]|primer[oa]?|segund[oa]|tercer[oa]?|cuart[oa])(?: opcion)?"

@@ -207,3 +207,29 @@ async def test_las_dos_preguntas_seguidas_ofrecen_ejemplos_distintos():
     assert "«Quiero crear un programa»" in primera
     assert "«¿Qué reportes hay?»" in segunda
     assert "«Quiero cambiar los roles de un usuario»" in segunda
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mensaje", ["te puedo poner otro nombre?", "puedo cambiarte el nombre", "como te llamas?"])
+async def test_preguntas_sobre_nombre_responden_con_personalidad(mensaje):
+    respuesta, _, opciones, accion, respondida = await decidir(usuario("admin"), mensaje)
+    assert respondida and not accion and "Alma" in respuesta and opciones
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "mensaje", ["Quiero crear un programa", "Ayúdame a hacer un programa", "Necesito crear un programa"]
+)
+async def test_distintas_formas_de_solicitar_un_programa(mensaje):
+    respuesta, _, _, accion, respondida = await decidir(usuario("admin"), mensaje)
+    assert respondida and not accion and "nombre" in respuesta.lower()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "mensaje", ["Ver programas", "¿Me puedes mostrar los programas?", "Necesito ver los programas"]
+)
+async def test_distintas_formas_de_pedir_catalogo(monkeypatch, mensaje):
+    monkeypatch.setattr(orientacion, "llamar", AsyncMock(return_value={"items": [{"id": "p", "nombre": "Prueba"}]}))
+    respuesta, _, opciones, _, respondida = await decidir(usuario("admin"), mensaje)
+    assert respondida and any(b.get("etiqueta") == "Prueba" for b in opciones)

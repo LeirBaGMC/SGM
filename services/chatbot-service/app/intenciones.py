@@ -244,6 +244,16 @@ def solicita_ayuda(texto: str) -> bool:
 def charla(user: AuthUser, texto: str, respuesta_previa: str = "") -> Resultado | None:
     if GRACIAS.fullmatch(texto):
         return Resultado("¡Con gusto! Si necesitas algo más, aquí estoy.", atajos(user))
+    if re.search(r"\b(?:tu nombre|como te llamas|quien eres)\b", texto):
+        return Resultado("Me llamo Alma y soy tu asistente de SGM. ¿Qué te gustaría hacer?", atajos(user))
+    if re.search(
+        r"\b(?:otro nombre|cambiar(?:te)? (?:el |tu )?nombre|ponerte (?:un )?nombre|llamarte de otra forma)\b", texto
+    ):
+        return Resultado(
+            "Me llamo Alma. Puedes llamarme como prefieras durante nuestra conversación. "
+            "Estoy aquí para ayudarte con SGM. ¿Qué te gustaría hacer?",
+            atajos(user),
+        )
 
     sigue_ayuda = respuesta_previa.startswith((INTRO_AYUDA, INTRO_EJEMPLOS))
     repregunta = bool(sigue_ayuda and REPREGUNTA_AYUDA.fullmatch(texto))
