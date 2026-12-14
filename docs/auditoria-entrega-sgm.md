@@ -31,9 +31,13 @@
 
 ## Registro de cuentas
 
-El grupo de usuarios de Cognito en AWS exige alta administrativa para las cuentas nativas. El cliente de SGM tiene habilitados Cognito, Google y Microsoft. La auditoría verificó el acceso, perfil y recuperación con una cuenta de prueba habilitada en Cognito. La consigna pide crear una cuenta e iniciar sesión, y queda por confirmar con el equipo de evaluación si el alta institucional o federada satisface el requisito o si se exige un formulario de autoservicio nativo.
+La Parte 2 de la consigna establece que el postulante debe poder «Crear una cuenta e iniciar sesión». El texto deja abierto el mecanismo de alta. En AWS, las cuentas nativas de Cognito requieren alta administrativa. Google y Microsoft están habilitados. La auditoría verificó el acceso, perfil y recuperación con una cuenta previamente habilitada.
+
+Se comprobó el alta federada con la cuenta de Katty. Cognito registró su identidad de Google como `EXTERNAL_PROVIDER`, activa y creada el 13 de diciembre de 2026 a las 22:58 de Ecuador. La captura del equipo muestra que la misma cuenta ya aparece activa como **Postulante** en **Usuarios y roles** de SGM. La captura acredita el alta y el rol. Para esta cuenta queda sin verificar el estado de perfil completo.
 
 ## Revisión diaria en AWS
+
+- El 14 de diciembre de 2026 a las **08:00 de Ecuador**, CloudWatch registró un disparo regular y SQS registró un mensaje enviado, recibido y eliminado por el consumidor. La cola de errores seguía con los dos mensajes históricos. Gmail recibió a las **08:00** el aviso automático de **5 días** para **Proyecto de concurrencia AWS** y lo clasificó como **Spam**.
 
 - EventBridge Scheduler tiene `sgm-demo/daily-review` habilitado a las 08:00 de **America/Guayaquil** y entrega a la cola SQS `sgm-demo-daily-review`.
 - CloudWatch registró un disparo de Scheduler y un mensaje enviado a SQS a las 08:00 los días 12 y 13 de diciembre de 2026. El consumidor reintentó los mensajes y la cola de errores subió de uno a dos mensajes el día 13. Después de esos disparos, a las 12:31 del 13, la programación quedó actualizada con el marcador literal `<aws.scheduler.scheduled-time>`.
@@ -41,16 +45,19 @@ El grupo de usuarios de Cognito en AWS exige alta administrativa para las cuenta
 
 ## Pendientes para la entrega
 
-- Publicar y comprobar en AWS el número individual del seguimiento. El cambio autorizado en este PR añade `numeroSeguimiento` al contrato de lectura, lo muestra en la ficha del tutor y conserva en la migración los números publicados previamente en trazabilidad.
-- Documentar el procesamiento del disparo regular de las 08:00 con la configuración corregida y la recepción de los recordatorios de 15, 10, 5 y 1 día. El correo de tres días se observó con la revisión disparada manualmente.
-- Confirmar el criterio de alta de cuentas descrito arriba.
+- Queda por observar en Gmail la recepción de los recordatorios de 15, 10 y 1 día. El aviso de 5 días está comprobado con el disparo regular y el de 3 días con el disparo manual.
+- Comprobar el estado de perfil completo con la cuenta federada nueva.
 - Grabar el video y confirmar la entrega del MP4 en Canvas.
 
 ## Número individual de seguimiento
 
 El historial del tutor muestra el número individual, por ejemplo `SEG-2026-000123-02`. La API lo entrega en `numeroSeguimiento` y conserva `numeroCaso`. La migración recupera del outbox los números ya publicados y asigna los números libres de cada caso a registros antiguos sin un número publicado.
 
-Validación local con PostgreSQL limpio: 42 pruebas de followup, incluida la migración con registros históricos, la numeración sucesiva y el acceso HTTP según permisos. En el frontend pasaron la verificación de tipos y 135 pruebas, incluida la visualización del número en la ficha. Falta publicar el cambio y comprobarlo en AWS.
+Validación local con PostgreSQL limpio: 42 pruebas de followup, incluida la migración con registros históricos, la numeración sucesiva y el acceso HTTP según permisos. En el frontend pasaron la verificación de tipos y 135 pruebas, incluida la visualización del número en la ficha.
+
+El cambio está publicado en AWS desde el commit `0645ff0d`. CloudWatch confirmó la aplicación de la migración `0004_persistir_numero_seguimiento`. Pasaron las pruebas de humo de los siete servicios y el frontend. [Ejecución de despliegue](https://github.com/LeirBaGMC/SGM/actions/runs/49207084301)
+
+Con la sesión del tutor asignado, se verificó en AWS **Mis postulantes → Alex Carrion → Curso de auditoría AWS → Seguimientos**. El caso figura como `SEG-2026-000001` y su único seguimiento visible muestra `SEG-2026-000001-01` junto a la fecha y el tipo de contacto. El registro previo al despliegue conserva también la respuesta de Alex.
 
 ## Asociación opcional de evidencia
 
