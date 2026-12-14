@@ -8,6 +8,30 @@
 - Llegaron a Gmail el recordatorio de tres días y el aviso de riesgo alto. Gmail los clasificó como spam. Repetir la revisión ese día no generó otro envío.
 - El coordinador asignado respondió la consulta `PEND-000003` de Alex en **Auditoría AWS · Último cupo**. Alex obtuvo la respuesta al volver a preguntar. En la [versión desplegada desde main](https://github.com/LeirBaGMC/SGM/actions/runs/49202741675), el segundo coordinador no vio la consulta en **Pendientes** ni en **Respondidas** y no tuvo una acción para responderla. El rechazo `403` por acceso directo está cubierto por las pruebas del backend.
 - En **Proyecto de concurrencia AWS**, coordinación rechazó la versión 1 con una observación que Alex pudo ver en la plataforma. Gmail recibió **Evidencia rechazada** a las 22:16 de Ecuador del 13 de diciembre de 2026 y la clasificó como spam. Alex cargó `sgm-auditoria-v2.pdf` a las 22:18. Coordinación mostró **versión 2** y el postulante vio **En revisión**.
+- La captura de Gmail del equipo confirma en **Spam** el aviso **Evidencia recibida** de la V1 a las 22:16, el aviso de rechazo con la observación a las 22:16 y el aviso **Evidencia recibida** de la V2 a las 22:18.
+
+## Paquete de entrega
+
+| Entregable | Referencia |
+|---|---|
+| Aplicación funcional | [SGM en AWS](https://d1cfqwnxc7mjbv.cloudfront.net) y [despliegue verificado desde main](https://github.com/LeirBaGMC/SGM/actions/runs/49202741675) |
+| Código fuente y ejecución local | [Repositorio GitHub](https://github.com/LeirBaGMC/SGM) y [README del proyecto](../README.md) |
+| Bases, estructura y datos de prueba | [Modelo de datos](architecture/README.md#5-modelo-de-datos) y [despliegue, migraciones y semilla](../infrastructure/aws/README.md). Para cargar los datos de exposición en AWS, ver [guía de exposición](despliegue/dia-de-la-exposicion.md). |
+| Documentación técnica | [Arquitectura, módulos, roles y decisiones](architecture/README.md) |
+| Evidencias de validación | [Pruebas del proyecto](architecture/evidencias-validacion.md) y resultados de AWS en este informe. |
+| Video y defensa | [Actividad 14. APP Maestrías en Canvas](https://uide.instructure.com/courses/36856/assignments/709504). El enunciado muestra un intento, archivo MP4 y fecha límite del 20 de diciembre de 2026 a las 23:59 de Ecuador. Queda pendiente grabar y confirmar la entrega del MP4. |
+
+### Secuencia para el video y la defensa
+
+1. Mostrar el tablero y explicar brevemente cómo se conectan autenticación, servicios, datos y eventos.
+2. Con coordinación, mostrar el programa, la convocatoria, el curso y la asignación. Con el postulante, mostrar el perfil, la inscripción y el estado de la evidencia.
+3. Mostrar la observación de rechazo, el aviso recibido y la nueva versión en revisión. Con el tutor, mostrar la ficha, el semáforo, el seguimiento y la respuesta.
+4. Mostrar la bitácora y abrir un PDF y un Excel generados por la aplicación. Para las alertas, usar la evidencia de recepción en Gmail y la comprobación de AWS de este informe.
+5. Explicar las contribuciones de cada integrante. Ocultar credenciales y mensajes ajenos a la prueba al grabar.
+
+## Registro de cuentas
+
+El grupo de usuarios de Cognito en AWS exige alta administrativa para las cuentas nativas. El cliente de SGM tiene habilitados Cognito, Google y Microsoft. La auditoría verificó el acceso, perfil y recuperación con una cuenta de prueba habilitada en Cognito. La consigna pide crear una cuenta e iniciar sesión, y queda por confirmar con el equipo de evaluación si el alta institucional o federada satisface el requisito o si se exige un formulario de autoservicio nativo.
 
 ## Revisión diaria en AWS
 
@@ -19,8 +43,8 @@
 
 - El historial del tutor muestra el número del caso. El número individual del seguimiento ya aparece en trazabilidad. Para mostrarlo también en la ficha se necesita aprobar su exposición en el contrato de lectura de followup.
 - Documentar el procesamiento del disparo regular de las 08:00 con la configuración corregida y la recepción de los recordatorios de 15, 10, 5 y 1 día. El correo de tres días se observó con la revisión disparada manualmente.
-- Confirmar si la rúbrica exige alta por autoservicio. Para la prueba se habilitó una cuenta en Cognito y se verificaron el acceso, el perfil y la recuperación de contraseña.
-- Completar el paquete de entrega con enlace de la aplicación, repositorio, instrucciones de base de datos y semilla, documentación técnica, evidencias y video de Canvas.
+- Confirmar el criterio de alta de cuentas descrito arriba.
+- Grabar el video y confirmar la entrega del MP4 en Canvas.
 
 ## Asociación opcional de evidencia
 
