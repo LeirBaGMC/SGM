@@ -14,8 +14,9 @@ STOPWORDS = set(
 
 
 def normalizar(texto: str) -> str:
-    sin_tildes = unicodedata.normalize("NFKD", texto.lower()).encode("ascii", "ignore").decode()
-    return re.sub(r"[^a-z0-9 ]+", " ", sin_tildes).strip()
+    descompuesto = unicodedata.normalize("NFKD", texto.casefold())
+    sin_tildes = "".join(letra for letra in descompuesto if not unicodedata.combining(letra))
+    return re.sub(r"[^a-z0-9]+", " ", sin_tildes).strip()
 
 
 def raiz(palabra: str) -> str:

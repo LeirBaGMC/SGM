@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Bot, Check, MessageSquarePlus, Send, User, X } from "lucide-react";
+import { ArrowRight, Check, MessageSquarePlus, Send, User, X } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useApi } from "@/shared/api/useApi";
@@ -10,8 +10,10 @@ import { Boton } from "@/shared/ui/Boton";
 import { cn } from "@/shared/ui/cn";
 import { Cargando } from "@/shared/ui/Estados";
 import { EncabezadoPagina, Tarjeta } from "@/shared/ui/Tarjeta";
+import { useMe } from "@/shared/auth/useMe";
 import { useSesion } from "@/shared/auth/useSesion";
 import type { Postulacion } from "@/modules/academic/tipos";
+import logoAlma from "./alma.png";
 import type { BotonBot, Conversacion, Fuente, Mensaje, RespuestaBot, ResultadoAccion } from "./tipos";
 
 const CLAVE = ["chatbot", "conversaciones"] as const;
@@ -20,8 +22,15 @@ const CLAVE = ["chatbot", "conversaciones"] as const;
 const SUGERENCIAS: Record<string, string[]> = {
   postulante: ["¿Cómo voy en mi curso?", "¿Qué documentos me faltan?", "¿Cómo van mis evidencias?", "¿Tengo mensajes de mi tutor?"],
   tutor: ["Resumen de mis pendientes", "¿Dónde reviso evidencias?"],
-  coordinador: ["Resumen de mis pendientes", "¿Cómo asigno un tutor?"],
-  admin: ["¿Qué puedes hacer?"],
+  coordinador: ["Ver mis programas", "Resumen de mis pendientes", "¿Cómo asigno un tutor?"],
+  admin: ["Ver programas", "Resumen global del dashboard", "¿Cómo asigno un coordinador?"],
+};
+
+const BIENVENIDA_POR_ROL = {
+  admin: "Empieza revisando los programas registrados. Puedo orientarte para crear uno o asignar coordinadores.",
+  coordinador: "Tu primer paso es abrir Mis programas y elegir el que vas a gestionar.",
+  tutor: "Empieza revisando tus postulantes asignados y sus entregas pendientes.",
+  postulante: "Empieza por tu perfil. Después podrás elegir un programa y consultar el estado de tu inscripción.",
 };
 
 interface Burbuja {
@@ -44,7 +53,9 @@ export function Asistente() {
   const [cargandoHistorial, setCargandoHistorial] = useState(false);
   const fin = useRef<HTMLDivElement>(null);
   const navegar = useNavigate();
-  const { roles } = useSesion();
+  const { roles, sub } = useSesion();
+  const { data: perfil } = useMe(sub);
+  const nombre = perfil?.usuario.nombres?.trim();
   const [programaId, setProgramaId] = useState("");
   const postulaciones = useQuery({
     queryKey: ["academic", "mis-postulaciones"],
@@ -52,7 +63,11 @@ export function Asistente() {
     queryFn: ({ signal }) => api.get<Pagina<Postulacion>>("academic", "/me/postulaciones", { query: { size: 100 }, signal }),
   });
   const programas = postulaciones.data?.items ?? [];
-  const sugerencias = [...new Set(roles.flatMap((r) => SUGERENCIAS[r] ?? []))];
+  const sugerencias = [
+    "¿Cómo funciona SGM?",
+    ...new Set(roles.flatMap((r) => SUGERENCIAS[r] ?? [])),
+  ].slice(0, 5);
+  const ocupado = enviando || cargandoHistorial;
 
   const conversaciones = useQuery({
     queryKey: CLAVE,
@@ -85,7 +100,7 @@ export function Asistente() {
 
   async function enviar(mensaje: string) {
     const limpio = mensaje.trim();
-    if (!limpio || enviando) return;
+    if (!limpio || ocupado) return;
     setTexto("");
     setBurbujas((b) => [...b, { id: `u-${Date.now()}`, emisor: "USUARIO", contenido: limpio }]);
     setEnviando(true);
@@ -121,11 +136,13 @@ export function Asistente() {
   async function resolver(burbujaId: string, b: Extract<BotonBot, { accionId: string }>) {
     if (enviando) return;
     setEnviando(true);
-    setBurbujas((xs) => xs.map((x) => (x.id === burbujaId ? { ...x, acciones: [] } : x)));
     try {
       const ruta = b.tipo === "CONFIRMAR" ? "confirmacion" : "cancelacion";
       const r = await api.post<ResultadoAccion>("chatbot", `/acciones/${b.accionId}/${ruta}`);
-      setBurbujas((xs) => [...xs, { id: r.mensajeId, emisor: "BOT", contenido: r.respuesta }]);
+      setBurbujas((xs) => [
+        ...xs.map((x) => (x.id === burbujaId ? { ...x, acciones: [] } : x)),
+        { id: r.mensajeId, emisor: "BOT", contenido: r.respuesta },
+      ]);
       if (r.estado === "EJECUTADA") void qc.invalidateQueries({ queryKey: ["followup"] });
     } catch (e) {
       toast.error((e as Error).message);
@@ -141,11 +158,16 @@ export function Asistente() {
   }
 
   const historial = conversaciones.data?.items ?? [];
+  const primerIngreso = conversaciones.isSuccess && historial.length === 0;
+  const rolInicial = (["admin", "coordinador", "tutor", "postulante"] as const).find((rol) => roles.includes(rol));
+  const bienvenida = primerIngreso && rolInicial
+    ? BIENVENIDA_POR_ROL[rolInicial]
+    : "Cuéntame qué quieres hacer en SGM o elige una opción para empezar.";
 
   return (
     <div>
       <EncabezadoPagina
-        titulo="Asistente virtual"
+        titulo="Alma · Asistente virtual"
         acciones={
           <>
             {roles.includes("coordinador") && (
@@ -153,7 +175,7 @@ export function Asistente() {
                 Consultas escaladas
               </Link>
             )}
-            <Boton variante="secundario" onClick={nueva}>
+            <Boton variante="secundario" onClick={nueva} disabled={ocupado}>
               <MessageSquarePlus aria-hidden className="size-4" />
               Nueva conversación
             </Boton>
@@ -173,6 +195,7 @@ export function Asistente() {
                 <button
                   type="button"
                   onClick={() => void abrir(c)}
+                  disabled={ocupado}
                   className={cn(
                     "w-full rounded-lg px-2 py-2 text-left text-sm hover:bg-realce",
                     c.id === conversacionId && "bg-realce font-medium",
@@ -193,14 +216,19 @@ export function Asistente() {
             {cargandoHistorial && <Cargando />}
             {!cargandoHistorial && !burbujas.length && (
               <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
-                <Bot aria-hidden className="size-12 text-marca" />
+                <img src={logoAlma} alt="" className="size-16 rounded-2xl" />
                 <div>
-                  <p className="font-semibold">Hola, soy el asistente de SGM.</p>
-                  <p className="text-sm text-tinta/70">
-                    Puedo responder dudas, guiarte en la plataforma y hacer consultas por ti.
-                  </p>
+                  <p className="font-semibold">{nombre ? `¡Hola, ${nombre}! Soy Alma.` : "¡Hola! Soy Alma."}</p>
+                  <p className="max-w-md text-sm text-tinta/70">{bienvenida}</p>
                 </div>
                 <div className="flex flex-wrap justify-center gap-2">
+                  <Boton
+                    variante={primerIngreso ? "primario" : "secundario"}
+                    tam="chico"
+                    onClick={() => void enviar("¿Por dónde empiezo?")}
+                  >
+                    Guíame para empezar
+                  </Boton>
                   {sugerencias.map((s) => (
                     <Boton key={s} variante="secundario" tam="chico" onClick={() => void enviar(s)}>
                       {s}
@@ -214,8 +242,8 @@ export function Asistente() {
             ))}
             {enviando && (
               <div className="flex items-center gap-2 text-sm text-tinta/70">
-                <Bot aria-hidden className="size-5 text-marca" />
-                <span className="animate-pulse">Escribiendo…</span>
+                <img src={logoAlma} alt="" className="size-5" />
+                <span className="animate-pulse">Alma está escribiendo…</span>
               </div>
             )}
             <div ref={fin} />
@@ -235,6 +263,13 @@ export function Asistente() {
               </select>
             </label>
           )}
+          {burbujas.length > 0 && !ocupado && !burbujas.at(-1)?.acciones?.length && (
+            <div className="px-3 pb-2 sm:px-4">
+              <Boton variante="secundario" tam="chico" onClick={() => void enviar("¿Qué puedes hacer?")}>
+                Ver opciones
+              </Boton>
+            </div>
+          )}
           <form
             className="flex items-end gap-2 border-t border-tinta/10 p-3 sm:p-4"
             onSubmit={(e) => {
@@ -249,7 +284,7 @@ export function Asistente() {
               id="mensaje-chat"
               rows={1}
               maxLength={1000}
-              placeholder="Escribe tu pregunta…"
+              placeholder="Dile a Alma qué quieres hacer…"
               className="max-h-32 min-h-10 flex-1 resize-none rounded-lg border border-tinta/30 bg-white px-3 py-2 text-sm"
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
@@ -260,7 +295,7 @@ export function Asistente() {
                 }
               }}
             />
-            <Boton type="submit" tam="icono" aria-label="Enviar" disabled={!texto.trim() || enviando}>
+            <Boton type="submit" tam="icono" aria-label="Enviar" disabled={!texto.trim() || ocupado}>
               <Send aria-hidden className="size-4" />
             </Boton>
           </form>
@@ -272,7 +307,6 @@ export function Asistente() {
 
 function BurbujaChat({ burbuja: b, alBoton, ocupado }: { burbuja: Burbuja; alBoton: (b: BotonBot) => void; ocupado: boolean }) {
   const esUsuario = b.emisor === "USUARIO";
-  const Icono = esUsuario ? User : Bot;
   return (
     <div className={cn("flex items-start gap-2", esUsuario && "flex-row-reverse")}>
       <span
@@ -281,7 +315,7 @@ function BurbujaChat({ burbuja: b, alBoton, ocupado }: { burbuja: Burbuja; alBot
           esUsuario ? "bg-dato text-white" : "bg-realce text-marca",
         )}
       >
-        <Icono aria-hidden className="size-4" />
+        {esUsuario ? <User aria-hidden className="size-4" /> : <img src={logoAlma} alt="" className="size-7" />}
       </span>
       <div
         className={cn(
@@ -290,7 +324,7 @@ function BurbujaChat({ burbuja: b, alBoton, ocupado }: { burbuja: Burbuja; alBot
           b.escalada && "border border-oro",
         )}
       >
-        <span className="sr-only">{esUsuario ? "Tú:" : "Asistente:"}</span>
+        <span className="sr-only">{esUsuario ? "Tú:" : "Alma:"}</span>
         {b.contenido}
         {!!b.fuentes?.length && (
           <p className="mt-2 border-t border-tinta/10 pt-1 text-xs text-tinta/70">

@@ -26,8 +26,11 @@ def test_faq_por_palabras_clave():
 
 
 def test_saludo_no_se_escala():
-    r = intenciones.charla(usuario("postulante"), intenciones.normal("Hola!"), None)
-    assert r is not None and r.botones
+    assert intenciones.es_saludo(intenciones.normal("Hola!"))
+    assert not intenciones.es_saludo(intenciones.normal("Hola, ¿cómo voy?"))
+    r = intenciones.saludo(usuario("postulante"), "Ana María")
+    assert "Hola, Ana María" in r.texto
+    assert r.botones
 
 
 def test_intenciones_respetan_el_rol():
@@ -43,6 +46,9 @@ def test_intenciones_respetan_el_rol():
 def test_extraer_respuesta_al_tutor():
     assert extraer_respuesta("Responder al tutor: ya lo subí") == "ya lo subí"
     assert extraer_respuesta("dile a mi tutor que mañana entrego") == "Mañana entrego"
+    assert extraer_respuesta("Hola, avísale a mi tutor que mañana tengo clase con Ana") == "Mañana tengo clase con Ana"
+    assert extraer_respuesta("Envíale un mensaje a mi tutor: Ya subí el PDF") == "Ya subí el PDF"
+    assert extraer_respuesta("No le digas al tutor: ya lo subí") == ""
     assert extraer_respuesta("tengo mensajes de mi tutor?") == ""
 
 

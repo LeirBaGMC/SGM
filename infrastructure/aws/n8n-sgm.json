@@ -1,0 +1,58 @@
+{
+  "name": "SGM | Asistente web",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sgm-asistente",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "3c7a1ebe-f8d3-40c5-ae26-04e5411ff26a",
+      "name": "Recibir consulta de SGM",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "f5f07203-e026-485f-b6da-1705a68f593d"
+    },
+    {
+      "parameters": {
+        "jsCode": "const entrada = $input.first().json.body;\nif (!entrada || typeof entrada.mensaje !== 'string' || !Array.isArray(entrada.herramientas)) {\n  return [{ json: {} }];\n}\n\nconst mensaje = entrada.mensaje.normalize('NFKD').replace(/\\p{Mark}/gu, '')\n  .toLowerCase().replace(/[¿?¡!]/g, '').replace(/\\s+/g, ' ').trim();\nconst permitidas = new Set(entrada.herramientas.map((herramienta) => herramienta?.nombre));\n\n// SGM ejecuta las acciones y usa sus FAQ para consultas fuera de estas reglas.\nconst reglas = [\n  ['responder_tutor', /^(?:(?:hola|por favor)[, ]+)*(?:(?:responde\\w*|contesta\\w*|dile|avisale|enviale(?: (?:un|el) mensaje)?) (?:a mi tutor|al tutor)\\b|(?:que (?:me )?escribio|tengo mensajes? de) mi tutor\\b)/],\n  ['consultar_avance', /\\b(como voy|mi avance|mi progreso|mi porcentaje|que me falta para (?:acabar|terminar)|cuanto llevo)\\b/],\n  ['estado_documentos', /\\b(documentos? (?:pendientes?|faltantes?|me faltan)|(?:faltan?|estado de) (?:mis )?documentos?|(?:ya|he) (?:subido|cargado) (?:mis )?documentos?)\\b/],\n  ['estado_evidencias', /\\b(como van (?:mis )?evidencias|estado de (?:mis )?(?:evidencias|entregas)|(?:aprobaron|rechazaron) (?:mis )?evidencias|mis entregas (?:pendientes|aprobadas|rechazadas))\\b/],\n  ['resumen_tutor', /\\b(resumen de mis pendientes|evidencias? por revisar|alumnos? en riesgo|postulantes? en riesgo)\\b/],\n  ['resumen_coordinador', /\\b(resumen de mis pendientes|consultas escaladas|riesgo de mis programas|pendientes de coordinacion)\\b/],\n];\n\nconst candidatas = reglas.filter(([nombre, patron]) => permitidas.has(nombre) && patron.test(mensaje));\nconst herramienta = candidatas[0]?.[0];\nreturn [{ json: herramienta ? { herramienta } : {} }];\n"
+      },
+      "id": "87d6039e-83d2-4c8c-a9d3-286320f26fed",
+      "name": "Elegir herramienta de SGM",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        280,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Recibir consulta de SGM": {
+      "main": [
+        [
+          {
+            "node": "Elegir herramienta de SGM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false,
+    "availableInMCP": false
+  }
+}

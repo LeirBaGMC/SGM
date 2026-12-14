@@ -106,3 +106,19 @@ Destruye la capa demo cuando no se use.
   Las cuentas demo `+rol` están en `ses_emails` de la capa permanente; cada una debe abrir su enlace de verificación.
 - El remitente también debe estar verificado: `demo-deploy.sh` elige la primera identidad con estado `Success`.
 - La asignación de un postulante no lo inscribe: el postulante confirma con "Inscribirme" y ahí sale el correo.
+
+## Asistente de SGM en n8n
+
+Importa `n8n-sgm.json` en n8n, asigna una credencial Header Auth exclusiva con el encabezado
+`X-SGM-Token` y publica el flujo. Las reglas de n8n seleccionan herramientas permitidas. SGM
+ejecuta cada acción con los permisos del usuario y confirma las que modifican datos.
+
+Guarda la URL HTTPS del webhook y su token hexadecimal de 64 caracteres como
+`N8N_WEBHOOK_URL` y `N8N_WEBHOOK_TOKEN` en un secreto de Secrets Manager. Concede únicamente la
+lectura de ese secreto al rol de la EC2 de SGM. En la instancia, ejecuta
+`configurar-chatbot-n8n.sh <región> <identificador-del-secreto>` por SSM para preparar el entorno
+del chatbot. Luego recrea solo `chatbot-service` con Docker Compose.
+
+El archivo que lee Compose persiste en la instancia entre publicaciones de la aplicación. Si se
+reemplaza la EC2, vuelve a autorizar su rol y ejecuta el script en la nueva instancia. Sin esa
+configuración, SGM procesa las consultas con las reglas y FAQ locales.

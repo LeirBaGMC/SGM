@@ -11,13 +11,13 @@ from pydantic import BaseModel, Field
 from sgm_common.auth import AuthUser, require_roles
 from sqlalchemy import text
 
-from . import acciones, intenciones, n8n
+from . import acciones, intenciones, n8n, orientacion
 from .bandeja import consulta_por_programas, exigir_programa, programas_del_usuario
 from .busqueda import mejor_faq, normalizar
 from .db import engine
 from .events import publish
 from .problems import BusinessError
-from .servicios import ServicioNoDisponible
+from .servicios import ServicioNoDisponible, llamar
 
 log = logging.getLogger(__name__)
 
@@ -160,10 +160,15 @@ async def preguntar(body: Pregunta, user: Usuario):
             {"id": str(uuid.uuid4()), "c": conversacion_id, "t": body.mensaje},
         )
         previos = await conn.execute(
-            text("SELECT emisor, contenido FROM mensaje WHERE conversacion_id = :c ORDER BY creado_en DESC LIMIT 10"),
+            text(
+                "SELECT emisor, contenido, acciones FROM mensaje "
+                "WHERE conversacion_id = :c ORDER BY creado_en DESC LIMIT 10"
+            ),
             {"c": conversacion_id},
         )
-        historial = [{"emisor": r.emisor, "contenido": r.contenido} for r in reversed(previos.all())]
+        historial = [
+            {"emisor": r.emisor, "contenido": r.contenido, "acciones": r.acciones} for r in reversed(previos.all())
+        ]
         filas = await conn.execute(text(f"SELECT {FAQ_COLS} FROM faq WHERE publicada"))
         faqs = [{**r._asdict(), "id": str(r.id), "programa_id": texto_o_nulo(r.programa_id)} for r in filas]
 
@@ -185,11 +190,13 @@ async def preguntar(body: Pregunta, user: Usuario):
             programa = next(iter(permitidos))
         if programa is None:
             respuesta = (
-                "Todavía no tengo información suficiente para responder. "
-                "Selecciona un programa de tu postulación para enviar la consulta a coordinación."
+                "¿Me cuentas qué quieres hacer o a qué programa te refieres? "
+                "Puedes seleccionar un programa para enviar una consulta a coordinación."
                 if permitidos
-                else "Todavía no tengo información suficiente para responder y no hay un programa asociado a tu consulta."
+                else "¿Me cuentas qué quieres hacer? Puedes pedirme, por ejemplo, que te explique SGM, "
+                "que busque un programa o que te guíe hasta la pantalla correspondiente."
             )
+        botones = botones or acciones.atajos(user)
 
     async with engine.begin() as conn:
         pendiente_id = None
@@ -244,27 +251,44 @@ async def guardar_bot(conn, conversacion_id: str, texto_: str, fuentes: list, bo
 
 
 async def decidir(user: AuthUser, body: Pregunta, faqs: list[dict], conversacion_id: str, historial: list[dict]):
-    """Devuelve (respuesta, fuentes, botones, por_confirmar, respondida).
-    Primero n8n (si está configurado); si no responde, reglas locales."""
-    texto_n = intenciones.normal(body.mensaje)
-    herramienta = None
+    """Orienta en SGM y ejecuta herramientas según el permiso del usuario."""
+    mensaje = orientacion.expandir_seguimiento(body.mensaje, historial)
+    texto_n = intenciones.normal(mensaje)
+    if intenciones.es_saludo(texto_n):
+        try:
+            perfil = await llamar(user, "academic", "GET", "/me")
+        except ServicioNoDisponible:
+            perfil = None
+        nombre = ((perfil or {}).get("usuario") or {}).get("nombres") or ""
+        saludo = intenciones.saludo(user, nombre.strip())
+        return saludo.texto, [], saludo.botones, None, True
 
-    decision = await n8n.consultar(user, body.mensaje, conversacion_id, historial)
-    if decision and decision.respuesta:
-        return decision.respuesta, [{"tipo": "DOCUMENTO", "titulo": "Asistente (n8n)"}], decision.botones, None, True
-    if decision and decision.escalar:
-        return SIN_RESPUESTA, [], [], None, False
-    if decision and decision.herramienta:
-        herramienta = acciones.HERRAMIENTAS[decision.herramienta]
+    respuesta_previa = orientacion.ultimo_bot(historial).get("contenido", "")
+    charla = intenciones.charla(user, texto_n, respuesta_previa)
+    if charla:
+        return charla.texto, [], charla.botones, None, True
 
+    guia_directa = orientacion.orientar(user, mensaje, texto_n, historial)
+    if guia_directa:
+        return guia_directa.texto, [], guia_directa.botones, guia_directa.por_confirmar, True
+    ficha = await orientacion.catalogo(user, mensaje, body.programaId)
+    if ficha:
+        return ficha.texto, [], ficha.botones, None, True
+
+    # Las acciones reconocidas por SGM tienen prioridad sobre el texto generativo.
+    herramienta = intenciones.herramienta_para(user, texto_n)
     if not herramienta:
-        charla = intenciones.charla(user, texto_n, None)
-        if charla:
-            return charla.texto, [], charla.botones, None, True
-        herramienta = intenciones.herramienta_para(user, texto_n)
+        historial_n8n = [{"emisor": m["emisor"], "contenido": m["contenido"]} for m in historial]
+        decision = await n8n.consultar(user, mensaje, conversacion_id, historial_n8n)
+        if decision and decision.respuesta:
+            return decision.respuesta, [{"tipo": "DOCUMENTO", "titulo": "Asistente (n8n)"}], decision.botones, None, True
+        if decision and decision.escalar:
+            return SIN_RESPUESTA, [], [], None, False
+        if decision and decision.herramienta:
+            herramienta = acciones.HERRAMIENTAS[decision.herramienta]
     if herramienta:
         try:
-            r = await herramienta.ejecutar(user, body.mensaje)
+            r = await herramienta.ejecutar(user, mensaje)
         except (ServicioNoDisponible, KeyError, TypeError, ValueError) as exc:
             log.warning("Acción %s falló: %r", herramienta.nombre, exc)
             return (
@@ -278,13 +302,13 @@ async def decidir(user: AuthUser, body: Pregunta, faqs: list[dict], conversacion
         return r.texto, fuentes, r.botones, r.por_confirmar, True
 
     guia = intenciones.guia_para(user, texto_n)
-    hallada = mejor_faq(body.mensaje, faqs, body.programaId)
+    hallada = mejor_faq(mensaje, faqs, body.programaId)
     if hallada:
         faq = hallada.faq
         fuentes = [{"tipo": "FAQ", "titulo": faq["pregunta"], "fragmento": faq["respuesta"][:200], "faqId": faq["id"]}]
         return faq["respuesta"], fuentes, guia, None, True
     if guia:
-        return "Eso lo puedes hacer desde esta pantalla:", [], guia, None, True
+        return "Te llevo a la pantalla donde puedes hacerlo.", [], guia, None, True
     return SIN_RESPUESTA, [], [], None, False
 
 

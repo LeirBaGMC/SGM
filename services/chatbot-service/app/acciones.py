@@ -4,6 +4,7 @@ Cada herramienta declara roles, si cambia datos (y por tanto pide confirmación)
 intenciones.py con reglas; cuando haya un LLM (Bedrock), el mismo registro se ofrece como "tools" al modelo.
 """
 
+import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -212,18 +213,22 @@ async def responder_tutor(user: AuthUser, mensaje: str) -> Resultado:
     )
 
 
+SOLICITUD_RESPUESTA_TUTOR = re.compile(
+    r"^\s*(?:(?:hola|por favor)[,\s]+)*"
+    r"(?:responde(?:r|le)?|cont[eé]sta(?:r|le)?|dile|av[ií]sale|env[ií]ale(?: (?:un|el) mensaje)?)"
+    r"\s+(?:a mi tutor|al tutor)\s*(?P<separador>:|\bque\b)\s*(?P<respuesta>.+)$",
+    re.IGNORECASE | re.DOTALL,
+)
+
+
 def extraer_respuesta(mensaje: str) -> str:
-    """Texto después de 'responder al tutor:' / 'dile a mi tutor que'."""
-    bajo = mensaje.lower()
-    for marca in ("responder al tutor:", "responde al tutor:", "responder a mi tutor:", "responde a mi tutor:"):
-        i = bajo.find(marca)
-        if i >= 0:
-            return mensaje[i + len(marca) :].strip()
-    for marca in ("dile a mi tutor que", "dile al tutor que"):
-        i = bajo.find(marca)
-        if i >= 0:
-            return mensaje[i + len(marca) :].strip().capitalize()
-    return ""
+    solicitud = SOLICITUD_RESPUESTA_TUTOR.fullmatch(mensaje)
+    if solicitud is None:
+        return ""
+    respuesta = solicitud["respuesta"].strip()
+    if solicitud["separador"].lower() == "que":
+        return respuesta[:1].upper() + respuesta[1:]
+    return respuesta
 
 
 async def ejecutar_responder_tutor(user: AuthUser, payload: dict) -> str:
@@ -299,6 +304,23 @@ async def resumen_coordinador(user: AuthUser, _: str) -> Resultado:
     return Resultado("\n".join(partes), botones)
 
 
+async def resumen_admin(user: AuthUser, _: str) -> Resultado:
+    datos = await llamar(user, "reports", "GET", "/dashboard")
+    riesgo = datos["postulantesEnRiesgo"]
+    return Resultado(
+        f"En SGM hay {datos['totalPostulantes']} postulantes. "
+        f"{riesgo['alto']} están en riesgo alto y {riesgo['medio']} en riesgo medio. "
+        f"El cumplimiento general es {pct(datos['porcentajeCumplimiento'])}. "
+        f"Hay {datos['seguimientosSinRespuesta']} seguimientos sin respuesta.",
+        [enlace("Abrir Dashboard", "/dashboard"), enlace("Ver Reportes", "/reportes")],
+    )
+
+
+async def ejecutar_crear_programa(user: AuthUser, payload: dict) -> str:
+    programa = await llamar(user, "academic", "POST", "/programas", json={"nombre": payload["nombre"]})
+    return f"Listo, creé el programa «{programa['nombre']}»."
+
+
 # ---------- Registro ----------
 
 HERRAMIENTAS: dict[str, Herramienta] = {
@@ -319,12 +341,14 @@ HERRAMIENTAS: dict[str, Herramienta] = {
             ("coordinador",),
             resumen_coordinador,
         ),
+        Herramienta("resumen_admin", "Resumen global del dashboard", ("admin",), resumen_admin),
     ]
 }
 
 # Ejecutores de acciones confirmadas, por tipo.
 EJECUTORES: dict[str, Callable[[AuthUser, dict], Awaitable[str]]] = {
     "RESPONDER_TUTOR": ejecutar_responder_tutor,
+    "CREAR_PROGRAMA": ejecutar_crear_programa,
 }
 
 ATAJOS = {
@@ -334,9 +358,18 @@ ATAJOS = {
         pregunta("¿Cómo van mis evidencias?"),
         pregunta("¿Tengo mensajes de mi tutor?"),
     ],
-    "tutor": [pregunta("Resumen de mis pendientes")],
-    "coordinador": [pregunta("Resumen de mis pendientes")],
-    "admin": [pregunta("¿Qué puedes hacer?")],
+    "tutor": [pregunta("Resumen de mis pendientes"), pregunta("¿Dónde reviso evidencias?")],
+    "coordinador": [
+        pregunta("Ver mis programas", "Ver programas"),
+        pregunta("Resumen de mis pendientes"),
+        pregunta("¿Cómo asigno un tutor?"),
+    ],
+    "admin": [
+        pregunta("Ver programas"),
+        pregunta("Resumen global del dashboard"),
+        pregunta("¿Cómo asigno un coordinador?"),
+        pregunta("¿Qué reportes hay?"),
+    ],
 }
 
 
@@ -347,4 +380,6 @@ def atajos(user: AuthUser) -> list[dict]:
             if b["etiqueta"] not in vistos:
                 vistos.add(b["etiqueta"])
                 salida.append(b)
-    return salida
+    if not any(b["mensaje"] == "¿Cómo funciona SGM?" for b in salida):
+        salida.insert(0, pregunta("¿Cómo funciona SGM?"))
+    return salida[:5]
