@@ -263,7 +263,8 @@ async def decidir(user: AuthUser, body: Pregunta, faqs: list[dict], conversacion
         saludo = intenciones.saludo(user, nombre.strip())
         return saludo.texto, [], saludo.botones, None, True
 
-    charla = intenciones.charla(user, texto_n)
+    respuesta_previa = orientacion.ultimo_bot(historial).get("contenido", "")
+    charla = intenciones.charla(user, texto_n, respuesta_previa)
     if charla:
         return charla.texto, [], charla.botones, None, True
 

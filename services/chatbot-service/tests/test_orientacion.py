@@ -154,3 +154,44 @@ async def test_orienta_a_quien_ingresa_por_primera_vez(monkeypatch, rol, mensaje
     assert respondida and paso in respuesta
     assert any(b.get("ruta") == ruta for b in opciones)
     n8n.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "mensaje",
+    [
+        "que me puedes ayudar a hacer?",
+        "pero que nomas te puedo pedir?",
+        "Hola Alma, dime ¿con qué cosas me podrías ayudar aquí?",
+        "Quisiera saber qué otras tareas puedes hacer en SGM",
+        "¿Qué tipo de cosas puedo pedirte?",
+    ],
+)
+async def test_responde_a_preguntas_naturales_sobre_capacidades(monkeypatch, mensaje):
+    n8n = AsyncMock(return_value=None)
+    monkeypatch.setattr(routes.n8n, "consultar", n8n)
+    respuesta, _, opciones, accion, respondida = await decidir(usuario("admin"), mensaje)
+    assert respondida and not accion
+    assert "«Quiero crear un programa»" in respuesta
+    assert "«¿Cómo asigno un coordinador?»" in respuesta
+    assert {"Ver programas", "Resumen global del dashboard"} <= {boton["etiqueta"] for boton in opciones}
+    n8n.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_la_repregunta_mantiene_el_contexto_de_ayuda_del_rol():
+    actor = usuario("postulante")
+    respuesta, _, opciones, _, _ = await decidir(actor, "¿Qué puedes hacer?")
+    previa = {"emisor": "BOT", "contenido": respuesta, "acciones": opciones}
+    ejemplos, _, _, accion, respondida = await decidir(actor, "¿Y qué más?", [previa])
+    assert respondida and not accion
+    assert "«¿Cómo me inscribo?»" in ejemplos
+    assert "«Quiero subir una evidencia»" in ejemplos
+    assert "crear un programa" not in ejemplos
+    assert ejemplos != respuesta
+
+
+@pytest.mark.asyncio
+async def test_una_peticion_concreta_sigue_el_flujo_de_la_tarea():
+    respuesta, _, _, accion, respondida = await decidir(usuario("admin"), "¿Me puedes ayudar a crear un programa?")
+    assert respondida and not accion and "¿Qué nombre quieres ponerle?" in respuesta

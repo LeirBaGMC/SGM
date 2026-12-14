@@ -12,11 +12,74 @@ SALUDOS = re.compile(
     r"(hola|holi|buen[oa]s?( dias| tardes| noches)?|hey|que tal|saludos)( (sgm|asistente|bot|alma|de nuevo|como estas))?"
 )
 GRACIAS = re.compile(r"(gracias|muchas gracias|ok|okay|vale|listo|perfecto|genial)( alma)?")
-AYUDA = re.compile(
-    r"\b(?:que(?: (?:no ?mas|mas|cosas))? (?:puedes|podes|sabes) hacer|"
-    r"(?:como|en que) (?:me )?(?:(?:puedes|podes) ayudar|ayudas)|que (?:opciones|funciones) (?:hay|tengo)|"
-    r"como te uso|(?:muestra(?:me)?|ver) (?:las |otras )?opciones)\b|^(?:ayuda|ayudame|menu|opciones|como funciona)$"
+AYUDA_BREVE = {
+    "ayuda",
+    "ayudame",
+    "menu",
+    "opciones",
+    "como funciona",
+    "como te uso",
+    "que haces",
+    "que haces aqui",
+}
+REPREGUNTA_AYUDA = re.compile(
+    r"^(?:(?:pero|y|entonces|bien|ok) )*(?:que mas|algo mas|otras opciones|otros ejemplos|mas ejemplos|dame ejemplos)$"
 )
+ACCIONES_GENERALES = {
+    "ayuda",
+    "ayudame",
+    "ayudar",
+    "ayudarme",
+    "ayudas",
+    "decir",
+    "explicar",
+    "explicarme",
+    "guiar",
+    "guiarme",
+    "hacer",
+    "haces",
+    "mostrar",
+    "mostrarme",
+    "ofrecer",
+    "ofrecerme",
+    "pedir",
+    "pedirte",
+    "preguntar",
+    "preguntarte",
+    "servir",
+    "sirves",
+}
+OPCIONES_GENERALES = {"capacidades", "ejemplo", "ejemplos", "funciones", "opciones", "tareas", "trabajos", "usos"}
+VERBOS_CAPACIDAD = {
+    "hay",
+    "haces",
+    "pueda",
+    "pude",
+    "puedo",
+    "puede",
+    "puedes",
+    "podemos",
+    "podes",
+    "podria",
+    "podrias",
+    "sabes",
+    "sirves",
+    "tengo",
+    "tienes",
+}
+VOCABULARIO_AYUDA = (
+    ACCIONES_GENERALES
+    | OPCIONES_GENERALES
+    | VERBOS_CAPACIDAD
+    | set(
+        """a acerca aca ademas algo alma al ahi aqui asistente aver a ver bueno con como cosa cosas cuales cual cuenta
+    cuentame dame da de del dentro dime el ella en entonces es esta esto favor general gracias haber hay hola la las
+    lo los mas me men menu mira mostrar muestra muestrame mi no nomas nos otra otras otros otro para pero poquito por
+    preguntarte que quiero quisiera saber se sgm solo tal te tipo todo tu un una usar uso util utilidad y yo""".split()
+    )
+)
+INTRO_AYUDA = "Con tu rol puedo ayudarte con tareas como estas."
+INTRO_EJEMPLOS = "También puedes pedírmelo así."
 
 # (patrón, herramienta). El primero que coincide y que el rol puede usar, gana.
 REGLAS: list[tuple[re.Pattern, str]] = [
@@ -92,22 +155,49 @@ GUIA: list[tuple[re.Pattern, str, str, tuple[str, ...]]] = [
 ]
 
 CAPACIDADES = {
-    "postulante": [
-        "decirte cómo vas en tu curso y qué te falta",
-        "revisar qué documentos ya subiste y cuáles faltan",
-        "contarte el estado de tus evidencias y por qué se rechazó alguna",
-        "mostrarte los mensajes de tu tutor y responderle por ti (te pido confirmación antes de enviar)",
-    ],
-    "tutor": ["resumirte las evidencias por revisar y tus postulantes en riesgo"],
-    "coordinador": [
-        "revisar tus programas y resumir las consultas escaladas y el riesgo",
-        "crear un programa con tu confirmación y guiarte para asignar cursos y tutores",
-    ],
-    "admin": [
-        "mostrarte los programas registrados y sus convocatorias",
-        "consultar el resumen global del dashboard y ayudarte a encontrar reportes",
-        "crear un programa con tu confirmación y guiarte para asignar coordinadores o gestionar usuarios",
-    ],
+    "admin": (
+        (
+            ("Ver programas", "te muestro el catálogo y las convocatorias"),
+            ("Dame el resumen global del dashboard", "te doy las cifras que registra SGM"),
+            ("Quiero crear un programa", "te pido el nombre y tu confirmación"),
+            ("¿Cómo asigno un coordinador?", "te explico los pasos y abro la pantalla"),
+        ),
+        (
+            ("¿Qué reportes hay?", "te indico qué reportes puedes consultar y exportar"),
+            ("Quiero cambiar los roles de un usuario", "te guío hasta Usuarios y roles"),
+        ),
+    ),
+    "coordinador": (
+        (
+            ("Ver mis programas", "te muestro los programas que tienes asignados"),
+            ("Resumen de mis pendientes", "reviso consultas escaladas y el riesgo de tus programas"),
+            ("¿Cómo asigno un tutor?", "te explico cómo elegir un curso y un tutor"),
+        ),
+        (
+            ("Quiero crear un programa", "te pido el nombre y tu confirmación"),
+            ("¿Dónde reviso evidencias?", "te llevo a las entregas que requieren revisión"),
+        ),
+    ),
+    "tutor": (
+        (
+            ("Resumen de mis pendientes", "reviso tus evidencias y postulantes en riesgo"),
+            ("¿Dónde reviso evidencias?", "te guío hasta las entregas pendientes"),
+        ),
+        (("¿Cómo registro un seguimiento?", "te llevo a Mis postulantes"),),
+    ),
+    "postulante": (
+        (
+            ("¿Cómo voy en mi curso?", "consulto tu avance"),
+            ("¿Qué documentos me faltan?", "reviso qué documentos has cargado y cuáles faltan"),
+            ("¿Cómo van mis evidencias?", "consulto el estado de tus entregas"),
+            ("¿Tengo mensajes de mi tutor?", "te muestro los seguimientos pendientes de respuesta"),
+        ),
+        (
+            ("¿Cómo me inscribo?", "te explico los pasos de la inscripción"),
+            ("Quiero subir una evidencia", "te guío hasta Mis actividades"),
+            ("Responder al tutor: ya subí mi evidencia", "preparo tu respuesta y te pido confirmar el envío"),
+        ),
+    ),
 }
 
 
@@ -136,17 +226,38 @@ def saludo(user: AuthUser, nombre: str = "") -> Resultado:
     return Resultado(f"{hola} Cuéntame qué quieres hacer y te ayudo. También puedes elegir una opción.", atajos(user))
 
 
-def charla(user: AuthUser, texto: str) -> Resultado | None:
+def solicita_ayuda(texto: str) -> bool:
+    if texto in AYUDA_BREVE:
+        return True
+    palabras = set(texto.split())
+    if not palabras <= VOCABULARIO_AYUDA:
+        return False
+    consulta = bool(palabras & {"q", "que", "cual", "cuales", "como"})
+    capacidad = bool(palabras & (VERBOS_CAPACIDAD | ACCIONES_GENERALES | OPCIONES_GENERALES))
+    pedir_ejemplos = bool(palabras & {"dame", "da", "dime", "muestra", "muestrame", "ver", "quiero"}) and bool(
+        palabras & OPCIONES_GENERALES
+    )
+    pedir_ayuda = bool(palabras & {"ayuda", "ayudame", "ayudar", "ayudarme", "ayudas"})
+    return (consulta and capacidad) or pedir_ejemplos or pedir_ayuda
+
+
+def charla(user: AuthUser, texto: str, respuesta_previa: str = "") -> Resultado | None:
     if GRACIAS.fullmatch(texto):
         return Resultado("¡Con gusto! Si necesitas algo más, aquí estoy.", atajos(user))
-    if AYUDA.search(texto):
-        cosas = [c for rol in user.roles for c in CAPACIDADES.get(rol, [])]
-        lista = "\n".join(f"• {c}" for c in cosas)
-        texto_ayuda = "Puedo explicarte cómo funciona SGM y ayudarte con las tareas de tu cuenta."
-        if lista:
-            texto_ayuda += f"\n\nCon tu rol puedo:\n{lista}"
-        return Resultado(f"{texto_ayuda}\n\n¿Qué te gustaría hacer primero?", atajos(user))
-    return None
+
+    sigue_ayuda = respuesta_previa.startswith((INTRO_AYUDA, INTRO_EJEMPLOS))
+    repregunta = bool(sigue_ayuda and REPREGUNTA_AYUDA.fullmatch(texto))
+    if not (solicita_ayuda(texto) or repregunta):
+        return None
+
+    ejemplos_extra = repregunta or bool(sigue_ayuda and set(texto.split()) & {"mas", "otras", "otros", "ejemplos"})
+    grupo = 1 if ejemplos_extra else 0
+    ejemplos = {
+        frase: explicacion for rol in user.roles for frase, explicacion in CAPACIDADES.get(rol, ((), ()))[grupo]
+    }
+    lista = "\n".join(f"• «{frase}» — {explicacion}." for frase, explicacion in ejemplos.items())
+    inicio = INTRO_EJEMPLOS if ejemplos_extra else INTRO_AYUDA
+    return Resultado(f"{inicio}\n\n{lista}\n\n¿Cuál hacemos primero?", atajos(user))
 
 
 def normal(texto: str) -> str:
