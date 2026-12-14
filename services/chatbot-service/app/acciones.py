@@ -304,6 +304,23 @@ async def resumen_coordinador(user: AuthUser, _: str) -> Resultado:
     return Resultado("\n".join(partes), botones)
 
 
+async def resumen_admin(user: AuthUser, _: str) -> Resultado:
+    datos = await llamar(user, "reports", "GET", "/dashboard")
+    riesgo = datos["postulantesEnRiesgo"]
+    return Resultado(
+        f"En SGM hay {datos['totalPostulantes']} postulantes. "
+        f"{riesgo['alto']} están en riesgo alto y {riesgo['medio']} en riesgo medio. "
+        f"El cumplimiento general es {pct(datos['porcentajeCumplimiento'])}. "
+        f"Hay {datos['seguimientosSinRespuesta']} seguimientos sin respuesta.",
+        [enlace("Abrir Dashboard", "/dashboard"), enlace("Ver Reportes", "/reportes")],
+    )
+
+
+async def ejecutar_crear_programa(user: AuthUser, payload: dict) -> str:
+    programa = await llamar(user, "academic", "POST", "/programas", json={"nombre": payload["nombre"]})
+    return f"Listo, creé el programa «{programa['nombre']}»."
+
+
 # ---------- Registro ----------
 
 HERRAMIENTAS: dict[str, Herramienta] = {
@@ -324,12 +341,14 @@ HERRAMIENTAS: dict[str, Herramienta] = {
             ("coordinador",),
             resumen_coordinador,
         ),
+        Herramienta("resumen_admin", "Resumen global del dashboard", ("admin",), resumen_admin),
     ]
 }
 
 # Ejecutores de acciones confirmadas, por tipo.
 EJECUTORES: dict[str, Callable[[AuthUser, dict], Awaitable[str]]] = {
     "RESPONDER_TUTOR": ejecutar_responder_tutor,
+    "CREAR_PROGRAMA": ejecutar_crear_programa,
 }
 
 ATAJOS = {
@@ -339,9 +358,18 @@ ATAJOS = {
         pregunta("¿Cómo van mis evidencias?"),
         pregunta("¿Tengo mensajes de mi tutor?"),
     ],
-    "tutor": [pregunta("Resumen de mis pendientes")],
-    "coordinador": [pregunta("Resumen de mis pendientes")],
-    "admin": [pregunta("¿Qué puedes hacer?")],
+    "tutor": [pregunta("Resumen de mis pendientes"), pregunta("¿Dónde reviso evidencias?")],
+    "coordinador": [
+        pregunta("Ver mis programas", "Ver programas"),
+        pregunta("Resumen de mis pendientes"),
+        pregunta("¿Cómo asigno un tutor?"),
+    ],
+    "admin": [
+        pregunta("Ver programas"),
+        pregunta("Resumen global del dashboard"),
+        pregunta("¿Cómo asigno un coordinador?"),
+        pregunta("¿Qué reportes hay?"),
+    ],
 }
 
 
@@ -352,4 +380,6 @@ def atajos(user: AuthUser) -> list[dict]:
             if b["etiqueta"] not in vistos:
                 vistos.add(b["etiqueta"])
                 salida.append(b)
-    return salida
+    if not any(b["mensaje"] == "¿Cómo funciona SGM?" for b in salida):
+        salida.insert(0, pregunta("¿Cómo funciona SGM?"))
+    return salida[:5]

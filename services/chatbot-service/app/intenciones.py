@@ -8,10 +8,12 @@ from sgm_common.auth import AuthUser
 from .acciones import HERRAMIENTAS, Resultado, atajos, enlace
 from .busqueda import normalizar
 
-SALUDOS = re.compile(r"(hola|holi|buen[oa]s?( dias| tardes| noches)?|hey|que tal|saludos)( (sgm|asistente|bot))?")
-GRACIAS = re.compile(r"^(gracias|muchas gracias|ok|okay|vale|listo|perfecto|genial)\b")
+SALUDOS = re.compile(r"(hola|holi|buen[oa]s?( dias| tardes| noches)?|hey|que tal|saludos)( (sgm|asistente|bot|alma|de nuevo|como estas))?")
+GRACIAS = re.compile(r"(gracias|muchas gracias|ok|okay|vale|listo|perfecto|genial)( alma)?")
 AYUDA = re.compile(
-    r"(que puedes hacer|en que (me )?(puedes|podes) ayudar|ayuda|como funciona|como te uso|menu|opciones)"
+    r"\b(?:que(?: (?:no ?mas|mas|cosas))? (?:puedes|podes|sabes) hacer|"
+    r"(?:como|en que) (?:me )?(?:(?:puedes|podes) ayudar|ayudas)|que (?:opciones|funciones) (?:hay|tengo)|"
+    r"como te uso|(?:muestra(?:me)?|ver) (?:las |otras )?opciones)\b|^(?:ayuda|ayudame|menu|opciones|como funciona)$"
 )
 
 # (patrón, herramienta). El primero que coincide y que el rol puede usar, gana.
@@ -40,6 +42,10 @@ REGLAS: list[tuple[re.Pattern, str]] = [
     ),
     (re.compile(r"(resumen|pendientes|que tengo|por revisar|en riesgo|mi dia|novedades)"), "resumen_tutor"),
     (re.compile(r"(resumen|pendientes|que tengo|consultas|en riesgo|mi dia|novedades)"), "resumen_coordinador"),
+    (
+        re.compile(r"(resumen|datos|cifras|estadisticas|indicadores|metricas).*(dashboard|panel|global)|resumen global"),
+        "resumen_admin",
+    ),
 ]
 
 # Guía: a qué pantalla ir para hacer algo. (palabras, etiqueta, ruta, roles)
@@ -89,7 +95,15 @@ CAPACIDADES = {
         "mostrarte los mensajes de tu tutor y responderle por ti (te pido confirmación antes de enviar)",
     ],
     "tutor": ["resumirte las evidencias por revisar y tus postulantes en riesgo"],
-    "coordinador": ["resumirte las consultas escaladas y el riesgo de tus programas"],
+    "coordinador": [
+        "revisar tus programas y resumir las consultas escaladas y el riesgo",
+        "crear un programa con tu confirmación y guiarte para asignar cursos y tutores",
+    ],
+    "admin": [
+        "mostrarte los programas registrados y sus convocatorias",
+        "consultar el resumen global del dashboard y ayudarte a encontrar reportes",
+        "crear un programa con tu confirmación y guiarte para asignar coordinadores o gestionar usuarios",
+    ],
 }
 
 
@@ -114,21 +128,22 @@ def es_saludo(texto: str) -> bool:
 
 
 def saludo(user: AuthUser, nombre: str = "") -> Resultado:
-    hola = f"¡Hola{', ' + nombre if nombre else ''}! Soy el asistente de SGM."
-    return Resultado(f"{hola} Puedo responder dudas y hacer consultas por ti. ¿En qué te ayudo?", atajos(user))
+    hola = f"¡Hola{', ' + nombre if nombre else ''}! Soy Alma, tu asistente de SGM."
+    return Resultado(f"{hola} Cuéntame qué quieres hacer y te ayudo. También puedes elegir una opción.", atajos(user))
 
 
 def charla(user: AuthUser, texto: str) -> Resultado | None:
-    if GRACIAS.search(texto) and len(texto.split()) <= 4:
+    if GRACIAS.fullmatch(texto):
         return Resultado("¡Con gusto! Si necesitas algo más, aquí estoy.", atajos(user))
     if AYUDA.search(texto):
         cosas = [c for rol in user.roles for c in CAPACIDADES.get(rol, [])]
         lista = "\n".join(f"• {c}" for c in cosas)
-        texto_ayuda = "Puedo responder preguntas frecuentes sobre admisión, cursos, documentos y plazos"
-        texto_ayuda += ", y guiarte a la pantalla correcta." + (f"\nAdemás puedo:\n{lista}" if lista else "")
-        return Resultado(texto_ayuda, atajos(user))
+        texto_ayuda = "Puedo explicarte cómo funciona SGM y ayudarte con las tareas de tu cuenta."
+        if lista:
+            texto_ayuda += f"\n\nCon tu rol puedo:\n{lista}"
+        return Resultado(f"{texto_ayuda}\n\n¿Qué te gustaría hacer primero?", atajos(user))
     return None
 
 
 def normal(texto: str) -> str:
-    return normalizar(texto)
+    return " ".join(normalizar(texto).split())
