@@ -46,6 +46,12 @@ El grupo de usuarios de Cognito en AWS exige alta administrativa para las cuenta
 - Confirmar el criterio de alta de cuentas descrito arriba.
 - Grabar el video y confirmar la entrega del MP4 en Canvas.
 
+## Número individual de seguimiento
+
+El historial del tutor muestra el número individual, por ejemplo `SEG-2026-000123-02`. La API lo entrega en `numeroSeguimiento` y conserva `numeroCaso`. La migración recupera del outbox los números ya publicados y asigna los números libres de cada caso a registros antiguos sin un número publicado.
+
+Validación local con PostgreSQL limpio: 42 pruebas de followup, incluida la migración con registros históricos, la numeración sucesiva y el acceso HTTP según permisos. En el frontend pasaron la verificación de tipos y 135 pruebas, incluida la visualización del número en la ficha. Falta publicar el cambio y comprobarlo en AWS.
+
 ## Asociación opcional de evidencia
 
 En la ficha del tutor, abre **Seguimientos**, registra un seguimiento y selecciona **Evidencia vinculada** si la inscripción tiene evidencias. El formulario muestra la última versión disponible por actividad. También permite guardar sin selección.
