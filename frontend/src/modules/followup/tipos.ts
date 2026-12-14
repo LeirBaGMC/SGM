@@ -96,6 +96,7 @@ export interface Seguimiento {
   id: string;
   casoId: string;
   numeroCaso: string;
+  numeroSeguimiento: string;
   inscripcionId: string;
   fechaHora: string;
   tipoContacto: TipoContacto;

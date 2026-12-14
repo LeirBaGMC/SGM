@@ -467,6 +467,7 @@ export class Followup {
         include,
         data: {
           casoId: id,
+          numeroSeguimiento,
           inscripcionId: c.inscripcionId,
           postulanteId: c.postulanteId,
           tutorId: u.sub,

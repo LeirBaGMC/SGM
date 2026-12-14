@@ -52,7 +52,7 @@ Leyenda: ⏳ Pendiente · 🔨 En curso · ✅ Terminado · ❌ Bloqueado
 - Auditoría AWS: el historial del tutor muestra el número del caso. Mostrar el número propio del seguimiento requiere persistirlo y exponerlo en OpenAPI.
 
 ## Solicitudes a la directora
-- followup: autorizar que el historial de seguimientos exponga el número propio, ya disponible en el evento y en trazabilidad.
+- followup: autorizada la exposición del número individual en el historial. Implementación y migración en el PR #57, pendiente de publicar en AWS.
 - academic-service: actualización del lockfile raíz para el SDK de Cognito autorizada por el usuario el 2026-12-06, limitada a esa dependencia y sus subdependencias. Se documentará en el PR.
 
 ## Decisiones recientes

@@ -6,6 +6,8 @@ import { createTestAuth } from "@sgm/auth/testing";
 import { createEvent, processWithInbox, RabbitBus } from "@sgm/events";
 import { randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import request from "supertest";
 import { AppModule } from "../src/app.module";
 import { configureApp } from "../src/app.setup";
@@ -165,6 +167,11 @@ const url = process.env.TEST_DATABASE_URL;
     ).toBe("FECHA_FUTURA");
     const res = await call("tutor", "post", route, dto).expect(201);
     seguimiento = res.body.id;
+    const numero = res.body.numeroCaso + "-01";
+    expect(res.body.numeroSeguimiento).toBe(numero);
+    expect((await call("tutor", "get", route).expect(200)).body.items[0].numeroSeguimiento).toBe(numero);
+    expect((await call("tutor", "get", "/seguimientos/" + seguimiento).expect(200)).body.numeroSeguimiento).toBe(numero);
+    await call("otherTutor", "get", "/seguimientos/" + seguimiento).expect(403);
     expect(res.body.compromisos).toHaveLength(1);
     const compromiso = res.body.compromisos[0].id;
     await call(
@@ -207,6 +214,8 @@ const url = process.env.TEST_DATABASE_URL;
         }
       ).data;
     expect(data("seguimiento.registrado.v1").numeroSeguimiento).toBe(data("seguimiento.registrado.v1").numeroCaso + "-01");
+    const siguiente = await call("tutor", "post", route, dto).expect(201);
+    expect(siguiente.body.numeroSeguimiento).toBe(res.body.numeroCaso + "-02");
     expect(data("seguimiento.registrado.v1").compromisos).toEqual([
       { compromisoId: compromiso, descripcion: "Enviar evidencia", fechaLimite: null },
     ]);
@@ -214,6 +223,35 @@ const url = process.env.TEST_DATABASE_URL;
       compromisoId: compromiso,
       operacion: "CUMPLIDO",
       cumplido: true,
+    });
+  });
+
+  it("recupera números publicados y asigna los huecos a los registros históricos", async () => {
+    const sql = readFileSync(
+      join(__dirname, "../prisma/migrations/0004_persistir_numero_seguimiento/migration.sql"),
+      "utf8",
+    );
+    await db.$transaction(async (tx) => {
+      await tx.$executeRaw`CREATE TEMP TABLE "Caso" (id text, numero text, "ultimoSeguimiento" int) ON COMMIT DROP`;
+      await tx.$executeRaw`CREATE TEMP TABLE "Seguimiento" (id text, "casoId" text, "registradoEn" date) ON COMMIT DROP`;
+      await tx.$executeRaw`CREATE TEMP TABLE outbox_event (event_id int, event_type text, payload jsonb, created_at date) ON COMMIT DROP`;
+      await tx.$executeRaw`INSERT INTO "Caso" VALUES ('caso', 'SEG-2026-000123', 3)`;
+      await tx.$executeRaw`INSERT INTO "Seguimiento" VALUES
+        ('primero', 'caso', '2026-12-01'),
+        ('segundo', 'caso', '2026-12-02'),
+        ('tercero', 'caso', '2026-12-03')`;
+      const payload = JSON.stringify({ data: { seguimientoId: "primero", numeroSeguimiento: "SEG-2026-000123-02" } });
+      await tx.$executeRaw`INSERT INTO outbox_event VALUES (1, 'seguimiento.registrado.v1', ${payload}::jsonb, '2026-12-01')`;
+      for (const statement of sql.split(";").map((s) => s.trim())) {
+        if (statement && statement !== "BEGIN" && statement !== "COMMIT") {
+          await tx.$executeRawUnsafe(statement);
+        }
+      }
+      expect(await tx.$queryRaw`SELECT "numeroSeguimiento" FROM "Seguimiento" ORDER BY "registradoEn"`).toEqual([
+        { numeroSeguimiento: "SEG-2026-000123-02" },
+        { numeroSeguimiento: "SEG-2026-000123-01" },
+        { numeroSeguimiento: "SEG-2026-000123-03" },
+      ]);
     });
   });
 });

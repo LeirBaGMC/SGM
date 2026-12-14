@@ -127,7 +127,7 @@ export function Seguimientos({ inscripcionId }: { inscripcionId: string }) {
                 <div className="flex flex-wrap items-center gap-x-2 text-xs text-tinta/70">
                   <span className="font-medium text-tinta">{formatearFechaHora(s.fechaHora)}</span>
                   <span>· {TIPO_CONTACTO[s.tipoContacto] ?? s.tipoContacto}</span>
-                  <span className="font-mono">· {s.numeroCaso}</span>
+                  <span className="font-mono">· {s.numeroSeguimiento ?? s.numeroCaso}</span>
                 </div>
                 <p className="mt-1 font-medium">{s.accionRealizada}</p>
                 {s.resultado && <p className="mt-0.5">Resultado: {s.resultado}</p>}
