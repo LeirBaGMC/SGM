@@ -41,7 +41,7 @@ El grupo de usuarios de Cognito en AWS exige alta administrativa para las cuenta
 
 ## Pendientes para la entrega
 
-- El historial del tutor muestra el número del caso. El número individual del seguimiento ya aparece en trazabilidad. Para mostrarlo también en la ficha se necesita aprobar su exposición en el contrato de lectura de followup.
+- Publicar y comprobar en AWS el número individual del seguimiento. El cambio autorizado en este PR añade `numeroSeguimiento` al contrato de lectura, lo muestra en la ficha del tutor y conserva en la migración los números publicados previamente en trazabilidad.
 - Documentar el procesamiento del disparo regular de las 08:00 con la configuración corregida y la recepción de los recordatorios de 15, 10, 5 y 1 día. El correo de tres días se observó con la revisión disparada manualmente.
 - Confirmar el criterio de alta de cuentas descrito arriba.
 - Grabar el video y confirmar la entrega del MP4 en Canvas.

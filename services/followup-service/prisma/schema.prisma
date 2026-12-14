@@ -69,6 +69,7 @@ model Caso {
 }
 model Seguimiento {
   id String @id @default(uuid()) @db.Uuid
+  numeroSeguimiento String @unique
   casoId String @db.Uuid
   caso Caso @relation(fields:[casoId],references:[id])
   inscripcionId String @db.Uuid

@@ -1098,6 +1098,10 @@ components:
           format: uuid
         numeroCaso:
           type: string
+        numeroSeguimiento:
+          type: string
+          description: Número individual del seguimiento dentro del caso.
+          example: SEG-2026-000123-02
         inscripcionId:
           type: string
           format: uuid
@@ -1168,6 +1172,7 @@ components:
       - id
       - casoId
       - numeroCaso
+      - numeroSeguimiento
       - inscripcionId
       - tutorId
       - fechaHora

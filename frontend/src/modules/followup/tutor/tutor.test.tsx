@@ -188,6 +188,23 @@ describe("Ficha del postulante", () => {
     expect(screen.getByText("Ingeniería en Sistemas · 3 años de experiencia")).toBeInTheDocument();
   });
 
+  it("muestra el número individual en el historial del tutor", async () => {
+    servidorFalso(rutasFicha({
+      "GET /api/v1/followup/inscripciones/i-2/seguimientos": () => [200, pagina([{
+        id: "s-1",
+        casoId: "k-1",
+        numeroCaso: "SEG-2026-000001",
+        numeroSeguimiento: "SEG-2026-000001-02",
+        fechaHora: "2026-12-06T15:00:00Z",
+        tipoContacto: "LLAMADA",
+        accionRealizada: "Revisé su avance",
+      }])],
+    }));
+    renderFicha();
+    await userEvent.click(await screen.findByRole("tab", { name: "Seguimientos" }));
+    expect(await screen.findByText("· SEG-2026-000001-02")).toBeInTheDocument();
+  });
+
   it("registra un seguimiento con compromiso y no acepta fecha futura", async () => {
     let cuerpo: Record<string, unknown> | undefined;
     servidorFalso(
