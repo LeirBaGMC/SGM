@@ -73,6 +73,25 @@ describe("rutas", () => {
     expect(urls).toContain("/api/v1/academic/usuarios?page=1&size=20");
   });
 
+  it("coordinación abre la bandeja y consulta las preguntas pendientes", async () => {
+    sesion(["coordinador"]);
+    abrir("/coordinador/consultas");
+    expect(await screen.findByRole("heading", { name: "Consultas escaladas" })).toBeInTheDocument();
+    expect(await screen.findByText("No hay consultas por responder.")).toBeInTheDocument();
+    expect(vi.mocked(fetch).mock.calls.map(([url]) => url)).toContain(
+      "/api/v1/chatbot/bandeja/preguntas?estado=PENDIENTE&page=1&size=20",
+    );
+  });
+
+  it("un postulante no puede consultar la bandeja de coordinación", async () => {
+    sesion([]);
+    abrir("/coordinador/consultas");
+    expect(await screen.findByText("No tienes permiso para ver esta pantalla")).toBeInTheDocument();
+    expect(vi.mocked(fetch).mock.calls.map(([url]) => url)).not.toContain(
+      "/api/v1/chatbot/bandeja/preguntas?estado=PENDIENTE&page=1&size=20",
+    );
+  });
+
   it("si /me falla no muestra la pantalla y ofrece reintentar", async () => {
     sesion(["admin"]);
     const router = createMemoryRouter(rutas, { initialEntries: ["/admin/usuarios"] });

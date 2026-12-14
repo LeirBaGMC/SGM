@@ -60,15 +60,15 @@ const CONSTRUIDAS: Record<string, ReactNode> = {
   "/reportes": <Reportes />,
   "/asistente": <Asistente />,
   "/coordinador/faq": <GestionFaq />,
-  "/coordinador/consultas": <ConsultasEscaladas />,
 };
 
-/** Pantallas internas sin entrada en el menú (se llega desde "Mis programas"). */
+/** Pantallas internas accesibles desde otras vistas. */
 const ROLES_GESTION = ["admin", "coordinador"] as const;
 const SUBRUTAS: { ruta: string; elemento: ReactNode; roles: readonly Rol[] }[] = [
   { ruta: "/coordinador/programas/:programaId/convocatorias", elemento: <Convocatorias />, roles: ROLES_GESTION },
   { ruta: "/coordinador/convocatorias/:convocatoriaId/cursos", elemento: <Cursos />, roles: ROLES_GESTION },
   { ruta: "/coordinador/cursos/:cursoId/actividades", elemento: <Actividades />, roles: ROLES_GESTION },
+  { ruta: "/coordinador/consultas", elemento: <ConsultasEscaladas />, roles: ["coordinador"] },
   { ruta: "/tutor/postulantes/:inscripcionId", elemento: <FichaPostulante />, roles: ["tutor"] },
 ];
 
