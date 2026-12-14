@@ -3,6 +3,7 @@
 #   /opt/sgm/deploy.env   (no secretas)  ECR_REGISTRY, IMAGE_TAG, DB_HOST, S3_BUCKET, SQS_DAILY_REVIEW_URL,
 #                                        COGNITO_USER_POOL_ID, COGNITO_CLIENT_IDS, MAIL_FROM, AWS_REGION, AWSLOGS_GROUP
 #   /opt/sgm/runtime.env  (secretas, solo root)  ORIGIN_VERIFY_SECRET, INTERNAL_TOKEN, DB_SERVICES_PASSWORD, RABBITMQ_PASSWORD
+#   /opt/sgm/chatbot-n8n.env (opcional, solo root) N8N_WEBHOOK_URL, N8N_WEBHOOK_TOKEN
 # Diferencias con el compose local: PostgreSQL es RDS (con SSL), S3/SES/SQS reales en vez de MinIO,
 # Mailpit y cron, imágenes de ECR y logs en CloudWatch. Solo NGINX publica un puerto.
 name: sgm
@@ -117,7 +118,10 @@ services:
 
   chatbot-service:
     <<: *servicio
-    image: ${ECR_REGISTRY}/sgm/chatbot-service:${IMAGE_TAG}
+    image: ${ECR_REGISTRY}/sgm/chatbot-service:${CHATBOT_IMAGE_TAG:-${IMAGE_TAG}}
+    env_file:
+      - path: ./chatbot-n8n.env
+        required: false
     environment:
       <<: *entorno
       SERVICE_NAME: chatbot-service

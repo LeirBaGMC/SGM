@@ -8,7 +8,7 @@ from sgm_common.auth import AuthUser
 from .acciones import HERRAMIENTAS, Resultado, atajos, enlace
 from .busqueda import normalizar
 
-SALUDOS = re.compile(r"^(hola|holi|buen[oa]s?( dias| tardes| noches)?|hey|que tal|saludos)\b")
+SALUDOS = re.compile(r"(hola|holi|buen[oa]s?( dias| tardes| noches)?|hey|que tal|saludos)( (sgm|asistente|bot))?")
 GRACIAS = re.compile(r"^(gracias|muchas gracias|ok|okay|vale|listo|perfecto|genial)\b")
 AYUDA = re.compile(
     r"(que puedes hacer|en que (me )?(puedes|podes) ayudar|ayuda|como funciona|como te uso|menu|opciones)"
@@ -17,7 +17,7 @@ AYUDA = re.compile(
 # (patrón, herramienta). El primero que coincide y que el rol puede usar, gana.
 REGLAS: list[tuple[re.Pattern, str]] = [
     (
-        re.compile(r"(responde|responder|contesta|contestar|dile).*(tutor)|(mensaje|mensajes|escribio).*(tutor)"),
+        re.compile(r"(responde|contesta|dile|avisale|enviale).*(tutor)|(mensaje|mensajes|escribio).*(tutor)"),
         "responder_tutor",
     ),
     (
@@ -109,10 +109,16 @@ def guia_para(user: AuthUser, texto: str) -> list[dict]:
     return [enlace(et, ruta) for patron, et, ruta, roles in GUIA if patron.search(texto) and puede(user, roles)][:2]
 
 
-def charla(user: AuthUser, texto: str, nombre: str | None) -> Resultado | None:
-    if SALUDOS.search(texto) and len(texto.split()) <= 4:
-        hola = f"¡Hola{', ' + nombre if nombre else ''}! Soy el asistente de SGM."
-        return Resultado(f"{hola} Puedo responder dudas y hacer consultas por ti. ¿En qué te ayudo?", atajos(user))
+def es_saludo(texto: str) -> bool:
+    return SALUDOS.fullmatch(texto) is not None
+
+
+def saludo(user: AuthUser, nombre: str = "") -> Resultado:
+    hola = f"¡Hola{', ' + nombre if nombre else ''}! Soy el asistente de SGM."
+    return Resultado(f"{hola} Puedo responder dudas y hacer consultas por ti. ¿En qué te ayudo?", atajos(user))
+
+
+def charla(user: AuthUser, texto: str) -> Resultado | None:
     if GRACIAS.search(texto) and len(texto.split()) <= 4:
         return Resultado("¡Con gusto! Si necesitas algo más, aquí estoy.", atajos(user))
     if AYUDA.search(texto):

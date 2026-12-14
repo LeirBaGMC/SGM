@@ -10,6 +10,7 @@ import { Boton } from "@/shared/ui/Boton";
 import { cn } from "@/shared/ui/cn";
 import { Cargando } from "@/shared/ui/Estados";
 import { EncabezadoPagina, Tarjeta } from "@/shared/ui/Tarjeta";
+import { useMe } from "@/shared/auth/useMe";
 import { useSesion } from "@/shared/auth/useSesion";
 import type { Postulacion } from "@/modules/academic/tipos";
 import type { BotonBot, Conversacion, Fuente, Mensaje, RespuestaBot, ResultadoAccion } from "./tipos";
@@ -44,7 +45,9 @@ export function Asistente() {
   const [cargandoHistorial, setCargandoHistorial] = useState(false);
   const fin = useRef<HTMLDivElement>(null);
   const navegar = useNavigate();
-  const { roles } = useSesion();
+  const { roles, sub } = useSesion();
+  const { data: perfil } = useMe(sub);
+  const nombre = perfil?.usuario.nombres.trim();
   const [programaId, setProgramaId] = useState("");
   const postulaciones = useQuery({
     queryKey: ["academic", "mis-postulaciones"],
@@ -195,7 +198,7 @@ export function Asistente() {
               <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
                 <Bot aria-hidden className="size-12 text-marca" />
                 <div>
-                  <p className="font-semibold">Hola, soy el asistente de SGM.</p>
+                  <p className="font-semibold">{nombre ? `¡Hola, ${nombre}! Soy el asistente de SGM.` : "Hola, soy el asistente de SGM."}</p>
                   <p className="text-sm text-tinta/70">
                     Puedo responder dudas, guiarte en la plataforma y hacer consultas por ti.
                   </p>

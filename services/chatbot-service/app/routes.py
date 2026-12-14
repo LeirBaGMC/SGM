@@ -17,7 +17,7 @@ from .busqueda import mejor_faq, normalizar
 from .db import engine
 from .events import publish
 from .problems import BusinessError
-from .servicios import ServicioNoDisponible
+from .servicios import ServicioNoDisponible, llamar
 
 log = logging.getLogger(__name__)
 
@@ -247,6 +247,15 @@ async def decidir(user: AuthUser, body: Pregunta, faqs: list[dict], conversacion
     """Devuelve (respuesta, fuentes, botones, por_confirmar, respondida).
     Primero n8n (si está configurado); si no responde, reglas locales."""
     texto_n = intenciones.normal(body.mensaje)
+    if intenciones.es_saludo(texto_n):
+        try:
+            perfil = await llamar(user, "academic", "GET", "/me")
+        except ServicioNoDisponible:
+            perfil = None
+        nombre = ((perfil or {}).get("usuario") or {}).get("nombres") or ""
+        saludo = intenciones.saludo(user, nombre.strip())
+        return saludo.texto, [], saludo.botones, None, True
+
     herramienta = None
 
     decision = await n8n.consultar(user, body.mensaje, conversacion_id, historial)
@@ -258,7 +267,7 @@ async def decidir(user: AuthUser, body: Pregunta, faqs: list[dict], conversacion
         herramienta = acciones.HERRAMIENTAS[decision.herramienta]
 
     if not herramienta:
-        charla = intenciones.charla(user, texto_n, None)
+        charla = intenciones.charla(user, texto_n)
         if charla:
             return charla.texto, [], charla.botones, None, True
         herramienta = intenciones.herramienta_para(user, texto_n)
