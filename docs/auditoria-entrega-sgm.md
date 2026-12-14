@@ -31,9 +31,9 @@
 
 ## Registro de cuentas
 
-La Parte 2 de la consigna establece que el postulante debe poder «Crear una cuenta e iniciar sesión». El texto deja abierto el mecanismo de alta. En AWS, las cuentas nativas de Cognito requieren alta administrativa. Google y Microsoft están habilitados. La auditoría verificó el acceso, perfil y recuperación con una cuenta previamente habilitada. Falta demostrar que una identidad federada nueva pueda entrar por primera vez, quedar registrada como postulante y completar su perfil sin alta previa por un administrador.
+La Parte 2 de la consigna establece que el postulante debe poder «Crear una cuenta e iniciar sesión». El texto deja abierto el mecanismo de alta. En AWS, las cuentas nativas de Cognito requieren alta administrativa. Google y Microsoft están habilitados. La auditoría verificó el acceso, perfil y recuperación con una cuenta previamente habilitada.
 
-Se comprobó una cuenta real de prueba habilitada en Cognito con estado `EXTERNAL_PROVIDER` e identidad primaria de Google. En **Usuarios y roles** de SGM, la misma cuenta aparece activa con el rol **Postulante** y con nombre registrado. Esta evidencia corresponde a una identidad ya existente. Queda pendiente grabar el flujo de primer ingreso con una cuenta nueva.
+Se comprobó el alta federada con la cuenta de Katty. Cognito registró su identidad de Google como `EXTERNAL_PROVIDER`, activa y creada el 13 de diciembre de 2026 a las 22:58 de Ecuador. La captura del equipo muestra que la misma cuenta ya aparece activa como **Postulante** en **Usuarios y roles** de SGM. La captura acredita el alta y el rol. Para esta cuenta queda sin verificar el estado de perfil completo.
 
 ## Revisión diaria en AWS
 
@@ -44,7 +44,7 @@ Se comprobó una cuenta real de prueba habilitada en Cognito con estado `EXTERNA
 ## Pendientes para la entrega
 
 - Documentar el procesamiento del disparo regular de las 08:00 con la configuración corregida y la recepción de los recordatorios de 15, 10, 5 y 1 día. El correo de tres días se observó con la revisión disparada manualmente.
-- Probar el alta y primer ingreso de un postulante desde una identidad federada nueva.
+- Comprobar el estado de perfil completo con la cuenta federada nueva.
 - Grabar el video y confirmar la entrega del MP4 en Canvas.
 
 ## Número individual de seguimiento
