@@ -41,7 +41,6 @@ El grupo de usuarios de Cognito en AWS exige alta administrativa para las cuenta
 
 ## Pendientes para la entrega
 
-- Comprobar en AWS los números individuales en **Ficha de Alex → Seguimientos**, con la sesión del tutor asignado.
 - Documentar el procesamiento del disparo regular de las 08:00 con la configuración corregida y la recepción de los recordatorios de 15, 10, 5 y 1 día. El correo de tres días se observó con la revisión disparada manualmente.
 - Confirmar el criterio de alta de cuentas descrito arriba.
 - Grabar el video y confirmar la entrega del MP4 en Canvas.
@@ -53,6 +52,8 @@ El historial del tutor muestra el número individual, por ejemplo `SEG-2026-0001
 Validación local con PostgreSQL limpio: 42 pruebas de followup, incluida la migración con registros históricos, la numeración sucesiva y el acceso HTTP según permisos. En el frontend pasaron la verificación de tipos y 135 pruebas, incluida la visualización del número en la ficha.
 
 El cambio está publicado en AWS desde el commit `0645ff0d`. CloudWatch confirmó la aplicación de la migración `0004_persistir_numero_seguimiento`. Pasaron las pruebas de humo de los siete servicios y el frontend. [Ejecución de despliegue](https://github.com/LeirBaGMC/SGM/actions/runs/49207084301)
+
+Con la sesión del tutor asignado, se verificó en AWS **Mis postulantes → Alex Carrion → Curso de auditoría AWS → Seguimientos**. El caso figura como `SEG-2026-000001` y su único seguimiento visible muestra `SEG-2026-000001-01` junto a la fecha y el tipo de contacto. El registro previo al despliegue conserva también la respuesta de Alex.
 
 ## Asociación opcional de evidencia
 
