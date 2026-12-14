@@ -1,4 +1,5 @@
 from unittest.mock import AsyncMock
+from types import SimpleNamespace
 
 import pytest
 from app import acciones, orientacion, routes
@@ -13,6 +14,19 @@ async def decidir(user, mensaje, historial=None, programa=None):
     return await routes.decidir(
         user, routes.Pregunta(mensaje=mensaje, programaId=programa), [], "test", historial or []
     )
+
+
+@pytest.mark.asyncio
+async def test_accion_reconocida_tiene_prioridad_sobre_respuesta_generativa(monkeypatch):
+    ejecutar = AsyncMock(return_value=SimpleNamespace(texto="Avance consultado", botones=[], por_confirmar=None))
+    herramienta = SimpleNamespace(ejecutar=ejecutar, descripcion="Consultar avance")
+    monkeypatch.setattr(routes.intenciones, "herramienta_para", lambda *_: herramienta)
+    n8n = AsyncMock()
+    monkeypatch.setattr(routes.n8n, "consultar", n8n)
+    respuesta, _, _, _, respondida = await decidir(usuario("postulante"), "muéstrame mi avance")
+    assert respondida and respuesta == "Avance consultado"
+    ejecutar.assert_awaited_once()
+    n8n.assert_not_awaited()
 
 
 @pytest.mark.asyncio

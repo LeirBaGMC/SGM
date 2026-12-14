@@ -275,18 +275,17 @@ async def decidir(user: AuthUser, body: Pregunta, faqs: list[dict], conversacion
     if ficha:
         return ficha.texto, [], ficha.botones, None, True
 
-    herramienta = None
-    historial_n8n = [{"emisor": m["emisor"], "contenido": m["contenido"]} for m in historial]
-    decision = await n8n.consultar(user, mensaje, conversacion_id, historial_n8n)
-    if decision and decision.respuesta:
-        return decision.respuesta, [{"tipo": "DOCUMENTO", "titulo": "Asistente (n8n)"}], decision.botones, None, True
-    if decision and decision.escalar:
-        return SIN_RESPUESTA, [], [], None, False
-    if decision and decision.herramienta:
-        herramienta = acciones.HERRAMIENTAS[decision.herramienta]
-
+    # Las acciones reconocidas por SGM tienen prioridad sobre el texto generativo.
+    herramienta = intenciones.herramienta_para(user, texto_n)
     if not herramienta:
-        herramienta = intenciones.herramienta_para(user, texto_n)
+        historial_n8n = [{"emisor": m["emisor"], "contenido": m["contenido"]} for m in historial]
+        decision = await n8n.consultar(user, mensaje, conversacion_id, historial_n8n)
+        if decision and decision.respuesta:
+            return decision.respuesta, [{"tipo": "DOCUMENTO", "titulo": "Asistente (n8n)"}], decision.botones, None, True
+        if decision and decision.escalar:
+            return SIN_RESPUESTA, [], [], None, False
+        if decision and decision.herramienta:
+            herramienta = acciones.HERRAMIENTAS[decision.herramienta]
     if herramienta:
         try:
             r = await herramienta.ejecutar(user, mensaje)
