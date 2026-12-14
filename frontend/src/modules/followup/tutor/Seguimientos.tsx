@@ -14,6 +14,7 @@ import { Dialogo } from "@/shared/ui/Dialogo";
 import { ErrorEstado, Esqueleto, Vacio } from "@/shared/ui/Estados";
 import { CampoArea, CampoSelect, CampoTexto, Formulario, Seccion } from "@/shared/ui/Formulario";
 import { Tarjeta } from "@/shared/ui/Tarjeta";
+import { CLAVE_EVIDENCIAS, type Evidencia } from "@/modules/evidence/tipos";
 import {
   casoCerrado,
   ESTADO_CASO,
@@ -219,6 +220,7 @@ const esquemaSeguimiento = z.object({
   proximaAccion: z.string().max(500),
   fechaProximaAccion: z.string(),
   requiereRespuesta: z.boolean(),
+  evidenciaId: z.string().optional(),
   compromisos: z.array(z.object({ descripcion: z.string().trim().min(1, "Describe el compromiso."), fechaLimite: z.string() })),
 });
 type ValoresSeguimiento = z.infer<typeof esquemaSeguimiento>;
@@ -236,6 +238,7 @@ export function cuerpoSeguimiento(v: ValoresSeguimiento) {
     proximaAccion: texto(v.proximaAccion),
     fechaProximaAccion: v.fechaProximaAccion ? deCampoFecha(v.fechaProximaAccion, "fin") : undefined,
     requiereRespuesta: v.requiereRespuesta,
+    evidenciaId: v.evidenciaId || undefined,
     compromisos: v.compromisos.length
       ? v.compromisos.map((c) => ({
           descripcion: c.descripcion.trim(),
@@ -247,6 +250,14 @@ export function cuerpoSeguimiento(v: ValoresSeguimiento) {
 
 function DialogoSeguimiento({ inscripcionId, caso, alCerrar }: { inscripcionId: string; caso: Caso; alCerrar: () => void }) {
   const api = useApi();
+  const evidencias = useQuery({
+    queryKey: [...CLAVE_EVIDENCIAS, inscripcionId],
+    queryFn: ({ signal }) =>
+      api.get<Pagina<Evidencia>>("evidence", `/inscripciones/${inscripcionId}/evidencias`, {
+        query: { soloUltima: true, size: 100 },
+        signal,
+      }),
+  });
   const registrar = useMutacion(
     (v: ValoresSeguimiento) => api.post<Seguimiento>("followup", `/casos/${caso.id}/seguimientos`, cuerpoSeguimiento(v)),
     { exito: `Seguimiento registrado en ${caso.numero}.`, invalidar: invalidarTodo(inscripcionId), alTerminar: alCerrar },
@@ -265,6 +276,7 @@ function DialogoSeguimiento({ inscripcionId, caso, alCerrar }: { inscripcionId: 
           proximaAccion: "",
           fechaProximaAccion: "",
           requiereRespuesta: false,
+          evidenciaId: "",
           compromisos: [],
         }}
         alEnviar={(v) => registrar.mutateAsync(v).catch(() => undefined)}
@@ -285,6 +297,22 @@ function DialogoSeguimiento({ inscripcionId, caso, alCerrar }: { inscripcionId: 
           <CampoArea<ValoresSeguimiento> nombre="resultado" etiqueta="Resultado" filas={2} />
           <CampoArea<ValoresSeguimiento> nombre="observaciones" etiqueta="Observaciones" filas={2} />
           <CampoArea<ValoresSeguimiento> nombre="recomendaciones" etiqueta="Recomendaciones" filas={2} />
+          {evidencias.isPending && <p role="status">Cargando evidencias…</p>}
+          {evidencias.isError && (
+            <Boton type="button" variante="fantasma" onClick={() => void evidencias.refetch()}>
+              Reintentar cargar evidencias
+            </Boton>
+          )}
+          {!!evidencias.data?.items.length && (
+            <CampoSelect<ValoresSeguimiento>
+              nombre="evidenciaId"
+              etiqueta="Evidencia vinculada"
+              opciones={evidencias.data.items.map((e) => ({
+                valor: e.id,
+                texto: `${e.archivo.nombreOriginal} · Versión ${e.version}`,
+              }))}
+            />
+          )}
         </Seccion>
         <Compromisos />
         <Seccion titulo="Próxima acción">

@@ -217,6 +217,7 @@ describe("Ficha del postulante", () => {
     await userEvent.click(within(d).getByRole("button", { name: "Agregar compromiso" }));
     await userEvent.type(within(d).getByLabelText("Compromiso 1"), "Subir el certificado");
     await userEvent.click(within(d).getByLabelText("El postulante debe responder"));
+    await userEvent.selectOptions(await within(d).findByLabelText("Evidencia vinculada"), "e-1");
     await userEvent.click(within(d).getByRole("button", { name: "Registrar" }));
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Seguimiento registrado en SEG-2026-000001."));
@@ -225,6 +226,7 @@ describe("Ficha del postulante", () => {
       tipoContacto: "LLAMADA",
       accionRealizada: "Llamé para revisar su avance",
       requiereRespuesta: true,
+      evidenciaId: "e-1",
       compromisos: [{ descripcion: "Subir el certificado" }],
     });
     expect(cuerpo).not.toHaveProperty("resultado");
