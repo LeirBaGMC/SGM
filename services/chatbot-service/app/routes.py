@@ -270,7 +270,7 @@ async def decidir(user: AuthUser, body: Pregunta, faqs: list[dict], conversacion
     guia_directa = orientacion.orientar(user, mensaje, texto_n, historial)
     if guia_directa:
         return guia_directa.texto, [], guia_directa.botones, guia_directa.por_confirmar, True
-    ficha = await orientacion.catalogo(user, texto_n, body.programaId)
+    ficha = await orientacion.catalogo(user, mensaje, body.programaId)
     if ficha:
         return ficha.texto, [], ficha.botones, None, True
 

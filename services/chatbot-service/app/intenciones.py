@@ -150,4 +150,4 @@ def charla(user: AuthUser, texto: str) -> Resultado | None:
 
 
 def normal(texto: str) -> str:
-    return " ".join(normalizar(texto).split())
+    return normalizar(texto)

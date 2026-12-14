@@ -119,7 +119,7 @@ def ultimo_bot(historial: list[dict]) -> dict:
 
 def expandir_seguimiento(mensaje: str, historial: list[dict]) -> str:
     ultimo = ultimo_bot(historial)
-    texto = " ".join(normalizar(mensaje).split())
+    texto = normalizar(mensaje)
     botones = [
         b
         for b in (ultimo.get("acciones") or [])
@@ -212,7 +212,22 @@ def orientar(user: AuthUser, mensaje: str, texto: str, historial: list[dict]) ->
     return None
 
 
-async def catalogo(user: AuthUser, texto: str, programa_id: str | None) -> Resultado | None:
+def seleccionar_programas(programas: dict, nombre: str, etiqueta: str | None, programa_id: str | None) -> dict:
+    if etiqueta is not None:
+        originales = {id_: item for id_, item in programas.items() if item["nombre"] == etiqueta}
+        if originales:
+            return originales
+        nombre = normalizar(etiqueta)
+    if not nombre:
+        return {programa_id: programas[programa_id]} if programa_id in programas else {}
+
+    nombres = {id_: normalizar(item["nombre"]) for id_, item in programas.items()}
+    exactos = {id_: programas[id_] for id_, normalizado in nombres.items() if nombre == normalizado}
+    return exactos or {id_: programas[id_] for id_, normalizado in nombres.items() if nombre in normalizado}
+
+
+async def catalogo(user: AuthUser, mensaje: str, programa_id: str | None) -> Resultado | None:
+    texto = normalizar(mensaje)
     solicitud = PROGRAMAS.fullmatch(texto)
     listar = bool(CATALOGO.fullmatch(texto) or texto in {"hay convocatorias", "que convocatorias hay"})
     ver_convocatorias = bool(solicitud and ("convocatoria" in solicitud["tema"] or "cierre" in solicitud["tema"]))
@@ -253,11 +268,9 @@ async def catalogo(user: AuthUser, texto: str, programa_id: str | None) -> Resul
         nombre = solicitud["nombre"].removeprefix("la ").removeprefix("el ") if solicitud and not mi_programa else ""
         if nombre in {"programa", "mi programa", "el programa", "este programa", "las convocatorias"}:
             nombre = ""
-        elegidos = {
-            id_programa: item
-            for id_programa, item in programas.items()
-            if (nombre and nombre in normalizar(item["nombre"])) or (not nombre and programa_id == id_programa)
-        }
+        entre_comillas = re.search(r"«(.+)»\s*[.!?]*$", mensaje, re.DOTALL) if solicitud else None
+        etiqueta = entre_comillas[1] if entre_comillas else None
+        elegidos = seleccionar_programas(programas, nombre, etiqueta, programa_id)
         if not listar and len(elegidos) == 1:
             seleccion, item = next(iter(elegidos.items()))
             nombre = item["nombre"]

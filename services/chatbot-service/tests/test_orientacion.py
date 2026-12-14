@@ -40,9 +40,9 @@ async def test_explica_sgm_y_guia_con_el_enlace_correcto():
 async def test_catalogo_con_opciones_y_fechas_en_el_mismo_hilo(monkeypatch):
     api = AsyncMock(
         side_effect=[
-            {"items": [{"id": "p", "nombre": "Analítica", "descripcion": "Datos y decisión.", "activo": True}]},
-            {"items": [{"id": "p", "nombre": "Analítica", "descripcion": "Datos y decisión.", "activo": True}]},
-            {"items": [{"id": "p", "nombre": "Analítica", "descripcion": "Datos y decisión.", "activo": True}]},
+            {"items": [{"id": "p", "nombre": "Analítica · Datos", "descripcion": "Datos y decisión.", "activo": True}]},
+            {"items": [{"id": "p", "nombre": "Analítica · Datos", "descripcion": "Datos y decisión.", "activo": True}]},
+            {"items": [{"id": "p", "nombre": "Analítica · Datos", "descripcion": "Datos y decisión.", "activo": True}]},
             {
                 "items": [
                     {
@@ -58,7 +58,7 @@ async def test_catalogo_con_opciones_y_fechas_en_el_mismo_hilo(monkeypatch):
     monkeypatch.setattr(orientacion, "llamar", api)
     actor = usuario("admin")
     respuesta, _, botones, _, respondida = await decidir(actor, "Ver programas")
-    assert respondida and botones[0]["etiqueta"] == "Analítica"
+    assert respondida and botones[0]["etiqueta"] == "Analítica · Datos"
     respuesta, _, botones, _, respondida = await decidir(
         actor, "la primera opción", [{"emisor": "BOT", "contenido": respuesta, "acciones": botones}]
     )
@@ -96,3 +96,42 @@ async def test_impide_crear_programa_sin_rol_y_texto_no_confirma_la_accion(monke
     respuesta, _, _, accion, _ = await decidir(usuario("admin"), "sí", [ultima])
     assert "usa el botón" in respuesta and not accion
     n8n.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("seleccion", ["por botón", "por nombre"])
+async def test_catalogo_reconoce_programa_con_separador_y_prioriza_el_nombre_exacto(monkeypatch, seleccion):
+    nombre = "Auditoría AWS · Programa de prueba"
+    programas = [
+        {"id": "otro", "nombre": "Auditoría AWS - Programa de prueba avanzado", "activo": True},
+        {"id": "p", "nombre": nombre, "descripcion": "La ficha que eligió el usuario.", "activo": True},
+    ]
+    api = AsyncMock(return_value={"items": programas})
+    monkeypatch.setattr(orientacion, "llamar", api)
+    respuesta, _, botones, _, respondida = await decidir(usuario("admin"), "Ver programas")
+    assert respondida
+    boton = next(b for b in botones if b["etiqueta"] == nombre)
+    mensaje = (
+        boton["mensaje"] if seleccion == "por botón" else "Explícame el programa AUDITORIA AWS--PROGRAMA DE PRUEBA"
+    )
+    ficha, _, siguientes, _, respondida = await decidir(
+        usuario("admin"), mensaje, [{"emisor": "BOT", "contenido": respuesta, "acciones": botones}]
+    )
+    assert respondida and "La ficha que eligió el usuario." in ficha
+    assert siguientes[-1]["mensaje"] == f"Ver convocatorias de «{nombre}»"
+
+
+@pytest.mark.asyncio
+async def test_boton_selecciona_etiqueta_original_si_dos_programas_se_normalizan_igual(monkeypatch):
+    nombre = "Auditoría AWS · Programa de prueba"
+    programas = [
+        {"id": "otro", "nombre": "Auditoría AWS - Programa de prueba", "descripcion": "Otra ficha.", "activo": True},
+        {"id": "p", "nombre": nombre, "descripcion": "Ficha exacta.", "activo": True},
+    ]
+    monkeypatch.setattr(orientacion, "llamar", AsyncMock(return_value={"items": programas}))
+    respuesta, _, botones, _, _ = await decidir(usuario("admin"), "Ver programas")
+    boton = next(b for b in botones if b["etiqueta"] == nombre)
+    ficha, _, _, _, respondida = await decidir(
+        usuario("admin"), boton["mensaje"], [{"emisor": "BOT", "contenido": respuesta, "acciones": botones}]
+    )
+    assert respondida and "Ficha exacta." in ficha
