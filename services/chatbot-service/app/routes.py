@@ -12,6 +12,7 @@ from sgm_common.auth import AuthUser, require_roles
 from sqlalchemy import text
 
 from . import acciones, intenciones, n8n
+from .bandeja import consulta_por_programas, exigir_programa, programas_del_usuario
 from .busqueda import mejor_faq, normalizar
 from .db import engine
 from .events import publish
@@ -169,10 +170,31 @@ async def preguntar(body: Pregunta, user: Usuario):
     # Las llamadas a otros servicios van fuera de la transacción.
     respuesta, fuentes, botones, por_confirmar, respondida = await decidir(user, body, faqs, conversacion_id, historial)
 
+    programa = None
+    if not respondida:
+        if "postulante" in user.roles:
+            permitidos = await programas_del_usuario(user, postulaciones=True)
+        elif "coordinador" in user.roles:
+            permitidos = await programas_del_usuario(user)
+        else:
+            permitidos = set()
+        if body.programaId is not None:
+            programa = str(uuid.UUID(body.programaId))
+            exigir_programa(programa, permitidos)
+        elif len(permitidos) == 1:
+            programa = next(iter(permitidos))
+        if programa is None:
+            respuesta = (
+                "Todavía no tengo información suficiente para responder. "
+                "Selecciona un programa de tu postulación para enviar la consulta a coordinación."
+                if permitidos
+                else "Todavía no tengo información suficiente para responder y no hay un programa asociado a tu consulta."
+            )
+
     async with engine.begin() as conn:
         pendiente_id = None
-        if not respondida:
-            pendiente_id = await registrar_pendiente(conn, body.mensaje, body.programaId, user)
+        if not respondida and programa is not None:
+            pendiente_id = await registrar_pendiente(conn, body.mensaje, programa, user)
         if por_confirmar:
             accion_id = str(uuid.uuid4())
             await conn.execute(
@@ -320,9 +342,9 @@ async def registrar_pendiente(conn, pregunta: str, programa_id: str | None, user
     existente = await conn.scalar(
         text(
             "UPDATE pregunta_pendiente SET veces_preguntada = veces_preguntada + 1 "
-            "WHERE normalizada = :n AND estado = 'PENDIENTE' RETURNING id"
+            "WHERE normalizada = :n AND programa_id = CAST(:prog AS uuid) AND estado = 'PENDIENTE' RETURNING id"
         ),
-        {"n": normalizada},
+        {"n": normalizada, "prog": programa_id},
     )
     if existente:
         return str(existente)
@@ -523,24 +545,30 @@ async def gestion_eliminar(faqId: Id, _: Coordinador):
 
 @router.get("/bandeja/preguntas", operation_id="listarPreguntasPendientes")
 async def bandeja(
-    _: Coordinador,
+    user: Coordinador,
     estado: Estado | None = "PENDIENTE",
     programaId: Annotated[str | None, Query(pattern=HEX_ID)] = None,
     page: Page = 1,
     size: Size = 20,
 ):
-    condiciones, params = ["TRUE"], {}
+    programas = await programas_del_usuario(user)
+    if programaId:
+        programaId = str(uuid.UUID(programaId))
+        exigir_programa(programaId, programas)
+        programas = {programaId}
+    if not programas:
+        return pagina([], page, size, 0)
+    condiciones, params = ["programa_id IN :programas"], {"programas": sorted(programas)}
     if estado:
         condiciones.append("estado = :e")
         params["e"] = estado
-    if programaId:
-        condiciones.append("programa_id = :prog")
-        params["prog"] = programaId
     where = " AND ".join(condiciones)
     async with engine.connect() as conn:
-        total = await conn.scalar(text(f"SELECT count(*) FROM pregunta_pendiente WHERE {where}"), params)
+        total = await conn.scalar(
+            consulta_por_programas(f"SELECT count(*) FROM pregunta_pendiente WHERE {where}"), params
+        )
         filas = await conn.execute(
-            text(
+            consulta_por_programas(
                 f"SELECT {PEND_COLS} FROM pregunta_pendiente WHERE {where} "
                 "ORDER BY veces_preguntada DESC, creada_en LIMIT :l OFFSET :o"
             ),
@@ -558,15 +586,20 @@ async def cargar_pendiente(conn, pregunta_id: str, bloquear: bool = False):
 
 
 @router.get("/bandeja/preguntas/{preguntaId}", operation_id="obtenerPreguntaPendiente")
-async def bandeja_una(preguntaId: Id, _: Coordinador):
+async def bandeja_una(preguntaId: Id, user: Coordinador):
+    programas = await programas_del_usuario(user)
     async with engine.connect() as conn:
-        return pendiente(await cargar_pendiente(conn, preguntaId))
+        p = await cargar_pendiente(conn, preguntaId)
+        exigir_programa(texto_o_nulo(p.programa_id), programas)
+        return pendiente(p)
 
 
 @router.post("/bandeja/preguntas/{preguntaId}/respuesta", operation_id="responderPreguntaPendiente")
 async def bandeja_responder(preguntaId: Id, body: ResponderPregunta, user: Coordinador):
+    programas = await programas_del_usuario(user)
     async with engine.begin() as conn:
         p = await cargar_pendiente(conn, preguntaId, bloquear=True)
+        exigir_programa(texto_o_nulo(p.programa_id), programas)
         if p.estado != "PENDIENTE":
             raise BusinessError(409, "PREGUNTA_YA_RESUELTA", "La pregunta ya fue respondida o descartada.")
         faq_id = str(uuid.uuid4())
@@ -614,8 +647,10 @@ async def bandeja_responder(preguntaId: Id, body: ResponderPregunta, user: Coord
 
 @router.post("/bandeja/preguntas/{preguntaId}/descarte", operation_id="descartarPreguntaPendiente")
 async def bandeja_descartar(preguntaId: Id, body: DescartarPregunta, user: Coordinador):
+    programas = await programas_del_usuario(user)
     async with engine.begin() as conn:
         p = await cargar_pendiente(conn, preguntaId, bloquear=True)
+        exigir_programa(texto_o_nulo(p.programa_id), programas)
         if p.estado != "PENDIENTE":
             raise BusinessError(409, "PREGUNTA_YA_RESUELTA", "La pregunta ya fue respondida o descartada.")
         r = (
