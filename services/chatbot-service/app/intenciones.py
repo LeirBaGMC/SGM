@@ -244,6 +244,23 @@ def solicita_ayuda(texto: str) -> bool:
 def charla(user: AuthUser, texto: str, respuesta_previa: str = "") -> Resultado | None:
     if GRACIAS.fullmatch(texto):
         return Resultado("¡Con gusto! Si necesitas algo más, aquí estoy.", atajos(user))
+    if re.fullmatch(
+        r"(?:hoy |ahora |yo )?(?:me siento|estoy|me encuentro) (?:muy |bastante |super )?"
+        r"(?:bien|feliz|content[oa]|alegre|genial|tranquil[oa])(?: hoy)?",
+        texto,
+    ):
+        return Resultado("¡Me alegra saber que te sientes bien! 😊 ¿Qué te gustaría hacer hoy en SGM?", atajos(user))
+    if re.fullmatch(
+        r"(?:hoy |ahora |yo )?(?:me siento|estoy|me encuentro) (?:muy |bastante |un poco )?"
+        r"(?:mal|triste|cansad[oa]|estresad[oa]|preocupad[oa]|nervios[oa])(?: hoy)?",
+        texto,
+    ):
+        return Resultado(
+            "Siento que estés pasando por un momento difícil. Podemos ir con calma. "
+            "¿Hay algo de SGM con lo que quieras que te ayude?",
+            atajos(user),
+        )
+
     if re.search(r"\b(?:tu nombre|como te llamas|quien eres)\b", texto):
         return Resultado("Me llamo Alma y soy tu asistente de SGM. ¿Qué te gustaría hacer?", atajos(user))
     if re.search(

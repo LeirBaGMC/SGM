@@ -233,3 +233,28 @@ async def test_distintas_formas_de_pedir_catalogo(monkeypatch, mensaje):
     monkeypatch.setattr(orientacion, "llamar", AsyncMock(return_value={"items": [{"id": "p", "nombre": "Prueba"}]}))
     respuesta, _, opciones, _, respondida = await decidir(usuario("admin"), mensaje)
     assert respondida and any(b.get("etiqueta") == "Prueba" for b in opciones)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mensaje", ["hoy me siento bien", "estoy feliz", "me encuentro muy contenta"])
+async def test_alma_responde_a_sentimientos_positivos(monkeypatch, mensaje):
+    n8n = AsyncMock(return_value=None)
+    monkeypatch.setattr(routes.n8n, "consultar", n8n)
+    texto, _, botones, accion, respondida = await decidir(usuario("admin"), mensaje)
+    assert respondida and not accion and "me alegra" in texto.lower() and botones
+    n8n.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mensaje", ["me siento triste", "hoy estoy estresado"])
+async def test_alma_responde_con_empatia(mensaje):
+    texto, _, _, _, respondida = await decidir(usuario("admin"), mensaje)
+    assert respondida and "con calma" in texto
+
+
+@pytest.mark.asyncio
+async def test_mensaje_emocional_con_tarea_no_se_desvia(monkeypatch):
+    api = AsyncMock(return_value={"items": [{"id": "p", "nombre": "Maestría", "activo": True}]})
+    monkeypatch.setattr(orientacion, "llamar", api)
+    texto, _, _, accion, respondida = await decidir(usuario("admin"), "Me siento bien, quiero crear un programa")
+    assert respondida and not accion and "nombre" in texto.lower()
