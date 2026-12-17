@@ -11,7 +11,12 @@ import { AcademicModule } from "./domain/academic.module";
     LoggerModule.forRoot({
       pinoHttp: {
         level: process.env.LOG_LEVEL ?? "info",
+        serializers: {
+          req: (req) => ({ ...req, url: req.url?.split("?", 1)[0] }),
+        },
         redact: [
+          "req.query",
+          "req.headers.referer",
           "req.headers.authorization",
           'req.headers["x-internal-token"]',
           "req.headers.cookie",

@@ -10,9 +10,15 @@ map $http_x_origin_verify $origen_valido {
 
 limit_req_zone $binary_remote_addr zone=api:10m rate=20r/s;
 limit_req_status 429;
+# Los rechazos por límite quedan en el log de acceso, sin la consulta ni el Referer.
+limit_req_log_level info;
+
+log_format sgm_access '$remote_addr [$time_local] "$request_method $uri $server_protocol" '
+                      '$status $body_bytes_sent request_id=$request_id';
 
 server {
   listen 80;
+  access_log /var/log/nginx/access.log sgm_access;
   server_tokens off;
   client_max_body_size 30m;
   default_type application/problem+json;
