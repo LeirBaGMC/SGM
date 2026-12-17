@@ -5,6 +5,7 @@ import { FileSpreadsheet, FileText, Loader2 } from "lucide-react";
 import { useApi } from "@/shared/api/useApi";
 import { guardarArchivo, type Pagina } from "@/shared/api/cliente";
 import { aCampoFecha } from "@/shared/fechas";
+import { ErrorEstado } from "@/shared/ui/Estados";
 import { Boton } from "@/shared/ui/Boton";
 import { EncabezadoPagina, Tarjeta } from "@/shared/ui/Tarjeta";
 import type { Postulacion } from "@/modules/academic/tipos";
@@ -39,23 +40,40 @@ export function Reportes() {
   const api = useApi();
   const [filtros, setFiltros] = useState<ValorFiltros>(FILTROS_VACIOS);
   const [postulanteId, setPostulanteId] = useState("");
+  const [busqueda, setBusqueda] = useState("");
   const { ocupado, descargar } = useDescarga();
 
   const postulaciones = useQuery({
     queryKey: ["academic", "postulaciones", "reporte", filtros.programaId],
-    queryFn: ({ signal }) =>
-      api.get<Pagina<Postulacion>>("academic", `/programas/${filtros.programaId}/postulaciones`, { query: { size: 100 }, signal }),
+    queryFn: async ({ signal }) => {
+      const ruta = `/programas/${filtros.programaId}/postulaciones`;
+      const pagina = (page: number) =>
+        api.get<Pagina<Postulacion>>("academic", ruta, { query: { size: 100, page }, signal });
+      const primera = await pagina(1);
+      const items = [...primera.items];
+      for (let page = 2; (page - 1) * primera.size < primera.total; page++) {
+        items.push(...(await pagina(page)).items);
+      }
+      return items;
+    },
     enabled: !!filtros.programaId,
   });
-  const postulantes = (postulaciones.data?.items ?? [])
-    .map((p) => ({
+  const normalizar = (valor: string) => valor.trim().normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  const postulantes = [...new Map(
+    (postulaciones.data ?? []).map((p) => [p.postulanteId, {
       id: p.postulanteId,
       nombre: [p.postulante?.nombres, p.postulante?.apellidos].filter(Boolean).join(" ") || p.postulante?.email || "Postulante",
-    }))
+      correo: p.postulante?.email ?? "",
+    }]),
+  ).values()]
+    .filter((p) => p.id === postulanteId || normalizar(`${p.nombre} ${p.correo}`).includes(normalizar(busqueda)))
     .sort((a, b) => a.nombre.localeCompare(b.nombre));
 
   const cambiarFiltros = (v: ValorFiltros) => {
-    if (v.programaId !== filtros.programaId) setPostulanteId("");
+    if (v.programaId !== filtros.programaId) {
+      setPostulanteId("");
+      setBusqueda("");
+    }
     setFiltros(v);
   };
 
@@ -91,7 +109,7 @@ export function Reportes() {
       <EncabezadoPagina titulo="Reportes" />
       <Filtros valor={filtros} cambiar={cambiarFiltros} />
       <p className="-mt-2 mb-4 text-xs text-tinta/70">
-        Los filtros se aplican a los reportes de abajo. El periodo (desde y hasta) solo se usa en la trazabilidad.
+        El periodo se aplica a la trazabilidad. Para el reporte individual, elige un programa y un postulante.
       </p>
 
       <div className="grid gap-4 xl:grid-cols-3">
@@ -113,24 +131,49 @@ export function Reportes() {
           titulo="Reporte individual"
           descripcion="Datos del postulante, cursos, actividades, evidencias, seguimientos, observaciones y nivel de cumplimiento."
         >
-          <label className="flex w-full flex-col gap-1 text-sm">
-            Postulante
-            <select
-              className="rounded-lg border border-tinta/30 bg-white px-3 py-2 disabled:bg-tinta/5"
-              value={postulanteId}
-              disabled={!filtros.programaId || postulaciones.isLoading}
-              onChange={(e) => setPostulanteId(e.target.value)}
-            >
-              <option value="">{filtros.programaId ? "Selecciona…" : "Primero elige un programa"}</option>
-              {postulantes.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.nombre}
-                </option>
-              ))}
-            </select>
-          </label>
+          {postulaciones.isError ? (
+            <ErrorEstado mensaje={postulaciones.error.message} reintentar={() => void postulaciones.refetch()} />
+          ) : (
+            <div className="w-full min-w-0 space-y-3">
+              {filtros.programaId && (
+                <label className="flex flex-col gap-1 text-sm">
+                  Buscar por nombre o correo
+                  <input
+                    type="search"
+                    className="w-full rounded-lg border border-tinta/30 bg-white px-3 py-2"
+                    value={busqueda}
+                    disabled={postulaciones.isLoading}
+                    onChange={(e) => {
+                      setBusqueda(e.target.value);
+                      setPostulanteId("");
+                    }}
+                  />
+                </label>
+              )}
+              <label className="flex flex-col gap-1 text-sm">
+                Postulante
+                <select
+                  className="w-full rounded-lg border border-tinta/30 bg-white px-3 py-2 disabled:bg-tinta/5"
+                  value={postulanteId}
+                  disabled={postulantes.length === 0}
+                  onChange={(e) => setPostulanteId(e.target.value)}
+                >
+                  <option value="">Selecciona…</option>
+                  {postulantes.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.correo && p.correo !== p.nombre ? `${p.nombre} · ${p.correo}` : p.nombre}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <p role="status" className="text-xs text-tinta/70">
+                {!filtros.programaId ? "Primero elige un programa." : postulaciones.isLoading
+                  ? "Cargando postulantes…" : !postulantes.length ? "No se encontraron postulantes." : ""}
+              </p>
+            </div>
+          )}
           <Boton
-            disabled={!postulanteId || ocupado !== null}
+            disabled={!postulanteId || postulaciones.isError || ocupado !== null}
             onClick={() => void descargar("individual", `/reportes/individual/${postulanteId}`, `reporte-individual-${hoy()}.pdf`)}
           >
             {ocupado === "individual" ? <Loader2 aria-hidden className="size-4 animate-spin" /> : <FileText aria-hidden className="size-4" />}

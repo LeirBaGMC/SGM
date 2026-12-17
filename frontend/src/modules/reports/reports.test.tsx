@@ -131,6 +131,10 @@ describe("Reportes", () => {
     const clic = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
     servidor({
       ...academic,
+      "/api/v1/academic/programas/p-1/postulaciones": (url) => {
+        if (url.searchParams.get("page") === "1") return json({ items: [], page: 1, size: 100, total: 101 });
+        return academic["/api/v1/academic/programas/p-1/postulaciones"]();
+      },
       "/api/v1/reports/reportes/individual/u-2": (url) => {
         pedidas.push(url.pathname);
         return new Response("%PDF", { status: 200 });
@@ -142,7 +146,9 @@ describe("Reportes", () => {
     expect(within(individual).getByRole("button", { name: "PDF" })).toBeDisabled();
 
     await userEvent.selectOptions(screen.getByLabelText("Programa"), await screen.findByRole("option", { name: "Maestría en Software" }));
-    await userEvent.selectOptions(within(individual).getByLabelText("Postulante"), await within(individual).findByRole("option", { name: "Alex Carrión" }));
+    const alex = await within(individual).findByRole("option", { name: /Alex Carrión/ });
+    await userEvent.type(within(individual).getByRole("searchbox"), "carrion");
+    await userEvent.selectOptions(within(individual).getByLabelText("Postulante"), alex);
     await userEvent.click(within(individual).getByRole("button", { name: "PDF" }));
     await waitFor(() => expect(pedidas).toEqual(["/api/v1/reports/reportes/individual/u-2"]));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Reporte descargado."));

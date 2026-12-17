@@ -26,3 +26,20 @@ body {
   font-family: system-ui, "Segoe UI", Roboto, sans-serif;
   font-size: clamp(14px, 0.85rem + 0.1vw, 16px);
 }
+
+@keyframes revelar {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.fondo-ingreso {
+  background:
+    radial-gradient(ellipse at 86% 17%, color-mix(in srgb, var(--color-denim), transparent 45%), transparent 58%),
+    radial-gradient(ellipse at 12% 90%, color-mix(in srgb, var(--color-denim), transparent 68%), transparent 55%),
+    var(--color-coco);
+}
+
+@keyframes entrada {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}

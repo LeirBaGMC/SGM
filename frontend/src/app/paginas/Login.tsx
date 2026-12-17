@@ -13,27 +13,23 @@ export function Login() {
   if (sesion.autenticado) return <Navigate to={volver ?? rutaInicio(sesion.roles)} replace />;
 
   return (
-    <div className="grid min-h-full lg:grid-cols-2">
-      <div className="flex items-center justify-center p-6">
-        <div className="w-full max-w-[440px] rounded-tarjeta bg-white p-8 shadow-sm">
-          <p className="text-2xl font-bold">SGM</p>
-          <h1 className="mt-6 text-xl font-semibold">Cursos preparatorios de maestría</h1>
-          <p className="mt-2 text-sm text-tinta/80">
-            Ingresa con tu cuenta institucional de Microsoft, con Google o con una cuenta de demostración.
+    <main className="fondo-ingreso grid min-h-full grid-cols-1 place-items-center p-5 sm:p-8">
+      <div className="w-full min-w-0 max-w-md rounded-tarjeta border border-white/80 bg-white/95 p-6 shadow-xl motion-safe:animate-[entrada_220ms_ease-out] sm:p-9">
+        <p className="text-2xl font-bold">SGM</p>
+        <h1 className="mt-6 text-xl font-semibold">Cursos preparatorios de maestría</h1>
+        <p className="mt-2 text-sm text-tinta/80">
+          Ingresa con tu cuenta institucional de Microsoft, con Google o con una cuenta de demostración.
+        </p>
+        {sesion.error && (
+          <p role="alert" className="mt-4 rounded-lg bg-riesgo-alto/10 p-3 text-sm text-riesgo-alto">
+            No se pudo iniciar sesión. Intenta de nuevo.
           </p>
-          {sesion.error && (
-            <p role="alert" className="mt-4 rounded-lg bg-riesgo-alto/10 p-3 text-sm text-riesgo-alto">
-              No se pudo iniciar sesión. Intenta de nuevo.
-            </p>
-          )}
-          <Boton className="mt-6 w-full" onClick={() => void sesion.iniciarSesion(volver)}>
-            <LogIn aria-hidden className="size-4" />
-            Iniciar sesión
-          </Boton>
-        </div>
+        )}
+        <Boton className="mt-6 w-full" onClick={() => void sesion.iniciarSesion(volver)}>
+          <LogIn aria-hidden className="size-4" />
+          Iniciar sesión
+        </Boton>
       </div>
-      {/* D-28: color Faded Denim liso hasta tener una imagen propia */}
-      <div className="m-6 hidden rounded-tarjeta bg-denim lg:block" aria-hidden />
-    </div>
+    </main>
   );
 }

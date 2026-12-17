@@ -85,6 +85,16 @@ describe("Mis actividades", () => {
     expect(within(tabla).getAllByRole("button", { name: /Ver archivo/ })).toHaveLength(2);
   });
 
+  it("Por atender oculta las evidencias aprobadas y conserva los reenvíos", async () => {
+    servidorFalso(rutas([evidencia("a-1", "APROBADA"), evidencia("a-2", "RECHAZADA")]));
+    render(<MisActividades />);
+    await userEvent.click(await screen.findByRole("button", { name: "Por atender (1)" }));
+    expect(screen.queryByText("Certificado AWS")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Volver a subir evidencia de Proyecto final" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Todas (2)" }));
+    expect(screen.getByText("Certificado AWS")).toBeInTheDocument();
+  });
+
   it("valida el archivo y lo envía como multipart", async () => {
     let enviado: FormData | undefined;
     servidorFalso({

@@ -20,6 +20,10 @@ import { CLAVE_EVIDENCIAS, ESTADO_EVIDENCIA, type Evidencia } from "./tipos";
 
 type Fila = Actividad & { evidencia?: Evidencia };
 
+function requiereEntrega({ evidencia }: Fila) {
+  return !evidencia || evidencia.estado === "RECHAZADA" || evidencia.estado === "PENDIENTE";
+}
+
 
 function Estado({ e }: { e?: Evidencia }) {
   const { texto, clase } = ESTADO_EVIDENCIA[e?.estado ?? "SIN_ENTREGA"];
@@ -31,6 +35,7 @@ export function MisActividades() {
   const api = useApi();
   const avances = useMisAvances();
   const [elegida, setElegida] = useState<string>();
+  const [soloPorAtender, setSoloPorAtender] = useState(false);
   const [subiendo, setSubiendo] = useState<Fila | null>(null);
 
   const inscripciones = avances.data?.items ?? [];
@@ -57,6 +62,12 @@ export function MisActividades() {
       .sort((a, b) => a.orden - b.orden)
       .map((a) => ({ ...a, evidencia: porActividad.get(a.id) }));
   }, [actividades.data, evidencias.data]);
+
+  const porAtender = filas.filter(requiereEntrega).sort((a, b) =>
+    Number(b.evidencia?.estado === "RECHAZADA") - Number(a.evidencia?.estado === "RECHAZADA")
+    || Date.parse(a.fechaLimite) - Date.parse(b.fechaLimite),
+  );
+  const visibles = soloPorAtender ? porAtender : filas;
 
   const abrir = useAbrirEvidencia();
   const ver = (e: Evidencia) => abrir(e.id);
@@ -151,32 +162,42 @@ export function MisActividades() {
         ) : filas.length === 0 ? (
           <Vacio mensaje="Tu curso todavía no tiene actividades." />
         ) : (
-          <Tabla
-            etiqueta="Mis actividades"
-            columnas={columnas}
-            items={filas}
-            claveFila={(f) => f.id}
-            acciones={(f) => {
-              const e = f.evidencia;
-              const puedeSubir = !e || e.estado === "RECHAZADA" || e.estado === "PENDIENTE";
-              return (
-                <>
-                  {e && (
-                    <Boton variante="secundario" tam="chico" onClick={() => void ver(e)} aria-label={`Ver archivo de ${f.nombre}`}>
-                      <Eye aria-hidden className="size-3.5" />
-                      <span className="hidden laptop:inline">Ver</span>
-                    </Boton>
-                  )}
-                  {puedeSubir && (
-                    <Boton tam="chico" onClick={() => setSubiendo(f)} aria-label={`${e?.estado === "RECHAZADA" ? "Volver a subir" : "Subir"} evidencia de ${f.nombre}`}>
-                      <Upload aria-hidden className="size-3.5" />
-                      <span className="hidden laptop:inline">{e?.estado === "RECHAZADA" ? "Volver a subir" : "Subir"}</span>
-                    </Boton>
-                  )}
-                </>
-              );
-            }}
-          />
+          <>
+            <div aria-label="Filtrar actividades" role="group" className="mb-4 flex flex-wrap gap-2 border-b border-tinta/10 pb-3">
+              <Boton variante={soloPorAtender ? "fantasma" : "secundario"} aria-pressed={!soloPorAtender}
+                onClick={() => setSoloPorAtender(false)}>Todas ({filas.length})</Boton>
+              <Boton variante={soloPorAtender ? "secundario" : "fantasma"} aria-pressed={soloPorAtender}
+                onClick={() => setSoloPorAtender(true)}>Por atender ({porAtender.length})</Boton>
+            </div>
+            {visibles.length === 0 ? <Vacio mensaje="No tienes entregas por atender." /> : (
+              <Tabla
+                etiqueta="Mis actividades"
+                columnas={columnas}
+                items={visibles}
+                claveFila={(f) => f.id}
+                acciones={(f) => {
+                  const e = f.evidencia;
+                  const puedeSubir = requiereEntrega(f);
+                  return (
+                    <>
+                      {e && (
+                        <Boton variante="secundario" tam="chico" onClick={() => void ver(e)} aria-label={`Ver archivo de ${f.nombre}`}>
+                          <Eye aria-hidden className="size-3.5" />
+                          <span className="inline sm:hidden laptop:inline">Ver</span>
+                        </Boton>
+                      )}
+                      {puedeSubir && (
+                        <Boton tam="chico" onClick={() => setSubiendo(f)} aria-label={`${e?.estado === "RECHAZADA" ? "Volver a subir" : "Subir"} evidencia de ${f.nombre}`}>
+                          <Upload aria-hidden className="size-3.5" />
+                          <span className="inline sm:hidden laptop:inline">{e?.estado === "RECHAZADA" ? "Volver a subir" : "Subir"}</span>
+                        </Boton>
+                      )}
+                    </>
+                  );
+                }}
+              />
+            )}
+          </>
         )}
       </Tarjeta>
       {subiendo && <DialogoSubir inscripcionId={actual.inscripcionId} fila={subiendo} alCerrar={() => setSubiendo(null)} />}
